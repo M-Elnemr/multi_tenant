@@ -72,7 +72,7 @@ export default async function LawyerSiteLayout({ children }: { children: React.R
             <Link href="/dashboard/login" className="inline-flex items-center gap-2 rounded-xl border border-white/25 px-3.5 py-2 text-sm font-semibold opacity-90 transition hover:border-white/50 hover:opacity-100"><LockIcon />{t("lws.staff")}</Link>
           </div>
         </div>
-        <div className="border-t border-white/10 py-5 text-center text-xs opacity-50">© {year} {name}</div>
+        <div className="border-t border-white/10 py-5 text-center text-xs opacity-50">© {year} {name}{p?.directoryUrl && <> · <a href={p.directoryUrl} className="underline-offset-4 hover:underline">{t("lws.inDirectory")}</a></>}</div>
       </footer>
       {p?.whatsapp && <a href={whatsappLink(p.whatsapp, t("lws.waHello"))} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="fixed bottom-5 end-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25d366] text-2xl text-white shadow-xl transition hover:scale-105">
         <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor"><path d="M20.5 3.5A11.8 11.8 0 0 0 1.9 17.6L.4 23.5l6-1.6A11.8 11.8 0 0 0 20.5 3.5Zm-8.6 18.2c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.6.9 1-3.5-.2-.4a9.8 9.8 0 1 1 8.2 4.6Zm5.4-7.3c-.3-.1-1.7-.9-2-1s-.5-.1-.7.1-.8 1-1 1.2-.4.2-.6.1a8 8 0 0 1-4-3.5c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.8.4 3.5 3.5 0 0 0-1.1 2.6 6.1 6.1 0 0 0 1.3 3.2 13.9 13.9 0 0 0 5.3 4.7c2 .8 2.8.9 3.8.7.6-.1 1.7-.7 2-1.4s.2-1.2.2-1.4-.3-.2-.6-.3Z" /></svg>

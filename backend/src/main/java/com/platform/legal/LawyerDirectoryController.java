@@ -86,8 +86,19 @@ public class LawyerDirectoryController {
     /** One listed office by its slug (the directory's profile page: name, photo, areas, place, contact, link to its own site). */
     @GetMapping("/{slug}")
     public Map<String, Object> one(@org.springframework.web.bind.annotation.PathVariable String slug) {
-        return cache.get("all").stream().filter(r -> slug.equals(r.get("slug"))).findFirst()
+        var r = cache.get("all").stream().filter(x -> slug.equals(x.get("slug"))).findFirst()
                 .orElseThrow(() -> com.platform.shared.BusinessException.notFound("RESOURCE_NOT_FOUND", "Lawyer not found"));
+        Map<String, Object> out = new LinkedHashMap<>(r);
+        // the office's address, map and working hours (what its own website publishes), for the profile page and its structured data
+        var p = jdbc.sql("SELECT p.tenant_id, p.office_address, p.map_url FROM legal.profiles p JOIN core.tenants t ON t.id = p.tenant_id WHERE t.slug = :s")
+                .param("s", slug).query().listOfRows().stream().findFirst().orElse(null);
+        if (p != null) {
+            out.put("address", p.get("office_address"));
+            out.put("mapUrl", p.get("map_url"));
+            out.put("hours", Rows.camel(jdbc.sql("SELECT weekday, to_char(start_time, 'HH24:MI') AS start, to_char(end_time, 'HH24:MI') AS \"end\" FROM legal.working_hours WHERE tenant_id = :t ORDER BY weekday, start_time")
+                    .param("t", p.get("tenant_id")).query().listOfRows()));
+        }
+        return out;
     }
 
     /** All places and areas the directory knows (names for headings and the owner's city picker), listed or not. */

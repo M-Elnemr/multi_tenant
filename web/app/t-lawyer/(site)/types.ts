@@ -7,4 +7,6 @@ export type LawyerSite = {
   hours: { weekday: number; start: string; end: string }[];
   /** SEO (V124): the address search engines should index, the directory place, the Google review link. */
   canonicalHost?: string | null; place?: { key: string; nameAr: string; nameEn: string } | null; googleReviewUrl?: string; governorate?: string; listedInDirectory?: boolean;
+  /** The office's page in the public directory (elmustashar.net/p/{slug}) when listed. */
+  directoryUrl?: string | null;
 };

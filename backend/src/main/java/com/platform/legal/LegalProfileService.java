@@ -45,6 +45,10 @@ public class LegalProfileService {
     private final JdbcClient jdbc;
     private final AuditService audit;
     private SearchPing ping;
+    private com.platform.shared.PlatformProperties platform;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void platform(com.platform.shared.PlatformProperties platform) { this.platform = platform; }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void ping(SearchPing ping) { this.ping = ping; }
@@ -93,6 +97,11 @@ public class LegalProfileService {
         // SEO: the address search engines should treat as the real one (custom domain when verified, else the sub-domain), and the directory place
         p.put("canonicalHost", jdbc.sql("SELECT host FROM core.tenant_domains WHERE tenant_id = :t AND is_verified ORDER BY is_primary DESC, (kind = 'CUSTOM') DESC, created_at LIMIT 1")
                 .param("t", tenantId).query(String.class).optional().orElse(null));
+        // the office's page in the public lawyer directory (elmustashar.net/p/{slug}): linked both ways so search engines know it is the same lawyer
+        String dir = platform == null || platform.lawyerDomain() == null || platform.lawyerDomain().isBlank() ? null : platform.lawyerDomain().trim();
+        boolean listed = Boolean.TRUE.equals(jdbc.sql("SELECT listed_in_directory FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query(Boolean.class).optional().orElse(false));
+        String slug = jdbc.sql("SELECT slug FROM core.tenants WHERE id = :t").param("t", tenantId).query(String.class).optional().orElse(null);
+        p.put("directoryUrl", dir != null && listed && slug != null ? "https://" + dir + "/p/" + slug : null);
         p.put("place", placeOf((String) p.get("governorate"), (String) p.get("officeCity"), (String) p.get("officeAddress")).map(pl -> Map.of("key", pl.key(), "nameAr", pl.nameAr(), "nameEn", pl.nameEn())).orElse(null));
         return p;
     }

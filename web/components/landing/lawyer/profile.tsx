@@ -7,7 +7,7 @@ import { backendJson, currentHost } from "@/lib/backend";
 import { getT } from "@/lib/i18n-server";
 import { whatsappLink } from "@/lib/whatsapp";
 import { JsonLd } from "@/lib/seo/lawyer";
-import { DIR_ALL, dirBaseFor, dirHref, isLawyerSiteHost, profileHref, type DirLawyer } from "@/lib/seo/directory";
+import { DIR_ALL, dirBaseFor, dirHref, isLawyerSiteHost, lawyerOf, profileHref, type DirLawyer } from "@/lib/seo/directory";
 import { LandingFooter } from "../common";
 import { LandingNav } from "../nav";
 
@@ -16,7 +16,8 @@ import { LandingNav } from "../nav";
  * the ways to reach the office, with a link to the office's own website. Made for searches of the lawyer's name: the title is the name, the page
  * carries Person + LegalService structured data pointing to the office site (sameAs), and every area links back into the directory.
  */
-type Profile = DirLawyer & { bioFull?: string };
+type Profile = DirLawyer & { bioFull?: string; address?: string | null; mapUrl?: string | null; hours?: { weekday: number; start: string; end: string }[] };
+const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 async function load(slug: string) {
   return backendJson<Profile>(`/tenant/lawyers/${encodeURIComponent(slug)}`).catch(() => null);
@@ -30,8 +31,12 @@ export async function profileMetadata(slug: string): Promise<Metadata> {
   const host = await currentHost();
   const where = l.place ? (ar ? l.place.nameAr : l.place.nameEn) : l.city;
   const areas = l.areas.slice(0, 3).map((a) => a.title).join(ar ? "، " : ", ");
-  const title = `${l.name}${where ? (ar ? ` – محامٍ في ${where}` : ` – lawyer in ${where}`) : ""}`;
-  const description = (l.headline || l.bio || (ar ? `${l.name}، محامٍ${where ? ` في ${where}` : ""}${areas ? `: ${areas}` : ""}. احجز استشارة أو تواصل مع المكتب.` : `${l.name}, lawyer${where ? ` in ${where}` : ""}.`)).slice(0, 158);
+  // «أحمد محمد – محامي جنائي في المعادي»; the description carries the phone, so «رقم تليفون أحمد محمد المحامي» finds it too
+  const title = `${l.name} – ${lawyerOf(l.areas[0]?.key, ar)}${where ? (ar ? ` في ${where}` : ` in ${where}`) : ""}`;
+  const summary = ar ? `${l.name}، محامٍ${where ? ` في ${where}` : ""}${areas ? `: ${areas}` : ""}.` : `${l.name}, lawyer${where ? ` in ${where}` : ""}${areas ? `: ${areas}` : ""}.`;
+  const contact = l.phone ? (ar ? ` رقم التواصل: ${l.phone}.` : ` Phone: ${l.phone}.`) : "";
+  const booking = l.bookingEnabled ? (ar ? " احجز استشارة أونلاين." : " Book online.") : "";
+  const description = `${summary}${contact}${booking}`.slice(0, 160);
   const path = profileHref(l.slug, dirBaseFor(host));
   return {
     title: { absolute: `${title} | ${isLawyerSiteHost(host) ? (ar ? "المستشار" : "Al-Mustashar") : ar ? "المنصة" : "Elmanassa"}` }, description,
@@ -59,9 +64,11 @@ export async function LawyerProfile({ slug }: { slug: string }) {
       "@context": "https://schema.org", "@type": "Person", "@id": `${b}${profileHref(l.slug, base)}#person`, name: l.name, jobTitle: ar ? "محامٍ" : "Lawyer",
       image: l.photoUrl ?? undefined, description: (l.bioFull || l.bio || undefined)?.slice(0, 500), url: l.baseUrl, sameAs: [l.baseUrl],
       knowsAbout: l.areas.map((a) => a.title), telephone: l.phone || undefined,
-      address: where ? { "@type": "PostalAddress", addressLocality: where, addressCountry: "EG" } : undefined,
+      address: where || l.address ? { "@type": "PostalAddress", streetAddress: l.address || undefined, addressLocality: where || undefined, addressCountry: "EG" } : undefined,
       hasCredential: l.barLevel ? { "@type": "EducationalOccupationalCredential", name: l.barLevel } : undefined,
-      worksFor: { "@type": "LegalService", name: l.name, url: l.baseUrl, telephone: l.phone || undefined, areaServed: where || undefined },
+      worksFor: { "@type": "LegalService", name: l.name, url: l.baseUrl, telephone: l.phone || undefined, areaServed: where || undefined, hasMap: l.mapUrl || undefined,
+        address: l.address || where ? { "@type": "PostalAddress", streetAddress: l.address || undefined, addressLocality: where || undefined, addressCountry: "EG" } : undefined,
+        openingHoursSpecification: l.hours?.length ? l.hours.map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: DAY[h.weekday], opens: h.start, closes: h.end })) : undefined },
     },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: brand, item: `${b}/` },
@@ -80,7 +87,7 @@ export async function LawyerProfile({ slug }: { slug: string }) {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:grid-cols-[auto_1fr]">
           {l.photoUrl
             /* eslint-disable-next-line @next/next/no-img-element */
-            ? <img src={l.photoUrl} alt={l.name} width={220} height={270} className="mx-auto h-[270px] w-[220px] rounded-3xl object-cover ring-4 ring-[#d9b97f]/40" />
+            ? <img src={l.photoUrl} alt={`${l.name}${where ? ` – ${ar ? "محامي في" : "lawyer in"} ${where}` : ""}`} width={220} height={270} className="mx-auto h-[270px] w-[220px] rounded-3xl object-cover ring-4 ring-[#d9b97f]/40" />
             : <span className="mx-auto grid h-[270px] w-[220px] place-items-center rounded-3xl bg-[#1e2f55] text-[#d9b97f] ring-4 ring-[#d9b97f]/30"><Icon name="scale" className="h-16 w-16" /></span>}
           <div className="text-center md:text-start">
             <nav aria-label="breadcrumb" className="text-sm text-[#f5efe0]/60"><Link href={dirHref(DIR_ALL, undefined, base)} className="hover:text-[#d9b97f]">{ar ? "دليل المحامين" : "Lawyer directory"}</Link>{l.place && <> ‹ <Link href={dirHref(placeKey, undefined, base)} className="hover:text-[#d9b97f]">{where}</Link></>}</nav>
@@ -115,6 +122,29 @@ export async function LawyerProfile({ slug }: { slug: string }) {
             </div>
           )}
         </div>
+        {(l.address || l.mapUrl || (l.hours && l.hours.length > 0)) && (
+          <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
+            <div className="grid gap-6 rounded-2xl border border-[#14213d]/10 bg-white p-7 md:grid-cols-2">
+              <div>
+                <h2 className="lp-classic text-2xl font-semibold">{ar ? "عنوان المكتب" : "Office address"}</h2>
+                {l.address && <p className="mt-3 flex items-start gap-2 text-[#14213d]/80"><Icon name="pin" className="mt-1 h-4 w-4 shrink-0 text-[#b08d57]" />{[l.address, where].filter(Boolean).join("، ")}</p>}
+                {l.mapUrl && <a href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-flex items-center gap-1.5 font-semibold text-[#8a6a3a] underline underline-offset-4">{ar ? "الاتجاهات على الخريطة" : "Directions"}<Icon name="external" className="h-4 w-4" /></a>}
+              </div>
+              {l.hours && l.hours.length > 0 && (
+                <div>
+                  <h2 className="lp-classic text-2xl font-semibold">{ar ? "مواعيد العمل" : "Opening hours"}</h2>
+                  <ul className="mt-3 space-y-1 text-sm text-[#14213d]/80">
+                    {[6, 7, 1, 2, 3, 4, 5].map((d) => {
+                      const rows = l.hours!.filter((h) => h.weekday === d);
+                      const day = new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, d)));
+                      return <li key={d} className="flex justify-between gap-3 border-b border-[#14213d]/5 pb-1"><span className="font-semibold">{day}</span><span dir="ltr">{rows.length ? rows.map((r) => `${r.start} – ${r.end}`).join(" · ") : ar ? "مغلق" : "Closed"}</span></li>;
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         <p className="mx-auto mt-8 max-w-6xl px-4 text-xs text-[#14213d]/55 sm:px-6">{ar ? "تعرض هذه الصفحة البيانات التي ينشرها المكتب على موقعه. لا يضمن أي مكتب نتيجة قضية." : "This page shows what the office publishes on its own site. No office can guarantee an outcome."}</p>
       </section>
       <div className="lp-law-navy border-t border-[#d9b97f]/15">

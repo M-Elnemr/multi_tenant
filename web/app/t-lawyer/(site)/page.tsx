@@ -77,7 +77,7 @@ async function LawyerHome() {
             <div className="lw-frame">
               {p.photoUrl
                 /* eslint-disable-next-line @next/next/no-img-element */
-                ? <img src={p.photoUrl} alt={name} className="relative aspect-[4/5] w-full rounded-[calc(var(--lw-radius)+8px)] object-cover shadow-2xl" />
+                ? <img src={p.photoUrl} alt={`${name}${p.officeCity ? ` – ${locale === "ar" ? "محامي في" : "lawyer in"} ${p.officeCity}` : ""}`} className="relative aspect-[4/5] w-full rounded-[calc(var(--lw-radius)+8px)] object-cover shadow-2xl" />
                 : <div className="relative grid aspect-[4/5] w-full place-items-center rounded-[calc(var(--lw-radius)+8px)] shadow-2xl" style={{ background: "linear-gradient(160deg, color-mix(in srgb, var(--lw-accent) 30%, var(--lw-hero-2)), var(--lw-hero))" }}><Scales className="h-40 w-40" /></div>}
               {p.yearsExperience > 0 && (
                 <div className="absolute -bottom-6 start-6 rounded-2xl px-5 py-3 shadow-xl" style={{ background: "var(--lw-surface)", color: "var(--lw-ink)" }}>

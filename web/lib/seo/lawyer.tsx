@@ -4,6 +4,7 @@ import { backendJson, currentHost } from "@/lib/backend";
 import { getLocale } from "@/lib/i18n-server";
 import type { Locale } from "@/lib/i18n";
 import type { LawyerSite } from "@/app/t-lawyer/(site)/types";
+import { lawyerOf } from "@/lib/seo/directory";
 
 /**
  * SEO for every law office website (t-lawyer): one title / description / canonical per page, Open Graph + Twitter, and schema.org JSON-LD
@@ -74,10 +75,14 @@ export async function lawyerMetadata(page: LawyerPage, areaKey?: string): Promis
       description = a.description || areaIntro(a.key, locale) || bioLine;
       break;
     }
-    case "home":
-      title = `${name} | ${lawyerIn}${topAreas ? ` – ${topAreas}` : ""}`;
-      description = bioLine || (ar ? `${name}، ${lawyerIn}. احجز استشارة أو تواصل مع المكتب.` : `${name}, ${lawyerIn}. Book a consultation or contact the office.`);
+    case "home": {
+      // «أحمد محمد – محامي جنائي في المعادي»: the name, the main practice area and the place, as people search them
+      const role = lawyerOf(p.practiceAreas[0]?.key, ar);
+      title = `${name} – ${role}${where ? (ar ? ` في ${where}` : ` in ${where}`) : ""}`;
+      const contact = p.phone ? (ar ? ` للتواصل: ${p.phone}` : ` Call ${p.phone}`) : "";
+      description = (bioLine ? clip(bioLine, 120) : ar ? `${name}، ${lawyerIn}${topAreas ? `: ${topAreas}` : ""}.` : `${name}, ${lawyerIn}.`) + contact;
       break;
+    }
     case "about": title = ar ? `عن ${name} – ${lawyerIn}` : `About ${name} – ${lawyerIn}`; description = p.bio || bioLine; break;
     case "team": title = ar ? `فريق المكتب | ${name}` : `Our team | ${name}`; description = bioLine; break;
     case "areas": title = ar ? `مجالات العمل | ${name}` : `Practice areas | ${name}`; description = p.practiceAreas.map((a) => a.title).join(ar ? "، " : ", ") || bioLine; break;
@@ -117,7 +122,7 @@ export async function lawyerJsonLd(page: LawyerPage, areaKey?: string): Promise<
   const base = await lawyerBase(p);
   const { name, where } = names(p, locale);
   const abs = (u?: string | null) => (u ? (u.startsWith("/") ? `${base}${u}` : u) : undefined);
-  const sameAs = Object.values(p.social ?? {}).filter((v) => typeof v === "string" && v.startsWith("https://"));
+  const sameAs = [...Object.values(p.social ?? {}).filter((v) => typeof v === "string" && v.startsWith("https://")), ...(p.directoryUrl ? [p.directoryUrl] : [])];
   const officeId = `${base}/#office`, personId = `${base}/#lawyer`;
   const out: object[] = [];
   out.push({
@@ -136,6 +141,7 @@ export async function lawyerJsonLd(page: LawyerPage, areaKey?: string): Promise<
   if (page === "home" || page === "about") out.push({
     "@context": "https://schema.org", "@type": "Person", "@id": personId, name: p.displayName, honorificPrefix: p.title || undefined, jobTitle: ar ? "محامٍ" : "Lawyer",
     description: clip(p.bio, 300) || undefined, image: abs(p.photoUrl), worksFor: { "@id": officeId }, knowsLanguage: p.languages.length ? p.languages : undefined,
+    url: `${base}/`, sameAs: p.directoryUrl ? [p.directoryUrl] : undefined, knowsAbout: p.practiceAreas.map((a) => a.title).filter(Boolean), telephone: p.phone || undefined,
     hasCredential: p.barLevel ? { "@type": "EducationalOccupationalCredential", credentialCategory: ar ? "قيد نقابة المحامين" : "Bar admission", name: p.barLevel } : undefined,
     alumniOf: p.education.length ? p.education.map((e) => ({ "@type": "EducationalOrganization", name: e.place || e.title })) : undefined,
   });

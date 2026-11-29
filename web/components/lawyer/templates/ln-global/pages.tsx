@@ -40,7 +40,7 @@ function Photo({ ctx, i = 0 }: { ctx: LnCtx; i?: number }) {
   const l = ctx.lawyers[i];
   return l.photoUrl
     /* eslint-disable-next-line @next/next/no-img-element */
-    ? <div className="lg-fig"><img src={l.photoUrl} alt={l.name} className="lg-photo" /></div>
+    ? <div className="lg-fig"><img src={l.photoUrl} alt={`${l.name}${ctx.p.officeCity ? ` – ${ctx.locale === "ar" ? "محامي في" : "lawyer in"} ${ctx.p.officeCity}` : ""}`} className="lg-photo" /></div>
     : <div className="lg-fig"><div className="lg-fig-ph" aria-hidden="true">{initials(ctx.p.displayName)}</div></div>;
 }
 

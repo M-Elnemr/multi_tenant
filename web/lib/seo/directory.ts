@@ -33,4 +33,6 @@ const SHORT: Record<string, { ar: string; en: string }> = {
   contracts: { ar: "عقود", en: "contracts" }, intellectual_property: { ar: "ملكية فكرية", en: "intellectual property" }, tax: { ar: "ضرائب", en: "tax" },
   arbitration: { ar: "تحكيم", en: "arbitration" }, cassation: { ar: "نقض", en: "cassation" }, other: { ar: "", en: "" },
 };
+/** «محامي جنائي» style words for a practice-area key (empty for unknown/custom keys). */
+export const lawyerOf = (key: string | undefined, ar: boolean) => (key && SHORT[key] && SHORT[key].ar ? (ar ? `محامي ${SHORT[key].ar}` : `${SHORT[key].en} lawyer`) : ar ? "محامي" : "Lawyer");
 export const areaShort = (a: DirArea, ar: boolean) => (ar ? SHORT[a.key]?.ar ?? a.nameAr : SHORT[a.key]?.en ?? a.nameEn);
