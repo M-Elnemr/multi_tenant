@@ -34,7 +34,7 @@ public class LegalProfileService {
     private static final Map<String, String> NUM = Map.of("yearsExperience", "years_experience", "slotMinutes", "slot_minutes", "bufferMinutes", "buffer_minutes",
             "minNoticeHours", "min_notice_hours", "maxDaysAhead", "max_days_ahead", "maxPerDay", "max_per_day", "reminderDaysBefore", "reminder_days_before");
     private static final Map<String, String> BOOL = Map.of("autoApprove", "auto_approve", "bookingEnabled", "booking_enabled", "dailyDigest", "daily_digest", "waReport", "wa_report",
-            "listedInDirectory", "listed_in_directory");
+            "listedInDirectory", "listed_in_directory", "waBookingMessages", "wa_booking_messages", "waHearingReminders", "wa_hearing_reminders", "waReviewRequests", "wa_review_requests");
     private static final Map<String, String> JSON_COL = Map.of("practiceAreas", "practice_areas", "languages", "languages", "education", "education", "achievements", "achievements",
             "testimonials", "testimonials", "faq", "faq", "social", "social", "siteLayout", "site_layout");
 
@@ -79,7 +79,7 @@ public class LegalProfileService {
     /** What visitors see: the profile without internal booking numbers, plus services, working days and the booking switch. */
     public Map<String, Object> publicProfile(UUID tenantId) {
         Map<String, Object> p = new LinkedHashMap<>(profile(tenantId));
-        for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest")) p.remove(k);
+        for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest", "waReport", "waBookingMessages", "waHearingReminders", "waReviewRequests")) p.remove(k);
         p.put("services", services(tenantId, true));
         p.put("hours", hours(tenantId));
         // SEO: the address search engines should treat as the real one (custom domain when verified, else the sub-domain), and the directory place
@@ -127,6 +127,9 @@ public class LegalProfileService {
             for (var e : params.entrySet()) st = st.param(e.getKey(), e.getValue());
             st.update();
         }
+        // review requests go only for cases closed after the switch was (re)turned on
+        if (f.get("waReviewRequests") instanceof Boolean) jdbc.sql("UPDATE legal.profiles SET review_requests_since = CASE WHEN wa_review_requests THEN coalesce(review_requests_since, now()) ELSE NULL END WHERE tenant_id = :t")
+                .param("t", tenantId).update();
         if (f.containsKey("displayName")) jdbc.sql("UPDATE core.tenants SET name = :n WHERE id = :t").param("n", ((String) f.get("displayName")).trim()).param("t", tenantId).update();
         audit.record(actor, tenantId, "LAWYER_PROFILE_UPDATED", "tenant", tenantId, null);
         if (themeChanged) audit.record(actor, tenantId, "SITE_THEME_CHANGED", "tenant", tenantId, null);

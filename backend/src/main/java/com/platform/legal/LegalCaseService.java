@@ -208,7 +208,7 @@ public class LegalCaseService {
                 .param("k", id).query().listOfRows()));
         m.put("actions", Rows.camel(jdbc.sql("SELECT id, action_date, title, notes, fee_minor, created_at FROM legal.case_actions WHERE case_id = :k ORDER BY action_date DESC, created_at DESC").param("k", id).query().listOfRows()));
         m.put("steps", Rows.camel(jdbc.sql("SELECT id, kind, starts_at, duration_minutes, description, location, done, result FROM legal.case_steps WHERE case_id = :k ORDER BY starts_at").param("k", id).query().listOfRows()));
-        m.put("payments", Rows.camel(jdbc.sql("SELECT p.id, p.amount_minor, p.paid_on, p.method, p.note, p.client_id, c.name AS client_name FROM legal.payments p LEFT JOIN legal.clients c ON c.id = p.client_id WHERE p.case_id = :k ORDER BY p.paid_on DESC, p.created_at DESC")
+        m.put("payments", Rows.camel(jdbc.sql("SELECT p.id, p.receipt_no, p.amount_minor, p.paid_on, p.method, p.note, p.client_id, c.name AS client_name FROM legal.payments p LEFT JOIN legal.clients c ON c.id = p.client_id WHERE p.case_id = :k ORDER BY p.paid_on DESC, p.created_at DESC")
                 .param("k", id).query().listOfRows()));
         m.put("documents", Rows.camel(jdbc.sql("SELECT id, name, url, content_type, created_at FROM legal.case_documents WHERE case_id = :k ORDER BY created_at DESC").param("k", id).query().listOfRows()));
         m.put("notes", Rows.camel(jdbc.sql("SELECT id, starts_at, title, body FROM legal.calendar_notes WHERE case_id = :k ORDER BY starts_at DESC LIMIT 50").param("k", id).query().listOfRows()));
@@ -415,7 +415,11 @@ public class LegalCaseService {
         fe.when(r.amountMinor() == null || r.amountMinor() <= 0, "amountMinor", "Enter the amount received");
         fe.when(r.method() != null && !Set.of("CASH", "TRANSFER", "INSTAPAY", "WALLET", "CHEQUE", "OTHER").contains(r.method()), "method", "Choose how it was paid");
         fe.throwIfAny();
-        jdbc.sql("INSERT INTO legal.payments (tenant_id, case_id, client_id, amount_minor, paid_on, method, note) VALUES (:t, :k, :c, :a, coalesce(:d, CURRENT_DATE), :m, :n)")
+        // receipt numbers 1, 2, 3... per office, never reused
+        int receipt = jdbc.sql("INSERT INTO legal.receipt_counters (tenant_id, seq) VALUES (:t, 1) ON CONFLICT (tenant_id) DO UPDATE SET seq = legal.receipt_counters.seq + 1 RETURNING seq")
+                .param("t", tenantId).query(Integer.class).single();
+        jdbc.sql("INSERT INTO legal.payments (tenant_id, case_id, client_id, amount_minor, paid_on, method, note, receipt_no) VALUES (:t, :k, :c, :a, coalesce(:d, CURRENT_DATE), :m, :n, :rn)")
+                .param("rn", receipt)
                 .param("t", tenantId).param("k", caseId).param("c", r.clientId()).param("a", r.amountMinor()).param("d", r.paidOn()).param("m", r.method() == null ? "CASH" : r.method()).param("n", nz(r.note())).update();
         touch(caseId);
         audit.record(actor, tenantId, "LEGAL_PAYMENT_ADDED", "legal_case", caseId, "{\"amount\":" + r.amountMinor() + "}");
@@ -473,11 +477,17 @@ public class LegalCaseService {
         out.put("dueMinor", ((Number) totals.get("billed")).longValue() - ((Number) totals.get("collected")).longValue());
         out.put("collectedInRangeMinor", totals.get("collected_in_range"));
         out.put("billedInRangeMinor", totals.get("billed_in_range"));
+        long spent = jdbc.sql("SELECT coalesce(sum(amount_minor), 0) FROM legal.expenses WHERE tenant_id = :t AND spent_on BETWEEN :f AND :to").param("t", tenantId).param("f", f).param("to", t).query(Long.class).single();
+        out.put("expensesInRangeMinor", spent);
+        out.put("profitInRangeMinor", ((Number) totals.get("collected_in_range")).longValue() - spent);   // cash basis: what came in minus what went out
+        out.put("expensesByCategory", Rows.camel(jdbc.sql("SELECT category, sum(amount_minor) AS amount_minor FROM legal.expenses WHERE tenant_id = :t AND spent_on BETWEEN :f AND :to GROUP BY category ORDER BY amount_minor DESC")
+                .param("t", tenantId).param("f", f).param("to", t).query().listOfRows()));
         out.put("from", f);
         out.put("to", t);
         out.put("monthly", Rows.camel(jdbc.sql("""
                 SELECT to_char(m, 'YYYY-MM') AS month,
                   coalesce((SELECT sum(amount_minor) FROM legal.payments WHERE tenant_id = :t AND date_trunc('month', paid_on) = m), 0) AS collected_minor,
+                  coalesce((SELECT sum(amount_minor) FROM legal.expenses WHERE tenant_id = :t AND date_trunc('month', spent_on) = m), 0) AS expenses_minor,
                   coalesce((SELECT sum(fee_minor) FROM legal.case_actions WHERE tenant_id = :t AND date_trunc('month', action_date) = m), 0)
                     + coalesce((SELECT sum(agreed_fee_minor) FROM legal.cases WHERE tenant_id = :t AND date_trunc('month', opened_on) = m), 0) AS billed_minor
                 FROM generate_series(date_trunc('month', CAST(:f AS date)), date_trunc('month', CAST(:to AS date)), interval '1 month') AS m ORDER BY m
@@ -489,11 +499,101 @@ public class LegalCaseService {
                 FROM legal.cases k WHERE k.tenant_id = :t ORDER BY due_minor DESC LIMIT 10
                 """).param("t", tenantId).query().listOfRows()).stream().filter(r -> ((Number) r.get("dueMinor")).longValue() > 0).toList());
         out.put("recentPayments", Rows.camel(jdbc.sql("""
-                SELECT p.id, p.amount_minor, p.paid_on, p.method, p.note, k.id AS case_id, k.number, k.title, c.name AS client_name
+                SELECT p.id, p.receipt_no, p.amount_minor, p.paid_on, p.method, p.note, k.id AS case_id, k.number, k.title, c.name AS client_name
                 FROM legal.payments p JOIN legal.cases k ON k.id = p.case_id LEFT JOIN legal.clients c ON c.id = p.client_id
                 WHERE p.tenant_id = :t AND p.paid_on BETWEEN :f AND :to ORDER BY p.paid_on DESC, p.created_at DESC LIMIT 30
                 """).param("t", tenantId).param("f", f).param("to", t).query().listOfRows()));
         return out;
+    }
+
+    // ---- expenses and receipts ------------------------------------------------------------------------------------
+
+    static final Set<String> EXPENSE_CATEGORIES = Set.of("RENT", "SALARIES", "COURT_FEES", "TRANSPORT", "UTILITIES", "OFFICE", "MARKETING", "OTHER");
+
+    public record ExpenseReq(Long amountMinor, LocalDate spentOn, String category, String note, UUID caseId) {}
+
+    public Map<String, Object> expenses(UUID tenantId, Page page, LocalDate from, LocalDate to, String category) {
+        DateRange.check(from, to);
+        String where = " FROM legal.expenses e LEFT JOIN legal.cases k ON k.id = e.case_id WHERE e.tenant_id = :t AND (CAST(:c AS varchar) IS NULL OR e.category = CAST(:c AS varchar)) AND "
+                + DateRange.sql("e.spent_on", "t");
+        java.util.function.UnaryOperator<JdbcClient.StatementSpec> bind = x -> x.param("t", tenantId).param("c", category == null || category.isBlank() ? null : category).param("from", from).param("to", to);
+        long total = bind.apply(jdbc.sql("SELECT count(*)" + where)).query(Long.class).single();
+        long sum = bind.apply(jdbc.sql("SELECT coalesce(sum(e.amount_minor), 0)" + where)).query(Long.class).single();
+        var rows = bind.apply(jdbc.sql("SELECT e.id, e.amount_minor, e.spent_on, e.category, e.note, e.case_id, k.number AS case_number, k.title AS case_title, e.created_at" + where
+                + " ORDER BY e.spent_on DESC, e.created_at DESC LIMIT :lim OFFSET :off")).param("lim", page.pageSize()).param("off", page.offset()).query().listOfRows();
+        Map<String, Object> out = new LinkedHashMap<>(page.wrap(Rows.camel(rows), total));
+        out.put("sumMinor", sum);
+        return out;
+    }
+
+    private void checkExpense(UUID tenantId, ExpenseReq r) {
+        var fe = new FieldErrors();
+        fe.when(r.amountMinor() == null || r.amountMinor() <= 0, "amountMinor", "Enter the amount spent");
+        fe.when(r.category() != null && !EXPENSE_CATEGORIES.contains(r.category()), "category", "Choose the kind of expense");
+        fe.when(r.note() != null && r.note().length() > 300, "note", "Keep it under 300 letters");
+        fe.throwIfAny();
+        if (r.caseId() != null) requireCase(tenantId, r.caseId());
+    }
+
+    @Transactional
+    public Map<String, Object> addExpense(UUID tenantId, UUID actor, ExpenseReq r) {
+        checkExpense(tenantId, r);
+        UUID id = jdbc.sql("INSERT INTO legal.expenses (tenant_id, case_id, category, amount_minor, spent_on, note, created_by) VALUES (:t, :k, :c, :a, coalesce(:d, CURRENT_DATE), :n, :u) RETURNING id")
+                .param("t", tenantId).param("k", r.caseId()).param("c", r.category() == null ? "OTHER" : r.category()).param("a", r.amountMinor()).param("d", r.spentOn()).param("n", nz(r.note())).param("u", actor)
+                .query(UUID.class).single();
+        audit.record(actor, tenantId, "LEGAL_EXPENSE_ADDED", "legal_expense", id, "{\"amount\":" + r.amountMinor() + "}");
+        return Rows.camel(jdbc.sql("SELECT * FROM legal.expenses WHERE id = :i").param("i", id).query().singleRow());
+    }
+
+    @Transactional
+    public Map<String, Object> updateExpense(UUID tenantId, UUID actor, UUID id, ExpenseReq r) {
+        checkExpense(tenantId, r);
+        int n = jdbc.sql("UPDATE legal.expenses SET case_id = :k, category = :c, amount_minor = :a, spent_on = coalesce(:d, spent_on), note = :n WHERE id = :i AND tenant_id = :t")
+                .param("k", r.caseId()).param("c", r.category() == null ? "OTHER" : r.category()).param("a", r.amountMinor()).param("d", r.spentOn()).param("n", nz(r.note())).param("i", id).param("t", tenantId).update();
+        if (n == 0) throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Expense not found");
+        audit.record(actor, tenantId, "LEGAL_EXPENSE_UPDATED", "legal_expense", id, null);
+        return Rows.camel(jdbc.sql("SELECT * FROM legal.expenses WHERE id = :i").param("i", id).query().singleRow());
+    }
+
+    @Transactional
+    public void deleteExpense(UUID tenantId, UUID actor, UUID id) {
+        if (jdbc.sql("DELETE FROM legal.expenses WHERE id = :i AND tenant_id = :t").param("i", id).param("t", tenantId).update() == 0)
+            throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Expense not found");
+        audit.record(actor, tenantId, "LEGAL_EXPENSE_DELETED", "legal_expense", id, null);
+    }
+
+    /** One payment as a printable receipt: its number, the case, the client, what is left, and the office's letterhead. */
+    public Map<String, Object> receipt(UUID tenantId, UUID paymentId) {
+        var p = jdbc.sql("""
+                SELECT p.id, p.receipt_no, p.amount_minor, p.paid_on, p.method, p.note, p.case_id, k.number AS case_number, k.title AS case_title, c.name AS client_name, c.phone AS client_phone
+                FROM legal.payments p JOIN legal.cases k ON k.id = p.case_id LEFT JOIN legal.clients c ON c.id = p.client_id WHERE p.id = :i AND p.tenant_id = :t
+                """).param("i", paymentId).param("t", tenantId).query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Payment not found"));
+        Map<String, Object> out = new LinkedHashMap<>(Rows.camel(p));
+        out.put("dueAfterMinor", dueMinor((UUID) p.get("case_id")));
+        if (out.get("clientName") == null) out.put("clientName", jdbc.sql("SELECT string_agg(c.name, '، ') FROM legal.case_clients cc JOIN legal.clients c ON c.id = cc.client_id WHERE cc.case_id = :k")
+                .param("k", p.get("case_id")).query(String.class).optional().orElse(null));
+        out.put("office", letterhead(tenantId));
+        return out;
+    }
+
+    /** The office's name and contact for printed papers. */
+    public Map<String, Object> letterhead(UUID tenantId) {
+        return Rows.camel(jdbc.sql("SELECT title, display_name, bar_level, bar_number, phone, email, office_address, office_city, photo_url FROM legal.profiles WHERE tenant_id = :t")
+                .param("t", tenantId).query().singleRow());
+    }
+
+    /** Agreed fee + action fees - payments (never below zero). */
+    public long dueMinor(UUID caseId) {
+        return Math.max(0, jdbc.sql("""
+                SELECT k.agreed_fee_minor + (SELECT coalesce(sum(a.fee_minor), 0) FROM legal.case_actions a WHERE a.case_id = k.id) - (SELECT coalesce(sum(p.amount_minor), 0) FROM legal.payments p WHERE p.case_id = k.id)
+                FROM legal.cases k WHERE k.id = :k
+                """).param("k", caseId).query(Long.class).single());
+    }
+
+    public String caseTitle(UUID tenantId, UUID caseId) {
+        requireCase(tenantId, caseId);
+        return jdbc.sql("SELECT title FROM legal.cases WHERE id = :k").param("k", caseId).query(String.class).single();
     }
 
     /** Dashboard home numbers. */

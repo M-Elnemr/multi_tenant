@@ -1,5 +1,6 @@
 "use client";
 
+import { CaseTypeSelect, type AreaOpt } from "./case-type";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
@@ -53,7 +54,7 @@ function Fld({ label, err, children }: { label: string; err?: string | null; chi
   return <label className={`kx-fld${err ? " bad" : ""}`}><span>{label}</span>{children}{err && <span className="kx-err" role="alert">{err}</span>}</label>;
 }
 
-function BookInner({ services, phone, open }: { services: Svc[]; phone: string; open: boolean }) {
+function BookInner({ services, phone, open, areas = [] }: { services: Svc[]; phone: string; open: boolean; areas?: AreaOpt[] }) {
   const b = useLnBooking(services);
   const { t, fe } = b;
   if (!open) return <div className="kx-empty" style={{ marginBlock: 48 }}><h3>{t("lws.bookingClosed")}</h3>{phone && <a href={`tel:${phone}`} className="kx-btn" dir="ltr">{phone}</a>}</div>;
@@ -99,6 +100,7 @@ function BookInner({ services, phone, open }: { services: Svc[]; phone: string; 
         <div className="kx-step"><div className="kx-step-h"><span>{n + 2}</span><h2>{t("lws.yourDetails")}</h2></div>
           <Fld label={t("lws.name")} err={fe.err("name")}><input className="kx-in" autoComplete="name" value={b.f.name} onChange={(e) => b.setField("name", e.target.value)} /></Fld>
           <Fld label={t("lws.phone")} err={fe.err("phone")}><input className="kx-in" dir="ltr" inputMode="tel" autoComplete="tel" value={b.f.phone} onChange={(e) => b.setField("phone", e.target.value)} /></Fld>
+          <CaseTypeSelect areas={areas} value={b.caseType} onChange={b.setCaseType} className="kx-in" />
           <Fld label={t("lws.topic")} err={fe.err("topic")}><textarea className="kx-in" rows={3} placeholder={t("lws.topicPh")} value={b.f.topic} onChange={(e) => b.setField("topic", e.target.value)} /></Fld>
           <p className="kx-note">{t("lws.private")}</p>
         </div>
@@ -119,7 +121,7 @@ function BookInner({ services, phone, open }: { services: Svc[]; phone: string; 
     </form>
   );
 }
-export function KxBook(props: { services: Svc[]; phone: string; open: boolean }) { return <Suspense><BookInner {...props} /></Suspense>; }
+export function KxBook(props: { services: Svc[]; phone: string; open: boolean; areas?: AreaOpt[] }) { return <Suspense><BookInner {...props} /></Suspense>; }
 
 function TrackInner() {
   const k = useLnTrack();

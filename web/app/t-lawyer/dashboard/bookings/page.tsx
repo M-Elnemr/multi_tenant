@@ -36,6 +36,8 @@ export default function Bookings() {
   if (status.length) qs.set("status", status.join(","));
   if (q.trim()) qs.set("q", q.trim());
   const { data, loading, error, reload } = useApi<Res>(`lawyer/bookings?${qs}`);
+  const meta = useApi<{ practiceAreas: { key: string; nameAr: string; nameEn: string }[] }>("lawyer/meta");
+  const areaName = (k: string) => { const a = meta.data?.practiceAreas.find((x) => x.key === k); return a ? (locale === "ar" ? a.nameAr : a.nameEn) : k; };
   const decide = useAction(async (b: Booking, s: string) => { await api(`lawyer/bookings/${b.id}`, { method: "PUT", body: { status: s } }); await reload(); toast(t(`lw.bkToast.${s}`)); });
   const [now] = useState(() => Date.now());
   const filtered = status.length > 0 || q.trim() !== "" || !!range.from || !!range.to;
@@ -81,6 +83,7 @@ export default function Bookings() {
                     <div className="flex shrink-0 items-center gap-1"><Badge tone={statusTone[b.status]}>{t(`lw.bks.${b.status}`)}</Badge>
                       {items.length > 0 && <Menu items={items} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}</div>
                   </div>
+                  {b.caseType && <p className="mt-2 inline-flex rounded-full bg-surface-2 px-2.5 py-0.5 text-[12px] font-semibold text-ink-2 ring-1 ring-line">{t("lws.caseType")}: {areaName(b.caseType)}</p>}
                   {b.topic && <p className="mt-2.5 line-clamp-3 rounded-[10px] bg-surface-2 px-3 py-2 text-[13px] leading-relaxed text-ink-2">“{b.topic}”</p>}
                   {b.decisionNote && <p className="mt-1.5 text-xs text-muted">{b.decisionNote}</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -32,11 +32,13 @@ public class LegalReminders {
     private final JdbcClient jdbc;
     private final NotificationService notifications;
     private final com.platform.chat.EvolutionService evolution;
+    private final LegalWhatsApp whatsapp;
 
-    public LegalReminders(JdbcClient jdbc, NotificationService notifications, @org.springframework.context.annotation.Lazy com.platform.chat.EvolutionService evolution) {
+    public LegalReminders(JdbcClient jdbc, NotificationService notifications, @org.springframework.context.annotation.Lazy com.platform.chat.EvolutionService evolution, LegalWhatsApp whatsapp) {
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.evolution = evolution;
+        this.whatsapp = whatsapp;
     }
 
     /** The office answered a client's booking: their phone hears it (approved, refused with the reason, or moved). */
@@ -54,6 +56,8 @@ public class LegalReminders {
             toClient(e.clientId(), e.tenantId(), title, body, "{\"type\":\"LEGAL_CLIENT_BOOKING\",\"bookingId\":\"" + e.bookingId() + "\"}");
             notifications.dispatchSoon();
         });
+        // the guest's WhatsApp (the office's own number; only when the lawyer turned booking messages on)
+        safely(() -> whatsapp.bookingDecided(e.tenantId(), e.bookingId(), e.status(), e.moved(), e.note()));
     }
 
     /** A push to a client of the office (only while the lawyer keeps their app access on). */
@@ -72,6 +76,7 @@ public class LegalReminders {
             String body = e.name() + " — " + when + (e.autoApproved() ? "" : ". اضغط للموافقة أو الرفض.");
             send(e.tenantId(), "legal.booking.read", "LEGAL_BOOKING_REQUESTED", title, body, "{\"type\":\"LEGAL_BOOKING\",\"bookingId\":\"" + e.bookingId() + "\"}");
         });
+        safely(() -> whatsapp.bookingRequested(e.tenantId(), e.bookingId(), e.autoApproved()));
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
@@ -139,6 +144,10 @@ public class LegalReminders {
             safely(() -> send(t, "legal.schedule.read", "LEGAL_NOTE_SOON", "تذكير بعد ساعة", n.get("title") + " • " + when(t, ts(n.get("starts_at"))),
                     n.get("case_id") == null ? "{\"type\":\"LEGAL_SCHEDULE\"}" : "{\"type\":\"LEGAL_CASE\",\"caseId\":\"" + n.get("case_id") + "\"}"));
         }
+        // WhatsApp to clients and guests (each kind has its own switch on the office profile)
+        safely(whatsapp::bookingReminders);
+        safely(whatsapp::hearingReminders);
+        safely(whatsapp::reviewRequests);
         notifications.dispatchSoon();
     }
 

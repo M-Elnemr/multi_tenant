@@ -28,7 +28,7 @@ async function Book() {
         <h1 className="lw-title mt-3">{t("lws.bookTitle", { name: `${p.title ? p.title + " " : ""}${p.displayName}` })}</h1>
         <p className="mt-2" style={{ color: "var(--lw-mute)" }}>{t("lws.bookSub")}</p>
         {p.bookingEnabled === false ? <div className="lw-card mt-8 p-8 text-center">{t("lws.bookingClosed")} {p.phone && <a href={`tel:${p.phone}`} className="font-bold underline" dir="ltr">{p.phone}</a>}</div>
-          : <Suspense><BookFlow services={p.services} /></Suspense>}
+          : <Suspense><BookFlow services={p.services} areas={p.practiceAreas} /></Suspense>}
       </div>
     </section>
   );

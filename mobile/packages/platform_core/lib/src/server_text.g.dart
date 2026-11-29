@@ -42,6 +42,7 @@ const Map<String, List<String>> kServerText = {
   'Each variant must pick one value for every option': ['كل اختيار يجب أن يحدد قيمة لكل خيار', 'Each variant must pick one value for every option'],
   'Enter the amount off': ['اكتب مبلغ الخصم', 'Enter the amount off'],
   'Enter the amount received': ['اكتب المبلغ المستلم', 'Enter the amount received'],
+  'Enter the amount spent': ['اكتب المبلغ المصروف', 'Enter the amount spent'],
   'Enter the amount taken off each item': ['اكتب المبلغ المخصوم من كل قطعة', 'Enter the amount taken off each item'],
   'Enter the amount the customer must spend': ['اكتب المبلغ الذي يجب أن يشتري به العميل', 'Enter the amount the customer must spend'],
   'Enter the amount the customer must spend (0 for any order)': ['اكتب المبلغ المطلوب (0 لأي طلب)', 'Enter the amount the customer must spend (0 for any order)'],

@@ -1,5 +1,6 @@
 "use client";
 
+import { CaseTypeSelect, type AreaOpt } from "../shared/case-type";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ErrorText } from "@/components/ui";
@@ -12,7 +13,7 @@ function Fld({ label, err, children }: { label: string; err?: string | null; chi
   return <label className={`lg-fld${err ? " bad" : ""}`}><span>{label}</span>{children}{err && <span className="lg-err" role="alert">{err}</span>}</label>;
 }
 
-function BookInner({ services, phone, open }: { services: Svc[]; phone: string; open: boolean }) {
+function BookInner({ services, phone, open, areas = [] }: { services: Svc[]; phone: string; open: boolean; areas?: AreaOpt[] }) {
   const b = useLnBooking(services);
   const { t, fe } = b;
   if (!open) return <div className="lg-empty"><h3>{t("lws.bookingClosed")}</h3>{phone && <a href={`tel:${phone}`} className="lg-btn" dir="ltr">{phone}</a>}</div>;
@@ -62,6 +63,7 @@ function BookInner({ services, phone, open }: { services: Svc[]; phone: string; 
           <div className="lg-step-h"><span>{services.length > 1 ? 3 : 2}</span><h2>{t("lws.yourDetails")}</h2></div>
           <Fld label={t("lws.name")} err={fe.err("name")}><input className="lg-in" autoComplete="name" value={b.f.name} onChange={(e) => b.setField("name", e.target.value)} /></Fld>
           <Fld label={t("lws.phone")} err={fe.err("phone")}><input className="lg-in" dir="ltr" inputMode="tel" autoComplete="tel" value={b.f.phone} onChange={(e) => b.setField("phone", e.target.value)} /></Fld>
+          <CaseTypeSelect areas={areas} value={b.caseType} onChange={b.setCaseType} className="lg-in" />
           <Fld label={t("lws.topic")} err={fe.err("topic")}><textarea className="lg-in" rows={3} placeholder={t("lws.topicPh")} value={b.f.topic} onChange={(e) => b.setField("topic", e.target.value)} /></Fld>
           <p className="lg-note">{t("lws.private")}</p>
         </div>
@@ -84,7 +86,7 @@ function BookInner({ services, phone, open }: { services: Svc[]; phone: string; 
   );
 }
 
-export function LgBookClient(props: { services: Svc[]; phone: string; open: boolean }) {
+export function LgBookClient(props: { services: Svc[]; phone: string; open: boolean; areas?: AreaOpt[] }) {
   return <Suspense><BookInner {...props} /></Suspense>;
 }
 

@@ -10,11 +10,12 @@ import { useAction, useApi } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { ErrorText } from "@/components/ui";
 import type { LawyerSite } from "../types";
+import { CaseTypeSelect, type AreaOpt } from "@/components/lawyer/templates/shared/case-type";
 
 type Done = { code: string; guestName: string; startsAt: string; status: string; serviceName?: string };
 
 /** Service → day → time → name & phone → done (with a code to follow the request). */
-export function BookFlow({ services }: { services: LawyerSite["services"] }) {
+export function BookFlow({ services, areas = [] }: { services: LawyerSite["services"]; areas?: AreaOpt[] }) {
   const { t, locale, currency } = useI18n();
   const sp = useSearchParams();
   const fe = useFieldErrors();
@@ -26,13 +27,14 @@ export function BookFlow({ services }: { services: LawyerSite["services"] }) {
   const slots = useApi<string[]>(chosenDay ? `lawyer/public/slots?date=${chosenDay}${service ? `&serviceId=${service}` : ""}` : null);
   const [time, setTime] = useState<string | null>(null);
   const [f, setF] = useState({ name: "", phone: "", topic: "" });
+  const [caseType, setCaseType] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   useEffect(() => { if (done) window.scrollTo({ top: 0, behavior: "smooth" }); }, [done]);
   const intl = locale === "ar" ? "ar-EG" : "en-GB";
   const svc = services.find((s) => s.id === service);
   const send = useAction(async () => {
     if (!fe.check({ startsAt: !time && t("lws.pickTime"), name: f.name.trim().length < 2 && t("srv.Write your name"), phone: f.phone.replace(/\D/g, "").length < 8 && t("srv.Write a phone number we can call") })) return;
-    try { setDone(await api<Done>("lawyer/public/bookings", { body: { serviceId: service, startsAt: time, name: f.name.trim(), phone: f.phone.trim(), topic: f.topic.trim() } })); }
+    try { setDone(await api<Done>("lawyer/public/bookings", { body: { serviceId: service, startsAt: time, name: f.name.trim(), phone: f.phone.trim(), topic: f.topic.trim(), caseType: caseType || null } })); }
     catch (e) { if (!fe.fromError(e)) throw e; if (fe.err("startsAt")) { setTime(null); await slots.reload(); } }
   });
 
@@ -91,6 +93,7 @@ export function BookFlow({ services }: { services: LawyerSite["services"] }) {
           {step(services.length > 1 ? 3 : 2, t("lws.yourDetails"))}
           <label className={`block space-y-1.5 ${fe.err("name") ? "lw-field-error" : ""}`} data-field="name"><span className="text-sm font-bold">{t("lws.name")}</span><input className="lw-input" value={f.name} onChange={(e) => { setF({ ...f, name: e.target.value }); fe.clear("name"); }} autoComplete="name" />{fe.err("name") && <span className="text-xs font-semibold text-red-600">{fe.err("name")}</span>}</label>
           <label className={`block space-y-1.5 ${fe.err("phone") ? "lw-field-error" : ""}`} data-field="phone"><span className="text-sm font-bold">{t("lws.phone")}</span><input className="lw-input" dir="ltr" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => { setF({ ...f, phone: e.target.value }); fe.clear("phone"); }} placeholder="01xxxxxxxxx" />{fe.err("phone") && <span className="text-xs font-semibold text-red-600">{fe.err("phone")}</span>}</label>
+          <CaseTypeSelect areas={areas} value={caseType} onChange={setCaseType} className="lw-input" />
           <label className="block space-y-1.5" data-field="topic"><span className="text-sm font-bold">{t("lws.topic")}</span><textarea className="lw-input" rows={3} value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={t("lws.topicPh")} /></label>
           <p className="text-xs" style={{ color: "var(--lw-mute)" }}>🔒 {t("lws.private")}</p>
         </div>

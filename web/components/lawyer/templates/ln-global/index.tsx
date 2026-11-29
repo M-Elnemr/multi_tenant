@@ -14,7 +14,7 @@ export const lnGlobal: LnTemplate = {
   Book: ({ ctx }) => (
     <>
       <Head ctx={ctx} title={ctx.t("lws.bookTitle", { name: ctx.name })} sub={ctx.t("lws.bookSub")} />
-      <div className="lg-wrap"><LgBookClient services={ctx.p.services} phone={ctx.p.phone} open={ctx.book} /></div>
+      <div className="lg-wrap"><LgBookClient services={ctx.p.services} areas={ctx.p.practiceAreas} phone={ctx.p.phone} open={ctx.book} /></div>
     </>
   ),
   Track: ({ ctx }) => (<><Head ctx={ctx} title={ctx.t("lws.trackTitle")} /><LgTrackClient /></>),

@@ -106,7 +106,10 @@ public class LegalBookingService {
 
     // ---- guest booking -------------------------------------------------------------------------------------------------
 
-    public record BookingReq(UUID serviceId, Instant startsAt, String name, String phone, String topic) {}
+    /** caseType: the practice-area key the visitor picked on the form (optional; must be one of the office's areas or the catalog). */
+    public record BookingReq(UUID serviceId, Instant startsAt, String name, String phone, String topic, String caseType) {
+        public BookingReq(UUID serviceId, Instant startsAt, String name, String phone, String topic) { this(serviceId, startsAt, name, phone, topic, null); }
+    }
 
     @Transactional
     public Map<String, Object> request(UUID tenantId, BookingReq r) {
@@ -116,6 +119,7 @@ public class LegalBookingService {
         fe.when(phone == null, "phone", "Write a phone number we can call");
         fe.when(r.startsAt() == null, "startsAt", "Choose a time");
         fe.when(r.topic() != null && r.topic().length() > 1000, "topic", "Keep it under 1000 letters");
+        fe.when(r.caseType() != null && !r.caseType().isBlank() && !r.caseType().matches("[a-z_]{2,40}"), "caseType", "Choose the kind of case");
         fe.throwIfAny();
         var p = jdbc.sql("SELECT auto_approve, booking_enabled FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query().singleRow();
         if (!Boolean.TRUE.equals(p.get("booking_enabled"))) throw BusinessException.badRequest("BOOKING_CLOSED", "Online booking is closed right now; please call the office");
@@ -134,9 +138,9 @@ public class LegalBookingService {
         boolean auto = Boolean.TRUE.equals(p.get("auto_approve"));
         String code = code();
         UUID id = jdbc.sql("""
-                INSERT INTO legal.bookings (tenant_id, code, service_id, guest_name, guest_phone, topic, starts_at, ends_at, status)
-                VALUES (:t, :c, :s, :n, :p, :tp, :st, :en, :status) RETURNING id
-                """).param("t", tenantId).param("c", code).param("s", r.serviceId()).param("n", r.name().trim()).param("p", phone).param("tp", r.topic() == null ? "" : r.topic().trim())
+                INSERT INTO legal.bookings (tenant_id, code, service_id, guest_name, guest_phone, topic, case_type, starts_at, ends_at, status)
+                VALUES (:t, :c, :s, :n, :p, :tp, :ct, :st, :en, :status) RETURNING id
+                """).param("t", tenantId).param("ct", r.caseType() == null ? "" : r.caseType().trim()).param("c", code).param("s", r.serviceId()).param("n", r.name().trim()).param("p", phone).param("tp", r.topic() == null ? "" : r.topic().trim())
                 .param("st", ts(r.startsAt())).param("en", ts(r.startsAt().plus(duration, ChronoUnit.MINUTES))).param("status", auto ? "APPROVED" : "PENDING").query(UUID.class).single();
         if (auto) jdbc.sql("UPDATE legal.bookings SET client_id = :c WHERE id = :i").param("c", cases.clientForPhone(tenantId, r.name(), phone)).param("i", id).update();
         audit.record(null, tenantId, "LEGAL_BOOKING_REQUESTED", "legal_booking", id, null);
@@ -177,7 +181,7 @@ public class LegalBookingService {
                 AND (NOT :up OR b.starts_at > now() - interval '1 hour') AND """ + DateRange.sql("b.starts_at", "t");
         java.util.function.UnaryOperator<JdbcClient.StatementSpec> bind = x -> x.param("t", tenantId).param("sn", st.size()).param("ss", String.join(",", st)).param("q", like).param("up", upcoming).param("from", from).param("to", to);
         long total = bind.apply(jdbc.sql("SELECT count(*) " + where)).query(Long.class).single();
-        var rows = bind.apply(jdbc.sql("SELECT b.id, b.code, b.guest_name, b.guest_phone, b.topic, b.starts_at, b.ends_at, b.status, b.decision_note, b.client_id, b.case_id, b.created_at, s.name AS service_name, s.mode, s.price_minor "
+        var rows = bind.apply(jdbc.sql("SELECT b.id, b.code, b.guest_name, b.guest_phone, b.topic, b.case_type, b.starts_at, b.ends_at, b.status, b.decision_note, b.client_id, b.case_id, b.created_at, s.name AS service_name, s.mode, s.price_minor "
                 + where + " ORDER BY CASE WHEN b.status = 'PENDING' THEN 0 ELSE 1 END, b.starts_at " + (upcoming ? "ASC" : "DESC") + " LIMIT :lim OFFSET :off"))
                 .param("lim", page.pageSize()).param("off", page.offset()).query().listOfRows();
         Map<String, Object> out = new LinkedHashMap<>(page.wrap(Rows.camel(rows), total));
@@ -215,7 +219,8 @@ public class LegalBookingService {
                 """).param("s", to).param("n", r.note() == null ? null : r.note().trim()).param("st", ts(start)).param("en", ts(end)).param("c", client).param("k", r.caseId()).param("i", id).update();
         audit.record(actor, tenantId, "LEGAL_BOOKING_" + to, "legal_booking", id, null);
         boolean moved = !start.equals(((java.sql.Timestamp) b.get("starts_at")).toInstant());
-        if (client != null && (moved || !to.equals(b.get("status"))) && Set.of("APPROVED", "DENIED", "CANCELLED").contains(to))
+        // the client's app (when they have one) and the guest's WhatsApp hear it; a guest who is not a client yet still gets the WhatsApp
+        if ((moved || !to.equals(b.get("status"))) && Set.of("APPROVED", "DENIED", "CANCELLED").contains(to))
             events.publishEvent(new LegalEvents.BookingDecided(tenantId, id, client, to, start, moved, r.note()));
         return Rows.camel(jdbc.sql("SELECT b.*, s.name AS service_name FROM legal.bookings b LEFT JOIN legal.services s ON s.id = b.service_id WHERE b.id = :i").param("i", id).query().singleRow());
     }
@@ -240,6 +245,7 @@ public class LegalBookingService {
                 """).param("t", tenantId).param("c", code()).param("s", r.serviceId()).param("cl", client).param("k", caseId).param("n", r.name().trim()).param("p", phone)
                 .param("tp", r.topic() == null ? "" : r.topic().trim()).param("st", ts(r.startsAt())).param("en", ts(r.startsAt().plus(duration, ChronoUnit.MINUTES))).query(UUID.class).single();
         audit.record(actor, tenantId, "LEGAL_BOOKING_APPROVED", "legal_booking", id, "{\"by\":\"staff\"}");
+        if (!phone.isEmpty()) events.publishEvent(new LegalEvents.BookingDecided(tenantId, id, client, "APPROVED", r.startsAt(), false, null));   // the client hears the time
         return Rows.camel(jdbc.sql("SELECT * FROM legal.bookings WHERE id = :i").param("i", id).query().singleRow());
     }
 

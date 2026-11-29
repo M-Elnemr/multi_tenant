@@ -12,6 +12,7 @@ import { Eyebrow } from "@/components/lawyer/kit";
 import { Button, ErrorText, Field, Input, Loading, PageHeader, Section, Select } from "@/components/ui";
 import { ChangePasswordCard } from "@/components/change-password";
 import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
+import { ClientMessagesCard } from "@/components/lawyer/client-messages";
 
 type P = { slotMinutes: number; bufferMinutes: number; minNoticeHours: number; maxDaysAhead: number; maxPerDay: number | null; autoApprove: boolean; bookingEnabled: boolean; reminderDaysBefore: number; dailyDigest: boolean };
 
@@ -74,6 +75,7 @@ export default function Settings() {
         </div>
       )}
       <Section title={t("lw.wa.title")} icon="chat"><WhatsAppReportCard write={canWrite("settings")} /></Section>
+      <Section title={t("lw.cm.title")} icon="send"><ClientMessagesCard write={canWrite("settings")} /></Section>
       <div id="password"><ChangePasswordCard /></div>
     </div>
   );

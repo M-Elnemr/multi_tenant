@@ -20,15 +20,17 @@ public class LawyerController {
     private final LegalPortalService portal;
     private final com.platform.chat.EvolutionService evolution;
     private final LegalReminders reminders;
+    private final LegalWhatsApp whatsapp;
 
     public LawyerController(LegalProfileService profiles, LegalCaseService cases, LegalBookingService bookings, LegalPortalService portal,
-                            com.platform.chat.EvolutionService evolution, LegalReminders reminders) {
+                            com.platform.chat.EvolutionService evolution, LegalReminders reminders, LegalWhatsApp whatsapp) {
         this.profiles = profiles;
         this.cases = cases;
         this.bookings = bookings;
         this.portal = portal;
         this.evolution = evolution;
         this.reminders = reminders;
+        this.whatsapp = whatsapp;
     }
 
     private static UUID user(Authentication a) { return (UUID) a.getPrincipal(); }
@@ -290,4 +292,65 @@ public class LawyerController {
     @GetMapping("/finance")
     @PreAuthorize("hasAuthority('legal.finance.read')")
     public Map<String, Object> finance(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) { return cases.finance(t(), from, to); }
+
+    @GetMapping("/expenses")
+    @PreAuthorize("hasAuthority('legal.finance.read')")
+    public Map<String, Object> expenses(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to, @RequestParam(required = false) String category,
+                                        @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer pageSize) {
+        return cases.expenses(t(), Page.of(page, pageSize), from, to, category);
+    }
+
+    @PostMapping("/expenses")
+    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> addExpense(@RequestBody LegalCaseService.ExpenseReq r, Authentication a) { return cases.addExpense(t(), user(a), r); }
+
+    @PutMapping("/expenses/{id}")
+    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    public Map<String, Object> updateExpense(@PathVariable UUID id, @RequestBody LegalCaseService.ExpenseReq r, Authentication a) { return cases.updateExpense(t(), user(a), id, r); }
+
+    @DeleteMapping("/expenses/{id}")
+    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteExpense(@PathVariable UUID id, Authentication a) { cases.deleteExpense(t(), user(a), id); }
+
+    /** One payment as a printable receipt. */
+    @GetMapping("/payments/{id}/receipt")
+    @PreAuthorize("hasAuthority('legal.finance.read')")
+    public Map<String, Object> receipt(@PathVariable UUID id) { return cases.receipt(t(), id); }
+
+    /** The office's name and contact for printed papers (the case invoice). */
+    @GetMapping("/letterhead")
+    @PreAuthorize("hasAuthority('legal.case.read')")
+    public Map<String, Object> letterhead() { return cases.letterhead(t()); }
+
+    // ---- WhatsApp to clients (fixed texts, the office's own number) ----------------------------------------------
+    /** A friendly reminder of what is due on the case, to each client of it (once a day). */
+    @PostMapping("/cases/{id}/remind-due")
+    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    public Map<String, Object> remindDue(@PathVariable UUID id) {
+        UUID tenant = t();
+        String title = cases.caseTitle(tenant, id);
+        requireLinked(tenant);
+        return Map.of("queued", whatsapp.remindDue(tenant, id, cases.dueMinor(id), title));
+    }
+
+    /** Thanks + the Google review link to each client of the case (once per case and client). */
+    @PostMapping("/cases/{id}/review-request")
+    @PreAuthorize("hasAuthority('legal.case.manage')")
+    public Map<String, Object> reviewRequest(@PathVariable UUID id) {
+        UUID tenant = t();
+        cases.caseTitle(tenant, id);
+        requireLinked(tenant);
+        return Map.of("queued", whatsapp.requestReview(tenant, id));
+    }
+
+    /** Whether the office's WhatsApp is linked, and the latest client messages with their state. */
+    @GetMapping("/whatsapp/messages")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public Map<String, Object> whatsappMessages() { UUID tenant = t(); return Map.of("linked", whatsapp.linked(tenant), "items", whatsapp.recent(tenant)); }
+
+    private void requireLinked(UUID tenant) {
+        if (!whatsapp.linked(tenant)) throw com.platform.shared.BusinessException.conflict("EVOLUTION_OFF", "Link your own WhatsApp number first");
+    }
 }

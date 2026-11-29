@@ -30,13 +30,14 @@ export function useLnBooking(services: Svc[]) {
   const slots = useApi<string[]>(chosenDay ? `lawyer/public/slots?date=${chosenDay}${service ? `&serviceId=${service}` : ""}` : null);
   const [time, setTime] = useState<string | null>(null);
   const [f, setF] = useState({ name: "", phone: "", topic: "" });
+  const [caseType, setCaseType] = useState("");   // the practice area the visitor picks (optional intake, no AI)
   const [done, setDone] = useState<Done | null>(null);
   useEffect(() => { if (done) window.scrollTo({ top: 0, behavior: "smooth" }); }, [done]);
   const intl = locale === "ar" ? "ar-EG" : "en-GB";
   const svc = services.find((s) => s.id === service) ?? null;
   const send = useAction(async () => {
     if (!fe.check({ startsAt: !time && t("lws.pickTime"), name: f.name.trim().length < 2 && t("srv.Write your name"), phone: f.phone.replace(/\D/g, "").length < 8 && t("srv.Write a phone number we can call") })) return;
-    try { setDone(await api<Done>("lawyer/public/bookings", { body: { serviceId: service, startsAt: time, name: f.name.trim(), phone: f.phone.trim(), topic: f.topic.trim() } })); }
+    try { setDone(await api<Done>("lawyer/public/bookings", { body: { serviceId: service, startsAt: time, name: f.name.trim(), phone: f.phone.trim(), topic: f.topic.trim(), caseType: caseType || null } })); }
     catch (e) { if (!fe.fromError(e)) throw e; if (fe.err("startsAt")) { setTime(null); await slots.reload(); } }
   });
   const fmtDay = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(intl, o).format(new Date(`${d}T00:00:00`));
@@ -44,7 +45,7 @@ export function useLnBooking(services: Svc[]) {
     t, locale, currency, intl, fe, service, svc, pickService: (id: string) => { setService(id); setDay(null); setTime(null); },
     days, chosenDay, pickDay: (d: string) => { setDay(d); setTime(null); }, firstFree, slots, time, pickTime: (s: string) => { setTime(s); fe.clear("startsAt"); },
     f, setField: (k: "name" | "phone" | "topic", v: string) => { setF((x) => ({ ...x, [k]: v })); fe.clear(k); },
-    done, send, fmtDay,
+    caseType, setCaseType, done, send, fmtDay,
     fmtTime: (s: string) => new Intl.DateTimeFormat(intl, { hour: "numeric", minute: "2-digit" }).format(new Date(s)),
     fmtWhen: (s: string, long = true) => new Date(s).toLocaleString(intl, { weekday: long ? "long" : "short", day: "numeric", month: long ? "long" : "short", hour: "numeric", minute: "2-digit" }),
     price: (s: Svc | null) => (s && s.priceMinor != null ? (s.priceMinor === 0 ? t("lws.free") : money(s.priceMinor, currency, locale)) : null),

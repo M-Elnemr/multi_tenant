@@ -16,7 +16,7 @@ export type CaseDetail = Omit<CaseRow, "clientNames" | "nextStepAt"> & {
   clients: { id: string; name: string; phone: string; email: string; kind: string }[]; actions: Action[]; steps: Step[]; payments: Payment[]; documents: Doc[];
   notes: { id: string; startsAt: string; title: string; body: string }[]; actionFeesMinor: number; balanceMinor: number;
 };
-export type Booking = { id: string; code: string; guestName: string; guestPhone: string; topic: string; startsAt: string; endsAt: string; status: string; decisionNote: string; clientId?: string | null; caseId?: string | null; serviceName?: string | null; mode?: string | null; priceMinor?: number | null; createdAt: string };
+export type Booking = { id: string; code: string; guestName: string; guestPhone: string; topic: string; caseType?: string; startsAt: string; endsAt: string; status: string; decisionNote: string; clientId?: string | null; caseId?: string | null; serviceName?: string | null; mode?: string | null; priceMinor?: number | null; createdAt: string };
 export type CalItem = { kind: "BOOKING" | "STEP" | "NOTE"; id: string; startsAt: string; endsAt: string; title: string; status?: string; stepKind?: string; location?: string; done?: boolean; body?: string; phone?: string; color?: string; allDay?: boolean; caseId?: string | null; caseNumber?: string | null; caseTitle?: string | null; code?: string };
 export type Service = { id: string; name: string; description: string; durationMinutes: number; priceMinor: number | null; mode: "OFFICE" | "ONLINE" | "PHONE"; isActive: boolean; sortOrder: number };
 

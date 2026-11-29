@@ -155,7 +155,7 @@ export function kitTemplate(o: KxOpts): Pick<LnTemplate, "About" | "Team" | "Are
     },
     Faq: ({ ctx }) => <><KxHead ctx={ctx} title={ctx.t("lws.faqEyebrow")} sub={ctx.t("lws.faqTitle")} /><section className="kx-sec"><div className="kx-wrap">{ctx.p.faq.length ? <KxFaq ctx={ctx} /> : <KxEmpty ctx={ctx} />}</div></section><KxCta ctx={ctx} /></>,
     Reviews: ({ ctx }) => <><KxHead ctx={ctx} title={ctx.t("lws.reviewsEyebrow")} sub={ctx.t("lws.reviewsTitle")} /><section className="kx-sec"><div className="kx-wrap">{ctx.p.testimonials.length ? <KxQuotes ctx={ctx} v="grid" /> : <KxEmpty ctx={ctx} />}</div></section><KxCta ctx={ctx} /></>,
-    Book: ({ ctx }) => <><KxHead ctx={ctx} title={ctx.t("lws.bookTitle", { name: ctx.name })} sub={ctx.t("lws.bookSub")} /><div className="kx-wrap"><KxBook services={ctx.p.services} phone={ctx.p.phone} open={ctx.book} /></div></>,
+    Book: ({ ctx }) => <><KxHead ctx={ctx} title={ctx.t("lws.bookTitle", { name: ctx.name })} sub={ctx.t("lws.bookSub")} /><div className="kx-wrap"><KxBook services={ctx.p.services} areas={ctx.p.practiceAreas} phone={ctx.p.phone} open={ctx.book} /></div></>,
     Track: ({ ctx }) => <><KxHead ctx={ctx} title={ctx.t("lws.trackTitle")} /><KxTrack /></>,
   };
 }

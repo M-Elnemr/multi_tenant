@@ -47,6 +47,9 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
   const delPay = useAction(async (pid: string) => { await api(`lawyer/cases/${id}/payments/${pid}`, { method: "DELETE" }); await reload(); });
   const delDoc = useAction(async (did: string) => { await api(`lawyer/cases/${id}/documents/${did}`, { method: "DELETE" }); await reload(); });
   const delCase = useAction(async () => { await api(`lawyer/cases/${id}`, { method: "DELETE" }); router.replace("/dashboard/cases"); });
+  // WhatsApp to the case's clients, from the office's own number (fixed texts, no AI)
+  const remindDue = useAction(async () => { const r = await api<{ queued: number }>(`lawyer/cases/${id}/remind-due`, { body: {} }); toast(r.queued ? t("lw.cm.queued", { n: r.queued }) : t("lw.cm.already")); });
+  const askReview = useAction(async () => { const r = await api<{ queued: number }>(`lawyer/cases/${id}/review-request`, { body: {} }); toast(r.queued ? t("lw.cm.queued", { n: r.queued }) : t("lw.cm.already")); });
   const [now] = useState(() => Date.now());
   const fileRef = useRef<HTMLInputElement>(null);
   const upload = useAction(async (f: File) => { const fileId = await uploadFile(f, "LEGAL_DOCUMENT", "TENANT_INTERNAL"); await api(`lawyer/cases/${id}/documents`, { body: { fileId, name: f.name } }); await reload(); toast(t("lw.toast.docAdded")); });
@@ -69,7 +72,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
     [t("lw.case.clientRole"), k.clientRole ? t(`lw.role.${k.clientRole}`) : ""], [t("lw.case.opponent"), k.opponent], [t("lw.case.opponentLawyer"), k.opponentLawyer],
     [t("lw.case.openedOn"), dateOnly(k.openedOn, locale)], [t("lw.case.closedOn"), k.closedOn ? dateOnly(k.closedOn, locale) : ""],
   ];
-  const err = status.error ?? delStep.error ?? toggleStep.error ?? delAction.error ?? delPay.error ?? delDoc.error ?? upload.error ?? delCase.error;
+  const err = remindDue.error ?? askReview.error ?? status.error ?? delStep.error ?? toggleStep.error ?? delAction.error ?? delPay.error ?? delDoc.error ?? upload.error ?? delCase.error;
   const delBusy = delStep.loading || delAction.loading || delPay.loading || delDoc.loading || delCase.loading;
   const ledger = [
     ...k.actions.filter((a) => a.feeMinor > 0).map((a) => ({ key: "a" + a.id, date: a.actionDate, label: a.title, amount: a.feeMinor, charge: true as const })),
@@ -77,6 +80,9 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
   ].sort((a, b) => b.date.localeCompare(a.date));
   const caseMenu = write ? [
     { label: t("lw.case.edit"), icon: "edit", onSelect: () => setEditing(true) },
+    { label: t("lw.inv.title"), icon: "print", onSelect: () => router.push(`/dashboard/cases/${id}/invoice`) },
+    ...(fin && k.balanceMinor > 0 ? [{ label: t("lw.cm.remindDue"), icon: "send", onSelect: () => void remindDue.run() }] : []),
+    ...(k.status === "CLOSED" ? [{ label: t("lw.cm.askReview"), icon: "star", onSelect: () => void askReview.run() }] : []),
     "divider" as const,
     { label: t("lw.case.delete"), icon: "close", danger: true, onSelect: () => setDel({ kind: "case", id }) },
   ] : [];
