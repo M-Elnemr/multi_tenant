@@ -120,9 +120,12 @@ class LawyerClientWhatsAppFinanceIntegrationTest extends IntegrationTestBase {
         onHost(h, a, "POST", "/api/v1/lawyer/cases/" + kase + "/remind-due", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVOLUTION_OFF"));
         onHost(h, a, "POST", "/api/v1/lawyer/cases/" + kase + "/review-request", null).andExpect(status().isConflict());
         // the due reminder itself: what is left, once a day
+        // once a day per case and client (the key holds the office's date: a run across midnight may count a new day, so compare the dates too)
+        java.time.LocalDate day = java.time.LocalDate.now(ZoneId.of("Africa/Cairo"));
         assertThat(whatsapp.remindDue(tenant, UUID.fromString(kase), 300000, "دعوى تعويض")).isEqualTo(1);
-        assertThat(whatsapp.remindDue(tenant, UUID.fromString(kase), 300000, "دعوى تعويض")).isZero();
-        assertThat(jdbc.sql("SELECT body FROM legal.wa_messages WHERE tenant_id = :t AND kind = 'DUE_REMINDER'").param("t", tenant).query(String.class).single()).contains("3,000 ج.م");
+        int again = whatsapp.remindDue(tenant, UUID.fromString(kase), 300000, "دعوى تعويض");
+        if (day.equals(java.time.LocalDate.now(ZoneId.of("Africa/Cairo")))) assertThat(again).isZero();
+        assertThat(jdbc.sql("SELECT body FROM legal.wa_messages WHERE tenant_id = :t AND kind = 'DUE_REMINDER'").param("t", tenant).query(String.class).list().get(0)).contains("3,000 ج.م");
     }
 
     @Test
