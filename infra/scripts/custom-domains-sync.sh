@@ -27,7 +27,7 @@ if [ -f "$STATE/_nginx_fail" ] && [ $(( $(date +%s) - $(cat "$STATE/_nginx_fail"
 SQL="select d.host from core.tenant_domains d join core.tenants t on t.id = d.tenant_id where d.kind = 'CUSTOM' and d.is_verified and t.status not in ('ARCHIVED','CANCELLED') order by d.host"
 hosts=$(echo "$SQL" | docker exec -i multitenant-db-1 sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -tA' 2>/dev/null) || { log "database not reachable, skipping"; exit 0; }
 
-valid() { [[ "$1" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] && [[ "$1" != "elmanassa.shop" ]] && [[ "$1" != *.elmanassa.shop ]] && [[ "$1" != *sslip.io ]]; }
+valid() { [[ "$1" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]] && [[ "$1" != "elmanassa.shop" ]] && [[ "$1" != *.elmanassa.shop ]] && [[ "$1" != "elmustashar.net" ]] && [[ "$1" != *.elmustashar.net ]] && [[ "$1" != *sslip.io ]]; }
 points_here() { dig +short +time=3 +tries=1 A "$1" @1.1.1.1 2>/dev/null | grep -qx "$SERVER_IP"; }
 backed_off() { [ -f "$STATE/$1.backoff" ] && [ $(( $(date +%s) - $(cat "$STATE/$1.backoff") )) -lt 1800 ]; }
 covers() { openssl x509 -in "/etc/letsencrypt/live/$1/fullchain.pem" -noout -ext subjectAltName 2>/dev/null | grep -q "DNS:$2\b"; }

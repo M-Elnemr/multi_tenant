@@ -61,10 +61,14 @@ public class DomainService {
 
     /** Creates the instant subdomain for a new tenant: verified and primary, no DNS work needed. */
     @Transactional
-    public TenantDomain createSubdomain(UUID tenantId, String slug) {
+    public TenantDomain createSubdomain(UUID tenantId, String slug) { return createSubdomain(tenantId, slug, null); }
+
+    /** Same, with the tenant type: a law office gets its address under the lawyers' domain (name.elmustashar.net) when it is set. */
+    @Transactional
+    public TenantDomain createSubdomain(UUID tenantId, String slug, String tenantType) {
         TenantDomain d = new TenantDomain();
         d.setTenantId(tenantId);
-        d.setHost(props.subdomainHost(slug));
+        d.setHost(props.subdomainHost(slug, tenantType));
         d.setKind(TenantDomain.Kind.SUBDOMAIN);
         d.setPrimary(true);
         d.setVerified(true);
@@ -93,7 +97,8 @@ public class DomainService {
     private TenantDomain insertCustomDomain(UUID tenantId, UUID actor, String rawHost, TenantDomain.Source source, UUID domainOrderId) {
         String host = normalizeHost(rawHost);
         if (!HOST.matcher(host).matches()) throw BusinessException.badRequest("INVALID_DOMAIN", "Invalid domain name");
-        if (host.equals(props.rootDomain()) || host.endsWith("." + props.rootDomain()) || props.isPlatformHost(host)) {
+        if (host.equals(props.rootDomain()) || host.endsWith("." + props.rootDomain()) || props.isPlatformHost(host)
+                || (props.hasLawyerDomain() && host.endsWith("." + props.lawyerDomain().trim().toLowerCase()))) {
             throw BusinessException.badRequest("DOMAIN_RESERVED", "This domain is reserved by the platform");
         }
         if (domains.findByHost(host).isPresent()) throw BusinessException.conflict("DOMAIN_TAKEN", "Domain already in use");

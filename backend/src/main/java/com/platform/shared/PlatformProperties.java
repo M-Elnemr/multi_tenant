@@ -34,4 +34,12 @@ public record PlatformProperties(
     public String subdomainHost(String slug) {
         return slug + "." + rootDomain;
     }
+
+    /** True when law offices get their address under the lawyers' own domain (slug.elmustashar.net). */
+    public boolean hasLawyerDomain() { return lawyerDomain != null && !lawyerDomain.isBlank(); }
+
+    /** A business's own address: law offices under the lawyers' domain when it is set (name.elmustashar.net), everyone else under the root domain. */
+    public String subdomainHost(String slug, String tenantType) {
+        return "LAWYER".equals(tenantType) && hasLawyerDomain() ? slug + "." + lawyerDomain.trim().toLowerCase() : subdomainHost(slug);
+    }
 }

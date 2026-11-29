@@ -25,7 +25,7 @@ export async function GET(req: Request) {
   const host = await currentHost();
   const info = await resolveHost(host);
   const proto = req.headers.get("x-forwarded-proto") ?? (/^(localhost|127\.)/.test(host) ? "http" : "https");
-  const base = `${proto}://${host}`;
+  let base = `${proto}://${host}`;
   // a clinic or a lawyer has no product pages: the home page and the booking page only
   const professional = info.kind === "TENANT" && (info.type === "CLINIC" || info.type === "LAWYER");
   const urls: string[] = professional ? [`${base}/`, `${base}/book`] : [`${base}/`, `${base}/products`];
@@ -34,6 +34,8 @@ export async function GET(req: Request) {
   if (info.kind === "TENANT" && info.type === "LAWYER") {
     const p = await backendJson<LawyerSite>("/lawyer/public/profile").catch(() => null);
     if (p) {
+      // only the office's main address is listed (the same site also opens on its older address, whose pages point here as canonical)
+      if (p.canonicalHost && p.canonicalHost !== host) base = `https://${p.canonicalHost}`;
       urls.length = 0;
       urls.push(`${base}/`);
       if (p.template?.startsWith("ln-")) {
@@ -71,12 +73,14 @@ export async function GET(req: Request) {
       for (const l of await allLawyers()) add(`/p/${encodeURIComponent(l.slug)}`);
     }
   }
-  // every law office's own website pages, on the platform site's sitemap (sub-domains of the root only: the same verified property)
-  if (info.kind === "PLATFORM" && !lawyerSite) {
+  // every law office's own website pages, on the sitemap of the domain its address belongs to (name.elmustashar.net on the lawyers' site,
+  // name.<root> on the platform site): one Search Console domain property then covers every office
+  if (info.kind === "PLATFORM") {
+    const parent = lawyerSite ? LAWYER_DOMAIN : info.rootDomain;
     for (const l of await allLawyers()) {
       let h: string;
       try { h = new URL(l.baseUrl).host; } catch { continue; }
-      if (!h.endsWith(`.${info.rootDomain}`)) continue;
+      if (!h.endsWith(`.${parent}`)) continue;
       urls.push(`${l.baseUrl}/`);
       for (const a of l.areas) urls.push(`${l.baseUrl}/areas/${encodeURIComponent(a.key)}`);
       if (l.bookingEnabled) urls.push(`${l.baseUrl}/book`);

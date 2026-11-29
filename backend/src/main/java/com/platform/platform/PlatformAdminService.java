@@ -226,12 +226,16 @@ public class PlatformAdminService {
         if (slugRaw != null && !slugRaw.isBlank()) {
             String slug = com.platform.core.onboarding.SlugPolicy.validate(slugRaw);
             if (!slug.equals(t.get("slug"))) {
-                String host = props.subdomainHost(slug);
+                String type = jdbc.sql("SELECT tenant_type FROM core.tenants WHERE id = :i").param("i", tenantId).query(String.class).single();
+                String host = props.subdomainHost(slug, type);
                 if (jdbc.sql("SELECT count(*) FROM core.tenants WHERE slug = :s AND id <> :i").param("s", slug).param("i", tenantId).query(Long.class).single() > 0
                         || jdbc.sql("SELECT count(*) FROM core.tenant_domains WHERE host = :h AND tenant_id <> :i").param("h", host).param("i", tenantId).query(Long.class).single() > 0)
                     throw new BusinessException(org.springframework.http.HttpStatus.CONFLICT, "SLUG_TAKEN", "This address name is already taken");
                 jdbc.sql("UPDATE core.tenants SET slug = :s, updated_at = now() WHERE id = :i").param("s", slug).param("i", tenantId).update();
-                jdbc.sql("UPDATE core.tenant_domains SET host = :h WHERE tenant_id = :i AND kind = 'SUBDOMAIN'").param("h", host).param("i", tenantId).update();
+                // each sub-domain keeps its own root (a law office may have name.elmustashar.net and the older name.<root>)
+                String rootHost = props.subdomainHost(slug);
+                jdbc.sql("UPDATE core.tenant_domains SET host = CASE WHEN host LIKE :lawyerLike THEN :h ELSE :rh END WHERE tenant_id = :i AND kind = 'SUBDOMAIN'")
+                        .param("lawyerLike", props.hasLawyerDomain() ? "%." + props.lawyerDomain().trim().toLowerCase() : "-").param("h", host).param("rh", rootHost).param("i", tenantId).update();
             }
         }
         directory.invalidateAll();

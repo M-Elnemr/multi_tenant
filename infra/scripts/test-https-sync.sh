@@ -7,9 +7,10 @@
 set -uo pipefail
 root=${1:?usage: test-https-sync.sh <root-domain>}
 here="$(cd "$(dirname "$0")" && pwd)"
-exec 9>/var/lock/multitenant-https-sync.lock
+# one lock and one back-off per root domain: a problem with one domain (e.g. elmustashar.net) never pauses another (elmanassa.shop)
+exec 9>"/var/lock/multitenant-https-sync-${root//./-}.lock"
 flock -n 9 || exit 0
-backoff=/var/lib/multitenant-https-backoff
+backoff="/var/lib/multitenant-https-backoff-${root//./-}"
 if [ -f "$backoff" ] && [ $(( $(date +%s) - $(cat "$backoff") )) -lt 1800 ]; then exit 0; fi
 out=$("$here/test-https-add-hosts.sh" "$root" 2>&1); rc=$?
 if [ $rc -ne 0 ]; then date +%s > "$backoff"; echo "$(date -Is) FAILED (retry in 30 min): $out" | tail -5; exit 0; fi

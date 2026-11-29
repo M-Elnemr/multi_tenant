@@ -153,7 +153,7 @@ public class OnboardingService {
         rbac.assignTenantRole(m.getId(), switch (c.type()) { case STORE, SERVICE -> "STORE_OWNER"; case CLINIC -> "CLINIC_OWNER"; case LAWYER -> "LAWYER_OWNER"; });
         if (c.type() == TenantType.CLINIC) rbac.assignTenantRole(m.getId(), "DOCTOR");
 
-        TenantDomain d = domains.createSubdomain(t.getId(), slug);
+        TenantDomain d = domains.createSubdomain(t.getId(), slug, c.type().name());   // law offices: name.elmustashar.net
 
         events.publishEvent(new com.platform.core.tenant.TenantCreatedEvent(t.getId(), c.type(), owner.getId()));
         for (TenantProvisioner p : provisioners) {
