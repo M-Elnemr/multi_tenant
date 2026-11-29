@@ -110,6 +110,7 @@ public class LegalWhatsApp {
         Office o = office(tenantId);
         if (!o.booking()) return;
         var b = booking(bookingId);
+        if ("WHATSAPP".equals(b.get("source"))) return;   // booked through the assistant on WhatsApp: it already answered in the same chat
         String text = confirmed ? confirmedText(o, b, false) : "مرحبًا " + b.get("guest_name") + "،\nاستلم مكتب " + o.name() + " طلب موعدك " + when(o.tz(), ts(b.get("starts_at")))
                 + ".\nسنرسل لك التأكيد قريبًا.\nرقم الحجز: " + b.get("code") + track(o, b);
         enqueue(tenantId, confirmed ? "BOOKING_CONFIRMED" : "BOOKING_RECEIVED", bookingId + ":" + epoch(b), (String) b.get("guest_phone"), text);
@@ -234,7 +235,7 @@ public class LegalWhatsApp {
     }
 
     private Map<String, Object> booking(UUID id) {
-        return jdbc.sql("SELECT id, code, guest_name, guest_phone, starts_at FROM legal.bookings WHERE id = :i").param("i", id).query().singleRow();
+        return jdbc.sql("SELECT id, code, guest_name, guest_phone, starts_at, source FROM legal.bookings WHERE id = :i").param("i", id).query().singleRow();
     }
 
     private static String track(Office o, Map<String, Object> b) { return o.site() == null ? "" : "\nمتابعة الحجز: " + o.site() + "/booking?code=" + b.get("code"); }

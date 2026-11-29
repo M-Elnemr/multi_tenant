@@ -29,12 +29,16 @@ public class LegalProfileService {
         TEXT.put("officeAddress", "office_address"); TEXT.put("officeCity", "office_city"); TEXT.put("mapUrl", "map_url");
         TEXT.put("phone", "phone"); TEXT.put("whatsapp", "whatsapp"); TEXT.put("email", "email"); TEXT.put("template", "template");
         TEXT.put("clientAppUrl", "client_app_url");
-        TEXT.put("governorate", "governorate"); TEXT.put("googleReviewUrl", "google_review_url");   // directory place key, Google review link (V124)
+        TEXT.put("governorate", "governorate"); TEXT.put("googleReviewUrl", "google_review_url");
+        TEXT.put("botWelcome", "bot_welcome");   // V126: an extra line under the assistant's greeting   // directory place key, Google review link (V124)
     }
     private static final Map<String, String> NUM = Map.of("yearsExperience", "years_experience", "slotMinutes", "slot_minutes", "bufferMinutes", "buffer_minutes",
             "minNoticeHours", "min_notice_hours", "maxDaysAhead", "max_days_ahead", "maxPerDay", "max_per_day", "reminderDaysBefore", "reminder_days_before");
-    private static final Map<String, String> BOOL = Map.of("autoApprove", "auto_approve", "bookingEnabled", "booking_enabled", "dailyDigest", "daily_digest", "waReport", "wa_report",
-            "listedInDirectory", "listed_in_directory", "waBookingMessages", "wa_booking_messages", "waHearingReminders", "wa_hearing_reminders", "waReviewRequests", "wa_review_requests");
+    private static final Map<String, String> BOOL = Map.ofEntries(Map.entry("autoApprove", "auto_approve"), Map.entry("bookingEnabled", "booking_enabled"), Map.entry("dailyDigest", "daily_digest"),
+            Map.entry("waReport", "wa_report"), Map.entry("listedInDirectory", "listed_in_directory"), Map.entry("waBookingMessages", "wa_booking_messages"),
+            Map.entry("waHearingReminders", "wa_hearing_reminders"), Map.entry("waReviewRequests", "wa_review_requests"),
+            Map.entry("botWhatsapp", "bot_whatsapp"), Map.entry("botWhatsappAll", "bot_whatsapp_all"), Map.entry("botMeta", "bot_meta"),
+            Map.entry("postLibrary", "post_library"));
     private static final Map<String, String> JSON_COL = Map.of("practiceAreas", "practice_areas", "languages", "languages", "education", "education", "achievements", "achievements",
             "testimonials", "testimonials", "faq", "faq", "social", "social", "siteLayout", "site_layout");
 
@@ -79,7 +83,7 @@ public class LegalProfileService {
     /** What visitors see: the profile without internal booking numbers, plus services, working days and the booking switch. */
     public Map<String, Object> publicProfile(UUID tenantId) {
         Map<String, Object> p = new LinkedHashMap<>(profile(tenantId));
-        for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest", "waReport", "waBookingMessages", "waHearingReminders", "waReviewRequests")) p.remove(k);
+        for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest", "waReport", "waBookingMessages", "waHearingReminders", "waReviewRequests", "botWhatsapp", "botWhatsappAll", "botMeta", "botWelcome", "postLibrary")) p.remove(k);
         p.put("services", services(tenantId, true));
         p.put("hours", hours(tenantId));
         // SEO: the address search engines should treat as the real one (custom domain when verified, else the sub-domain), and the directory place
@@ -97,6 +101,7 @@ public class LegalProfileService {
         if (f.get("email") instanceof String e && !e.isBlank()) fe.when(!e.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"), "email", "This email does not look right");
         if (f.get("mapUrl") instanceof String m && !m.isBlank()) fe.when(!m.startsWith("https://"), "mapUrl", "Paste a map link that starts with https://");
         if (f.get("clientAppUrl") instanceof String u && !u.isBlank()) fe.when(!u.startsWith("https://"), "clientAppUrl", "Paste a link that starts with https://");
+        if (f.get("botWelcome") instanceof String w) fe.when(w.length() > 300, "botWelcome", "Keep it under 300 letters");
         if (f.get("googleReviewUrl") instanceof String u && !u.isBlank()) fe.when(!u.startsWith("https://"), "googleReviewUrl", "Paste a link that starts with https://");
         if (f.get("governorate") instanceof String g && !g.isBlank()) fe.when(!EgyptPlaces.isKey(g), "governorate", "Choose your city from the list");
         for (String k : List.of("photoUrl", "coverUrl", "logoUrl")) if (f.get(k) instanceof String u && !u.isBlank()) fe.when(!(u.startsWith("https://") || u.startsWith("/")), k, "Upload the picture again");
@@ -127,6 +132,9 @@ public class LegalProfileService {
             for (var e : params.entrySet()) st = st.param(e.getKey(), e.getValue());
             st.update();
         }
+        // the shared post library starts at the office's own point from the day it is turned on
+        if (f.get("postLibrary") instanceof Boolean) jdbc.sql("UPDATE legal.profiles SET post_library_since = CASE WHEN post_library THEN coalesce(post_library_since, CURRENT_DATE) ELSE NULL END WHERE tenant_id = :t")
+                .param("t", tenantId).update();
         // review requests go only for cases closed after the switch was (re)turned on
         if (f.get("waReviewRequests") instanceof Boolean) jdbc.sql("UPDATE legal.profiles SET review_requests_since = CASE WHEN wa_review_requests THEN coalesce(review_requests_since, now()) ELSE NULL END WHERE tenant_id = :t")
                 .param("t", tenantId).update();

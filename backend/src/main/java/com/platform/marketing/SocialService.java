@@ -283,6 +283,7 @@ public class SocialService {
         List<String> chans = (List<String>) post.get("channels");
         String caption = (String) post.get("caption");
         String image = (String) post.get("imageUrl");
+        String video = jdbc.sql("SELECT video_url FROM marketing.posts WHERE id = :i").param("i", id).query(String.class).optional().orElse(null);   // a reel (library)
         List<Object> results = new ArrayList<>();
         for (var meta : Rows.jsonList(jdbc.sql("SELECT results::text FROM marketing.posts WHERE id = :i").param("i", id).query(String.class).single())) if (meta instanceof Map<?, ?> m && Boolean.TRUE.equals(m.get("meta"))) results.add(m);
         int ok = 0, total = 0;
@@ -298,7 +299,9 @@ public class SocialService {
                 String ext = (String) ch.get("external_id");
                 String link = "PRODUCT".equals(post.get("kind")) && post.get("productId") != null ? productLink(tenantId, (UUID) post.get("productId")) : null;
                 Map<String, Object> res;
-                if ("FACEBOOK".equals(platform)) {
+                if (video != null && !video.isBlank()) {
+                    res = "FACEBOOK".equals(platform) ? graph.post(ext + "/videos", token, Map.of("file_url", video, "description", caption)) : publishReel(ext, token, video, caption);
+                } else if ("FACEBOOK".equals(platform)) {
                     String text = link != null && !caption.contains(link) ? caption + "\n\n" + link : caption;
                     res = image != null ? graph.post(ext + "/photos", token, Map.of("url", image, "message", text, "published", true)) : graph.post(ext + "/feed", token, link != null ? Map.of("message", caption, "link", link) : Map.of("message", caption));
                 } else {
@@ -325,6 +328,19 @@ public class SocialService {
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Instagram REELS: the container needs Meta to finish processing the video before it can be published (checked every 5 s, up to 2 minutes). */
+    private Map<String, Object> publishReel(String igUser, String token, String videoUrl, String caption) {
+        Map<String, Object> container = graph.post(igUser + "/media", token, Map.of("media_type", "REELS", "video_url", videoUrl, "caption", caption, "share_to_feed", true));
+        String cid = String.valueOf(container.get("id"));
+        for (int i = 0; i < 24; i++) {
+            Object code = graph.get(cid + "?fields=status_code", token).get("status_code");
+            if ("FINISHED".equals(code)) return graph.post(igUser + "/media_publish", token, Map.of("creation_id", cid));
+            if ("ERROR".equals(code) || "EXPIRED".equals(code)) throw new IllegalStateException("Instagram could not process the video (" + code + ")");
+            try { Thread.sleep(5_000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
+        throw new IllegalStateException("Instagram is still processing the video");
     }
 
     private String productLink(UUID tenantId, UUID productId) {

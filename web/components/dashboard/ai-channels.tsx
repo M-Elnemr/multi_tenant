@@ -18,11 +18,11 @@ type Channel = { id: string; platform: string; externalId: string; name?: string
 type Found = { kind: string; id: string; name: string; detail?: string };
 
 /** After Facebook login: tick what to connect. The tokens never reach the browser. */
-function Picker({ pendingId, onDone }: { pendingId: string; onDone: () => void }) {
+export function Picker({ pendingId, onDone, base = "store/ai" }: { pendingId: string; onDone: () => void; base?: string }) {
   const { t } = useI18n();
-  const found = useApi<Found[]>(`store/ai/meta/pending/${pendingId}`);
+  const found = useApi<Found[]>(`${base}/meta/pending/${pendingId}`);
   const [picked, setPicked] = useState<string[]>([]);
-  const choose = useAction(async () => { await api(`store/ai/meta/pending/${pendingId}/connect`, { body: { keys: picked } }); onDone(); });
+  const choose = useAction(async () => { await api(`${base}/meta/pending/${pendingId}/connect`, { body: { keys: picked } }); onDone(); });
   if (found.error) return <Alert tone="amber">{t("ai.pickExpired")}</Alert>;
   return (
     <form onSubmit={(e) => { e.preventDefault(); void choose.run(); }} className="space-y-3 rounded-[18px] bg-surface p-5 ring-2 ring-brand">

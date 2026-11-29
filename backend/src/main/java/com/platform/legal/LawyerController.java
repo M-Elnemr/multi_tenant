@@ -21,9 +21,16 @@ public class LawyerController {
     private final com.platform.chat.EvolutionService evolution;
     private final LegalReminders reminders;
     private final LegalWhatsApp whatsapp;
+    private final LegalBot bot;
+    private final com.platform.chat.MetaChannelService meta;
+    private final com.platform.chat.MetaOAuthService oauth;
+    private final com.platform.chat.CommentService comments;
+    private final com.platform.marketing.PostLibraryService library;
 
     public LawyerController(LegalProfileService profiles, LegalCaseService cases, LegalBookingService bookings, LegalPortalService portal,
-                            com.platform.chat.EvolutionService evolution, LegalReminders reminders, LegalWhatsApp whatsapp) {
+                            com.platform.chat.EvolutionService evolution, LegalReminders reminders, LegalWhatsApp whatsapp, LegalBot bot,
+                            com.platform.chat.MetaChannelService meta, com.platform.chat.MetaOAuthService oauth, com.platform.chat.CommentService comments,
+                            com.platform.marketing.PostLibraryService library) {
         this.profiles = profiles;
         this.cases = cases;
         this.bookings = bookings;
@@ -31,6 +38,11 @@ public class LawyerController {
         this.evolution = evolution;
         this.reminders = reminders;
         this.whatsapp = whatsapp;
+        this.bot = bot;
+        this.meta = meta;
+        this.oauth = oauth;
+        this.comments = comments;
+        this.library = library;
     }
 
     private static UUID user(Authentication a) { return (UUID) a.getPrincipal(); }
@@ -349,6 +361,61 @@ public class LawyerController {
     @GetMapping("/whatsapp/messages")
     @PreAuthorize("hasAuthority('settings.manage')")
     public Map<String, Object> whatsappMessages() { UUID tenant = t(); return Map.of("linked", whatsapp.linked(tenant), "items", whatsapp.recent(tenant)); }
+
+    // ---- Facebook / Instagram pages, comments and the menu assistant (no AI) ---------------------------------------
+    @GetMapping("/social/channels")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public Map<String, Object> socialChannels() { UUID tenant = t(); return Map.of("channels", meta.channels(tenant), "loginAvailable", oauth.available()); }
+
+    @PostMapping("/social/meta/start")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public Map<String, Object> socialStart(Authentication a) { return Map.of("url", oauth.startUrl(t(), user(a))); }
+
+    @GetMapping("/social/meta/pending/{id}")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public List<Map<String, Object>> socialPending(@PathVariable UUID id, Authentication a) { return oauth.pending(t(), user(a), id); }
+
+    public record ChooseReq(List<String> keys) {}
+
+    @PostMapping("/social/meta/pending/{id}/connect")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public List<Map<String, Object>> socialChoose(@PathVariable UUID id, @RequestBody ChooseReq r, Authentication a) { return oauth.connectChosen(t(), user(a), id, r.keys()); }
+
+    @DeleteMapping("/social/channels/{id}")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void socialDisconnect(@PathVariable UUID id, Authentication a) { meta.disconnect(t(), user(a), id); }
+
+    @GetMapping("/social/comments/settings")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public Map<String, Object> commentSettings() { return comments.settings(t()); }
+
+    public record CommentSettingsReq(String publicReply, String stampText, Boolean dmEnabled) {}
+
+    /** Lawyers: the public reply is OFF or a fixed text (never AI); the private message opens the menu assistant. */
+    @PutMapping("/social/comments/settings")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public Map<String, Object> saveCommentSettings(@RequestBody CommentSettingsReq r) {
+        String mode = "STAMP".equalsIgnoreCase(r.publicReply()) ? "STAMP" : "OFF";
+        return comments.saveSettings(t(), mode, r.stampText(), r.dmEnabled(), false);
+    }
+
+    /** The shared post library: what will be posted, the office's own signature line, and its library posts so far. */
+    @GetMapping("/social/library")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    public Map<String, Object> library() { return library.overview(t()); }
+
+    /** People who asked the assistant for the lawyer in the last days. */
+    @GetMapping("/bot/handoffs")
+    @PreAuthorize("hasAuthority('legal.booking.read')")
+    public List<Map<String, Object>> botHandoffs() { return bot.handoffs(t()); }
+
+    public record ResumeReq(String channel, String userKey) {}
+
+    /** The lawyer is done: the assistant answers this person again. */
+    @PostMapping("/bot/handoffs/resume")
+    @PreAuthorize("hasAuthority('legal.booking.manage')")
+    public Map<String, Object> botResume(@RequestBody ResumeReq r) { bot.resume(t(), r.channel(), r.userKey()); return Map.of("ok", true); }
 
     private void requireLinked(UUID tenant) {
         if (!whatsapp.linked(tenant)) throw com.platform.shared.BusinessException.conflict("EVOLUTION_OFF", "Link your own WhatsApp number first");

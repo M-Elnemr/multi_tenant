@@ -9,6 +9,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/finance", label: "lw.nav.finance", group: "navgrp.work", screen: "finance", icon: "wallet", rail: "cases" },
   { href: "/dashboard/search", label: "lw.nav.search", group: "navgrp.work", screen: ["cases", "clients"], icon: "search", rail: "cases" },
   { href: "/dashboard/website", label: "lw.nav.website", group: "navgrp.setup", screen: "settings", icon: "globe", rail: "setup" },
+  { href: "/dashboard/channels", label: "lw.nav.channels", group: "navgrp.setup", screen: "settings", icon: "chat", rail: "setup" },
   { href: "/dashboard/services", label: "nav.services", group: "navgrp.setup", screen: "settings", icon: "services", rail: "setup" },
   { href: "/dashboard/hours", label: "lw.nav.hours", group: "navgrp.setup", screen: ["schedule", "settings"], icon: "clock", rail: "setup" },
   { href: "/dashboard/settings", label: "nav.settings", group: "navgrp.setup", screen: "settings", icon: "settings", rail: "setup" },

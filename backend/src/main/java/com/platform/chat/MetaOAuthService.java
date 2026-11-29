@@ -85,7 +85,8 @@ public class MetaOAuthService {
         UUID tenantId = UUID.fromString(st[0]), userId = UUID.fromString(st[1]);
         String host = jdbc.sql("SELECT host FROM core.tenant_domains WHERE tenant_id = :t ORDER BY is_primary DESC, created_at LIMIT 1").param("t", tenantId).query(String.class).optional()
                 .orElseThrow(() -> BusinessException.notFound("TENANT_NOT_FOUND", "Shop not found"));
-        String back = "https://" + host + "/dashboard/ai?tab=channels";   // the menu item that holds the channel picker
+        boolean lawyer = "LAWYER".equals(jdbc.sql("SELECT tenant_type FROM core.tenants WHERE id = :t").param("t", tenantId).query(String.class).optional().orElse(""));
+        String back = "https://" + host + (lawyer ? "/dashboard/channels?tab=meta" : "/dashboard/ai?tab=channels");   // the menu item that holds the channel picker
         if (code == null || code.isBlank()) return back + "&metaError=denied";
         try {
             String shortToken = String.valueOf(graph.get("oauth/access_token?client_id=" + enc(appId) + "&client_secret=" + enc(appSecret) + "&redirect_uri=" + enc(redirectUri()) + "&code=" + enc(code), null).get("access_token"));

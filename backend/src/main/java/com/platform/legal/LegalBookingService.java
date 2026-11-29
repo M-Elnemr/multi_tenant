@@ -112,7 +112,11 @@ public class LegalBookingService {
     }
 
     @Transactional
-    public Map<String, Object> request(UUID tenantId, BookingReq r) {
+    public Map<String, Object> request(UUID tenantId, BookingReq r) { return request(tenantId, r, "WEBSITE"); }
+
+    /** A guest booking from a given place: WEBSITE, or the assistant on WHATSAPP / FACEBOOK / INSTAGRAM (same rules, same anti-spam limit). */
+    @Transactional
+    public Map<String, Object> request(UUID tenantId, BookingReq r, String source) {
         var fe = new FieldErrors();
         fe.when(r.name() == null || r.name().trim().length() < 2, "name", "Write your name");
         String phone = PhoneNormalizer.tryNormalize(r.phone());
@@ -138,9 +142,9 @@ public class LegalBookingService {
         boolean auto = Boolean.TRUE.equals(p.get("auto_approve"));
         String code = code();
         UUID id = jdbc.sql("""
-                INSERT INTO legal.bookings (tenant_id, code, service_id, guest_name, guest_phone, topic, case_type, starts_at, ends_at, status)
-                VALUES (:t, :c, :s, :n, :p, :tp, :ct, :st, :en, :status) RETURNING id
-                """).param("t", tenantId).param("ct", r.caseType() == null ? "" : r.caseType().trim()).param("c", code).param("s", r.serviceId()).param("n", r.name().trim()).param("p", phone).param("tp", r.topic() == null ? "" : r.topic().trim())
+                INSERT INTO legal.bookings (tenant_id, code, service_id, guest_name, guest_phone, topic, case_type, starts_at, ends_at, status, source)
+                VALUES (:t, :c, :s, :n, :p, :tp, :ct, :st, :en, :status, :src) RETURNING id
+                """).param("t", tenantId).param("src", source == null ? "WEBSITE" : source).param("ct", r.caseType() == null ? "" : r.caseType().trim()).param("c", code).param("s", r.serviceId()).param("n", r.name().trim()).param("p", phone).param("tp", r.topic() == null ? "" : r.topic().trim())
                 .param("st", ts(r.startsAt())).param("en", ts(r.startsAt().plus(duration, ChronoUnit.MINUTES))).param("status", auto ? "APPROVED" : "PENDING").query(UUID.class).single();
         if (auto) jdbc.sql("UPDATE legal.bookings SET client_id = :c WHERE id = :i").param("c", cases.clientForPhone(tenantId, r.name(), phone)).param("i", id).update();
         audit.record(null, tenantId, "LEGAL_BOOKING_REQUESTED", "legal_booking", id, null);

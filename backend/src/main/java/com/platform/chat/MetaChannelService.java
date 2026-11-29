@@ -392,6 +392,7 @@ public class MetaChannelService {
         UUID tenantId = (UUID) chRow.get("tenant_id");
         if (!running(tenantId)) return;   // a suspended, cancelled or archived shop does not answer customers
         String token = crypto.decrypt((String) chRow.get("token_enc"));
+        if (lawyerBot != null && lawyerBot.isLawyer(tenantId)) { lawyerRespond(tenantId, platform, accountId, sender, token, text); return; }
         if ("WHATSAPP".equals(platform)) jdbc.sql("INSERT INTO chat.wa_windows (tenant_id, number, last_inbound_at) VALUES (:t, :n, now()) ON CONFLICT (tenant_id, number) DO UPDATE SET last_inbound_at = now()")
                 .param("t", tenantId).param("n", sender.replaceAll("\\D", "")).update();
         boolean aiOn = chat.enabled(tenantId, platform);
@@ -471,6 +472,28 @@ public class MetaChannelService {
     }
 
     private volatile MessageReplies replies;
+    private volatile com.platform.legal.LegalBot lawyerBot;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void lawyerBot(@org.springframework.context.annotation.Lazy com.platform.legal.LegalBot lawyerBot) { this.lawyerBot = lawyerBot; }
+
+    /** A law office's page or Instagram: never the AI seller, only its free menu assistant (when turned on), with tap buttons. Meta replies cost nothing. */
+    private void lawyerRespond(UUID tenantId, String platform, String accountId, String sender, String token, String text) {
+        try { throttle.check("legal-bot|" + platform + "|" + sender, 40, Duration.ofMinutes(10)); } catch (BusinessException e) { return; }
+        var reply = lawyerBot.handle(tenantId, platform, sender, null, text);
+        if (reply.isEmpty()) return;
+        try {
+            List<String> parts = chunks(reply.get().text(), "INSTAGRAM".equals(platform) ? 900 : 1900);
+            for (int i = 0; i < parts.size(); i++) {
+                boolean last = i == parts.size() - 1;
+                String part = parts.get(i);
+                if (last && !reply.get().buttons().isEmpty()) sendWithButtons(platform, accountId, sender, token, part, reply.get().buttons());
+                else send(platform, accountId, sender, token, part);
+            }
+        } catch (MetaGraph.MetaException e) {
+            log.warn("Could not send the {} assistant reply: {}", platform, e.getMessage());
+        }
+    }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void replies(MessageReplies replies) { this.replies = replies; }

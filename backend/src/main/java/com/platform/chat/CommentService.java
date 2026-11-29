@@ -105,9 +105,20 @@ public class CommentService {
         }
     }
 
+    private volatile com.platform.legal.LegalBot lawyerBot;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void lawyerBot(@Lazy com.platform.legal.LegalBot lawyerBot) { this.lawyerBot = lawyerBot; }
+
     private void automate(UUID tenantId, UUID id, String token) {
         var s = settings(tenantId);
         var c = row(tenantId, id);
+        if (lawyerBot != null && lawyerBot.isLawyer(tenantId)) {   // a law office: a fixed public reply and the menu assistant in private, never AI, never charged
+            if ("STAMP".equals(s.get("publicReply")) && s.get("stampText") != null) publicReply(tenantId, c, token, (String) s.get("stampText"), "STAMP");
+            if (Boolean.TRUE.equals(s.get("dmEnabled")))
+                lawyerBot.commentOpening(tenantId, (String) c.get("platform"), (String) c.get("author_id"), (String) c.get("author_name")).ifPresent(r -> privateReply(tenantId, c, token, r.text()));
+            return;
+        }
         boolean question = Boolean.TRUE.equals(c.get("question"));
         String mode = (String) s.get("publicReply");
         if ("STAMP".equals(mode) && s.get("stampText") != null) publicReply(tenantId, c, token, (String) s.get("stampText"), "STAMP");

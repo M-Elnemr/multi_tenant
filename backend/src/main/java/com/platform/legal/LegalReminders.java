@@ -248,6 +248,19 @@ public class LegalReminders {
 
     private static String money(long minor) { return String.format(java.util.Locale.US, "%,d", minor / 100) + " ج.م"; }
 
+    /** Someone asked the assistant for the lawyer himself: the office's bell and phone hear it. */
+    public void handoff(UUID tenantId, String channel, String who, String booking) {
+        safely(() -> {
+            send(tenantId, "legal.booking.read", "LEGAL_BOT_HANDOFF", "عميل يطلب التحدث معك", who + " على " + channelAr(channel) + (blank(booking) ? "" : " — " + booking),
+                    "{\"type\":\"LEGAL_BOT\",\"channel\":\"" + channel + "\"}");
+            notifications.dispatchSoon();
+        });
+    }
+
+    static String channelAr(String c) {
+        return switch (c == null ? "" : c) { case "WHATSAPP" -> "واتساب"; case "FACEBOOK" -> "فيسبوك ماسنجر"; case "INSTAGRAM" -> "إنستجرام"; default -> c; };
+    }
+
     private void send(UUID tenantId, String permission, String type, String title, String body, String payload) {
         for (UUID u : jdbc.sql("""
                 SELECT DISTINCT m.user_id FROM core.user_tenant_memberships m JOIN core.membership_roles mr ON mr.membership_id = m.id
