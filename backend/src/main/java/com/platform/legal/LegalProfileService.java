@@ -29,10 +29,12 @@ public class LegalProfileService {
         TEXT.put("officeAddress", "office_address"); TEXT.put("officeCity", "office_city"); TEXT.put("mapUrl", "map_url");
         TEXT.put("phone", "phone"); TEXT.put("whatsapp", "whatsapp"); TEXT.put("email", "email"); TEXT.put("template", "template");
         TEXT.put("clientAppUrl", "client_app_url");
+        TEXT.put("governorate", "governorate"); TEXT.put("googleReviewUrl", "google_review_url");   // directory place key, Google review link (V124)
     }
     private static final Map<String, String> NUM = Map.of("yearsExperience", "years_experience", "slotMinutes", "slot_minutes", "bufferMinutes", "buffer_minutes",
             "minNoticeHours", "min_notice_hours", "maxDaysAhead", "max_days_ahead", "maxPerDay", "max_per_day", "reminderDaysBefore", "reminder_days_before");
-    private static final Map<String, String> BOOL = Map.of("autoApprove", "auto_approve", "bookingEnabled", "booking_enabled", "dailyDigest", "daily_digest", "waReport", "wa_report");
+    private static final Map<String, String> BOOL = Map.of("autoApprove", "auto_approve", "bookingEnabled", "booking_enabled", "dailyDigest", "daily_digest", "waReport", "wa_report",
+            "listedInDirectory", "listed_in_directory");
     private static final Map<String, String> JSON_COL = Map.of("practiceAreas", "practice_areas", "languages", "languages", "education", "education", "achievements", "achievements",
             "testimonials", "testimonials", "faq", "faq", "social", "social", "siteLayout", "site_layout");
 
@@ -80,6 +82,10 @@ public class LegalProfileService {
         for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest")) p.remove(k);
         p.put("services", services(tenantId, true));
         p.put("hours", hours(tenantId));
+        // SEO: the address search engines should treat as the real one (custom domain when verified, else the sub-domain), and the directory place
+        p.put("canonicalHost", jdbc.sql("SELECT host FROM core.tenant_domains WHERE tenant_id = :t AND is_verified ORDER BY is_primary DESC, (kind = 'CUSTOM') DESC, created_at LIMIT 1")
+                .param("t", tenantId).query(String.class).optional().orElse(null));
+        p.put("place", placeOf((String) p.get("governorate"), (String) p.get("officeCity"), (String) p.get("officeAddress")).map(pl -> Map.of("key", pl.key(), "nameAr", pl.nameAr(), "nameEn", pl.nameEn())).orElse(null));
         return p;
     }
 
@@ -91,6 +97,8 @@ public class LegalProfileService {
         if (f.get("email") instanceof String e && !e.isBlank()) fe.when(!e.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"), "email", "This email does not look right");
         if (f.get("mapUrl") instanceof String m && !m.isBlank()) fe.when(!m.startsWith("https://"), "mapUrl", "Paste a map link that starts with https://");
         if (f.get("clientAppUrl") instanceof String u && !u.isBlank()) fe.when(!u.startsWith("https://"), "clientAppUrl", "Paste a link that starts with https://");
+        if (f.get("googleReviewUrl") instanceof String u && !u.isBlank()) fe.when(!u.startsWith("https://"), "googleReviewUrl", "Paste a link that starts with https://");
+        if (f.get("governorate") instanceof String g && !g.isBlank()) fe.when(!EgyptPlaces.isKey(g), "governorate", "Choose your city from the list");
         for (String k : List.of("photoUrl", "coverUrl", "logoUrl")) if (f.get(k) instanceof String u && !u.isBlank()) fe.when(!(u.startsWith("https://") || u.startsWith("/")), k, "Upload the picture again");
         if (f.get("slotMinutes") instanceof Number n) fe.when(n.intValue() < 10 || n.intValue() > 240, "slotMinutes", "Use 10 to 240 minutes");
         if (f.get("bufferMinutes") instanceof Number n) fe.when(n.intValue() < 0 || n.intValue() > 120, "bufferMinutes", "Use 0 to 120 minutes");
@@ -236,6 +244,12 @@ public class LegalProfileService {
     }
 
     /** The sign-up list and the practice areas known to the platform. */
+    /** The office's directory place: the one the owner picked, else the most specific place named in its city / address. */
+    public static java.util.Optional<EgyptPlaces.Place> placeOf(String picked, String city, String address) {
+        if (picked != null && EgyptPlaces.isKey(picked)) return EgyptPlaces.get(picked);
+        return EgyptPlaces.match(city, address);
+    }
+
     public static List<Map<String, Object>> areaCatalog() {
         List<Map<String, Object>> out = new ArrayList<>();
         for (String[] a : LawyerProvisioner.AREAS) out.add(Map.of("key", a[0], "nameAr", a[1], "nameEn", a[2], "icon", a[3]));

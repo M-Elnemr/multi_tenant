@@ -4,10 +4,18 @@ import { getT } from "@/lib/i18n-server";
 import type { LawyerSite } from "../types";
 import { BookFlow } from "./book-flow";
 import { renderLnPage } from "@/components/lawyer/templates/render"; // DR-B
+import { LawyerLd, lawyerMetadata } from "@/lib/seo/lawyer";
 
 export const dynamic = "force-dynamic";
 
-export default async function Book() {
+export const generateMetadata = () => lawyerMetadata("book");
+
+export default async function BookPage() {
+  const body = await Book();
+  return <><LawyerLd page="book" />{body}</>;
+}
+
+async function Book() {
   const ln = await renderLnPage("book"); // DR-B: ln-* templates have their own booking page
   if (ln) return ln;
   const { t } = await getT();

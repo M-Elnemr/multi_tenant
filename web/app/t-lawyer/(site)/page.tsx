@@ -11,8 +11,16 @@ import { LAWYER_LOOKS, LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
 import { siteTemplate } from "@/lib/site-template";
 import { buildLnCtx } from "@/components/lawyer/templates/shared/ctx"; // DR-B
 import { LN_TEMPLATES } from "@/components/lawyer/templates/registry"; // DR-B
+import { LawyerLd, lawyerMetadata } from "@/lib/seo/lawyer";
 
 export const dynamic = "force-dynamic";
+
+export const generateMetadata = () => lawyerMetadata("home");
+
+export default async function LawyerHomePage() {
+  const body = await LawyerHome();
+  return <><LawyerLd page="home" />{body}</>;
+}
 
 
 /** A scales-of-justice line drawing used as a watermark in the hero. */
@@ -24,7 +32,7 @@ function Scales({ className }: { className?: string }) {
   );
 }
 
-export default async function LawyerHome() {
+async function LawyerHome() {
   // DR-B: the five new templates compose their own home page
   const ln = await buildLnCtx();
   if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <T.Home ctx={ln} />; }

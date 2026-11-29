@@ -13,6 +13,7 @@ import { ImageUploader } from "@/components/uploader";
 import BrandingCard from "@/components/dashboard/branding";
 import { useToast } from "@/components/toast";
 import { Eyebrow, LinkButton } from "@/components/lawyer/kit";
+import { SeoCard } from "@/components/lawyer/seo-card";
 import { Button, ErrorText, Field, Input, Loading, PageHeader, Section, Select, Textarea } from "@/components/ui";
 
 type Area = { key: string; title: string; description: string; icon: string };
@@ -21,6 +22,7 @@ type Profile = {
   officeAddress: string; officeCity: string; mapUrl: string; phone: string; whatsapp: string; email: string; template: string;
   practiceAreas: Area[]; languages: string[]; education: { title: string; place: string; year: string }[]; achievements: { value: string; label: string }[];
   testimonials: { name: string; text: string; rating: number }[]; faq: { q: string; a: string }[]; social: Record<string, string>;
+  governorate?: string; listedInDirectory?: boolean; googleReviewUrl?: string;
 };
 type Meta = { practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] };
 
@@ -65,6 +67,7 @@ export default function Website() {
         displayName: p.displayName, title: p.title, headline: p.headline, bio: p.bio, photoUrl: p.photoUrl ?? null, coverUrl: p.coverUrl ?? null, barNumber: p.barNumber, barLevel: p.barLevel, yearsExperience: Number(p.yearsExperience) || 0,
         officeAddress: p.officeAddress, officeCity: p.officeCity, mapUrl: p.mapUrl, phone: p.phone, whatsapp: p.whatsapp, email: p.email, template: p.template,
         practiceAreas: p.practiceAreas, languages: p.languages, education: p.education, achievements: p.achievements, testimonials: p.testimonials, faq: p.faq, social: p.social,
+        governorate: p.governorate ?? "", listedInDirectory: p.listedInDirectory !== false, googleReviewUrl: p.googleReviewUrl ?? "",
       } });
     } catch (e) { if (!fe.fromError(e)) throw e; return; }
     setDraft(null); setSaved(true); await reload(); toast(t("lw.web.saved"));
@@ -154,6 +157,8 @@ export default function Website() {
           <ListEditor items={p.faq} onChange={(v) => set({ faq: v })} blank={{ q: "", a: "" }} addLabel={t("common.add")}
             render={(a, s) => <div className="space-y-2"><Input value={a.q} onChange={(e) => s({ q: e.target.value })} placeholder={t("lw.web.q")} /><Textarea rows={2} value={a.a} onChange={(e) => s({ a: e.target.value })} placeholder={t("lw.web.a")} /></div>} />
         </Section>
+
+        <SeoCard p={p} set={(x) => set(x as Partial<Profile>)} err={fe.err} />
 
         <Section title={t("lw.web.contact")} icon="phone">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

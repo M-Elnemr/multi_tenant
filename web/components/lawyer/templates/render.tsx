@@ -8,13 +8,14 @@ export type LnPageName = "about" | "team" | "areas" | "services" | "contact" | "
 const LEGACY: Record<LnPageName, string> = { about: "/#about", team: "/#about", areas: "/#areas", services: "/#services", contact: "/#contact", faq: "/", reviews: "/#reviews", book: "/book", track: "/booking" };
 
 /**
- * Renders one page of an ln-* template. Returns null when the site is not on an ln-* template: `book` and `track` then fall back to the original
+ * Renders one page of an ln-* template. Returns null when the site is not on an ln-* template: `book`, `track` and one area then fall back to the original
  * pages (the route file does that); every other route sends the visitor to the matching section of the original home page.
  */
 export async function renderLnPage(name: LnPageName, arg?: { areaKey?: string }) {
   const ctx = await buildLnCtx();
   if (!ctx || !ctx.isLn) {
-    if (name === "book" || name === "track") return null;
+    // book, track and a single practice area have their own pages for the original templates (the route renders them)
+    if (name === "book" || name === "track" || arg?.areaKey !== undefined) return null;
     redirect(LEGACY[name]);
   }
   const T = LN_TEMPLATES[ctx.id];

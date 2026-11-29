@@ -5,4 +5,6 @@ export type LawyerSite = {
   achievements: { value: string; label: string }[]; testimonials: { name: string; text: string; rating: number }[]; faq: { q: string; a: string }[]; social: Record<string, string>;
   services: { id: string; name: string; description: string; durationMinutes: number; priceMinor: number | null; mode: "OFFICE" | "ONLINE" | "PHONE" }[];
   hours: { weekday: number; start: string; end: string }[];
+  /** SEO (V124): the address search engines should index, the directory place, the Google review link. */
+  canonicalHost?: string | null; place?: { key: string; nameAr: string; nameEn: string } | null; googleReviewUrl?: string; governorate?: string; listedInDirectory?: boolean;
 };

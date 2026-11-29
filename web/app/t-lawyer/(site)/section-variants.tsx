@@ -16,7 +16,7 @@ export function Areas({ kind, areas, t, locale }: { kind: LawyerAreas; areas: La
       {areas.map((a, i) => (
         <li key={i} className="lw-reveal flex items-start gap-4 py-6 sm:gap-8" style={{ animationDelay: `${i * 60}ms` }}>
           <span className="lw-display w-12 shrink-0 text-3xl font-bold tnum sm:w-20 sm:text-5xl" style={{ color: "var(--lw-accent)" }}>{num(i + 1, locale)}</span>
-          <div className="min-w-0 flex-1"><h3 className="lw-display text-xl font-bold sm:text-2xl">{a.title}</h3><p className="mt-1 text-sm leading-relaxed sm:text-base" style={mute}>{a.description || t("lws.areaDefault")}</p></div>
+          <div className="min-w-0 flex-1"><h3 className="lw-display text-xl font-bold sm:text-2xl"><a href={`/areas/${encodeURIComponent(a.key)}`} className="underline-offset-4 hover:underline">{a.title}</a></h3><p className="mt-1 text-sm leading-relaxed sm:text-base" style={mute}>{a.description || t("lws.areaDefault")}</p></div>
           <span className="hidden text-2xl sm:block" aria-hidden style={{ color: "var(--lw-accent)" }}>{icon(a)}</span>
         </li>
       ))}
@@ -27,7 +27,7 @@ export function Areas({ kind, areas, t, locale }: { kind: LawyerAreas; areas: La
       {areas.map((a, i) => (
         <article key={i} className="lw-card lw-reveal flex items-start gap-4 p-5" style={{ animationDelay: `${i * 50}ms` }}>
           <span className="lw-icon !h-12 !w-12 shrink-0 !text-xl">{icon(a)}</span>
-          <div className="min-w-0"><h3 className="lw-display text-lg font-bold">{a.title}</h3><p className="mt-1 text-sm leading-relaxed" style={mute}>{a.description || t("lws.areaDefault")}</p></div>
+          <div className="min-w-0"><h3 className="lw-display text-lg font-bold"><a href={`/areas/${encodeURIComponent(a.key)}`} className="underline-offset-4 hover:underline">{a.title}</a></h3><p className="mt-1 text-sm leading-relaxed" style={mute}>{a.description || t("lws.areaDefault")}</p></div>
         </article>
       ))}
     </div>
@@ -36,7 +36,7 @@ export function Areas({ kind, areas, t, locale }: { kind: LawyerAreas; areas: La
     <ul className="mt-10 flex flex-wrap justify-center gap-3">
       {areas.map((a, i) => (
         <li key={i} className="lw-reveal max-w-sm rounded-[999px] border px-5 py-3 text-start" style={{ borderColor: "var(--lw-accent)", background: "color-mix(in srgb, var(--lw-accent) 8%, var(--lw-surface))", animationDelay: `${i * 40}ms` }}>
-          <p className="lw-display flex items-center gap-2 font-bold"><span aria-hidden>{icon(a)}</span>{a.title}</p>
+          <p className="lw-display flex items-center gap-2 font-bold"><span aria-hidden>{icon(a)}</span><a href={`/areas/${encodeURIComponent(a.key)}`} className="underline-offset-4 hover:underline">{a.title}</a></p>
           {a.description && <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed" style={mute}>{a.description}</p>}
         </li>
       ))}
@@ -47,7 +47,7 @@ export function Areas({ kind, areas, t, locale }: { kind: LawyerAreas; areas: La
       {areas.map((a, i) => (
         <article key={i} className="lw-card lw-lift lw-reveal p-7" style={{ animationDelay: `${i * 70}ms` }}>
           <span className="lw-icon">{icon(a)}</span>
-          <h3 className="lw-display mt-5 text-xl font-bold">{a.title}</h3>
+          <h3 className="lw-display mt-5 text-xl font-bold"><a href={`/areas/${encodeURIComponent(a.key)}`} className="underline-offset-4 hover:underline">{a.title}</a></h3>
           <p className="mt-2 text-sm leading-relaxed" style={mute}>{a.description || t("lws.areaDefault")}</p>
         </article>
       ))}

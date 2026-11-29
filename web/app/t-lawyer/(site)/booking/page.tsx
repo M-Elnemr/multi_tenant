@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { getT } from "@/lib/i18n-server";
 import { TrackBooking } from "./track";
 import { renderLnPage } from "@/components/lawyer/templates/render"; // DR-B
+import { lawyerMetadata } from "@/lib/seo/lawyer";
+
+export const generateMetadata = () => lawyerMetadata("track");
 
 export default async function BookingTrack() {
   const ln = await renderLnPage("track"); // DR-B
