@@ -43,7 +43,11 @@ export async function LawyerLanding() {
   const directory = dirHref(DIR_ALL, undefined, dirBaseFor(host));
   const fmt = (n: number) => n.toLocaleString(locale === "ar" ? "ar-EG" : "en-US");
   const ld = [
-    ...(site ? [{ "@context": "https://schema.org", "@type": "Organization", name: c.brand.name, url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag }] : []),
+    // the site name Google shows and matches: «المستشار», «Elmustashar», «elmustashar.net» (WebSite + Organization with the same alternate names)
+    ...(site ? [
+      { "@context": "https://schema.org", "@type": "WebSite", "@id": `https://${host}/#website`, name: "المستشار", alternateName: ["Elmustashar", "El Mustashar", "elmustashar.net", "المستشار للمحامين", "دليل المستشار"], url: `https://${host}/`, inLanguage: "ar" },
+      { "@context": "https://schema.org", "@type": "Organization", "@id": `https://${host}/#org`, name: "المستشار", alternateName: ["Elmustashar", "elmustashar.net"], url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag },
+    ] : []),
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: site ? c.brand.name : `${t("brand.name")} · ${c.hero.eyebrow}`, applicationCategory: "BusinessApplication", applicationSubCategory: "Legal practice management", operatingSystem: "Web, Android, iOS", description: c.meta.description, offers: { "@type": "Offer", price: "250", priceCurrency: "EGP", description: c.pricing.title } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: c.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
@@ -59,7 +63,7 @@ export async function LawyerLanding() {
         <div className="lp-law-lines" aria-hidden />
         <div className="mx-auto grid max-w-7xl items-center gap-16 px-4 pb-28 pt-12 sm:px-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1.05fr_1fr]">
           <div className="text-center lg:text-start">
-            <Reveal y={10}><p className="lp-eyebrow mx-auto w-fit border-y border-[#b08d57]/40 py-1.5 text-[#d9b97f] lg:mx-0"><Icon name="scale" className="h-4 w-4" />{c.hero.eyebrow}</p></Reveal>
+            <Reveal y={10}><p className="lp-eyebrow mx-auto w-fit border-y border-[#b08d57]/40 py-1.5 text-[#d9b97f] lg:mx-0"><Icon name="scale" className="h-4 w-4" />{site ? `${c.brand.name} · Elmustashar — ${c.brand.tag}` : c.hero.eyebrow}</p></Reveal>
             <h1 className="lp-h1 lp-classic mt-8">
               <SplitWords text={c.hero.title1} className="block" />
               <SplitWords text={c.hero.title2} className="block" delay={0.18} />

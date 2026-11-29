@@ -17,7 +17,7 @@ export type DirArea = { key: string; nameAr: string; nameEn: string; icon?: stri
 export type DirFilters = { total: number; places: DirPlace[]; areas: DirArea[]; combos: { place: string; area: string; n: number }[]; updatedAt: string | null };
 export type DirCatalog = { places: DirPlace[]; areas: DirArea[] };
 export type DirLawyer = {
-  slug: string; name: string; headline: string; bio: string; photoUrl: string | null; barLevel: string; barListed: boolean; yearsExperience: number;
+  slug: string; name: string; displayName?: string; title?: string; headline: string; bio: string; photoUrl: string | null; barLevel: string; barListed: boolean; yearsExperience: number;
   city: string; place: { key: string; nameAr: string; nameEn: string } | null; areas: { key: string; title: string }[];
   phone: string; whatsapp: string; bookingEnabled: boolean; baseUrl: string;
 };

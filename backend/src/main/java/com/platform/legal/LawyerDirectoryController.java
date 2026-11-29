@@ -147,6 +147,8 @@ public class LawyerDirectoryController {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("slug", r.get("slug"));
             m.put("name", (title == null || title.isBlank() ? "" : title + " ") + r.get("displayName"));
+            m.put("displayName", r.get("displayName"));
+            m.put("title", title == null ? "" : title);
             m.put("headline", r.get("headline"));
             m.put("bio", shorten((String) r.get("bio"), 220));
             m.put("bioFull", r.get("bio") == null ? "" : r.get("bio"));

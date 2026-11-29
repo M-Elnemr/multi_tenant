@@ -5053,7 +5053,7 @@ const en: Record<string, string> = {
   "lw.web.map": "Google Maps link",
   "lw.web.mapHint": "Shown as \"Get directions\"",
   "lw.web.saved": "Your website is updated ✓",
-  "lws.inDirectory": "Listed on Al-Mustashar",
+  "lws.inDirectory": "Listed on Elmustashar",
   "lw.cm.k.PORTAL_ACCESS": "Client account created",
   "lw.cm.portalSent": "The sign-in details were sent to the client on WhatsApp (free).",
   "srv.Choose your city from the list": "Choose your city from the list",

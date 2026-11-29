@@ -54,6 +54,25 @@ function names(p: LawyerSite, locale: Locale) {
   return { name, where };
 }
 
+const noHamza = (s: string) => s.replace(/[أإآ]/g, "ا").replace(/ة(?=\s|$)/g, "ه");
+
+/**
+ * The ways people search for a lawyer by name: «المستشار أحمد الحسيني», «المحامي أحمد الحسيني», «أحمد الحسيني المحامي بالزقازيق»,
+ * with and without the third name and with and without hamza. Only built from the lawyer's own title and name (nothing invented).
+ */
+export function nameForms(p: LawyerSite, where = "") {
+  const full = p.displayName.trim().replace(/\s+/g, " ");
+  const short = full.split(" ").slice(0, 2).join(" ");
+  const honor = (p.title || "").trim();
+  const forms = [
+    honor ? `${honor} ${short}` : "", honor ? `${honor} ${full}` : "",
+    `المحامي ${short}`, `المحامي ${full}`, `${short} المحامي`,
+    where ? `${short} المحامي ب${where}` : "", where ? `${short} محامي ${where}` : "",
+  ].filter(Boolean);
+  const all = [...forms, ...forms.map(noHamza)];
+  return { full, short, honor, forms, alternateNames: [...new Set(all)].filter((f) => f !== `${honor ? honor + " " : ""}${full}`) };
+}
+
 /** Title + description + canonical + social tags for one page of a law office website. */
 export async function lawyerMetadata(page: LawyerPage, areaKey?: string): Promise<Metadata> {
   const p = await lawyerProfile();
@@ -76,14 +95,22 @@ export async function lawyerMetadata(page: LawyerPage, areaKey?: string): Promis
       break;
     }
     case "home": {
-      // «أحمد محمد – محامي جنائي في المعادي»: the name, the main practice area and the place, as people search them
+      // both ways people search the name in the title: «المستشار أحمد الحسيني | المحامي أحمد الحسيني بالزقازيق»;
+      // the specialty and the phone go in the description («محامي جنائي بالزقازيق … للتواصل»)
+      const f = nameForms(p, where);
       const role = lawyerOf(p.practiceAreas[0]?.key, ar);
-      title = `${name} – ${role}${where ? (ar ? ` في ${where}` : ` in ${where}`) : ""}`;
+      if (ar) {
+        title = f.honor && f.honor !== "المحامي"
+          ? `${f.honor} ${f.short} | المحامي ${f.short}${where ? ` ب${where}` : ""}`
+          : `المحامي ${f.full} – ${role}${where ? ` ب${where}` : ""}`;
+      } else title = `${name} – ${role}${where ? ` in ${where}` : ""}`;
       const contact = p.phone ? (ar ? ` للتواصل: ${p.phone}` : ` Call ${p.phone}`) : "";
-      description = (bioLine ? clip(bioLine, 120) : ar ? `${name}، ${lawyerIn}${topAreas ? `: ${topAreas}` : ""}.` : `${name}, ${lawyerIn}.`) + contact;
+      description = ar
+        ? `المحامي ${f.full}${where ? ` ب${where}` : ""}${f.honor && f.honor !== "المحامي" ? ` (${f.honor} ${f.short})` : ""} – ${role}${topAreas ? `: ${topAreas}` : ""}.${contact}`
+        : (bioLine ? clip(bioLine, 120) : `${name}, ${lawyerIn}.`) + contact;
       break;
     }
-    case "about": title = ar ? `عن ${name} – ${lawyerIn}` : `About ${name} – ${lawyerIn}`; description = p.bio || bioLine; break;
+    case "about": { const f = nameForms(p, where); title = ar ? `عن ${name} – المحامي ${f.short}${where ? ` ب${where}` : ""}` : `About ${name} – ${lawyerIn}`; description = p.bio || bioLine; break; }
     case "team": title = ar ? `فريق المكتب | ${name}` : `Our team | ${name}`; description = bioLine; break;
     case "areas": title = ar ? `مجالات العمل | ${name}` : `Practice areas | ${name}`; description = p.practiceAreas.map((a) => a.title).join(ar ? "، " : ", ") || bioLine; break;
     case "services": title = ar ? `الخدمات القانونية والاستشارات | ${name}` : `Legal services & consultations | ${name}`; description = p.services.map((s) => s.name).join(ar ? "، " : ", ") || bioLine; break;
@@ -126,7 +153,7 @@ export async function lawyerJsonLd(page: LawyerPage, areaKey?: string): Promise<
   const officeId = `${base}/#office`, personId = `${base}/#lawyer`;
   const out: object[] = [];
   out.push({
-    "@context": "https://schema.org", "@type": "LegalService", "@id": officeId, name, url: `${base}/`,
+    "@context": "https://schema.org", "@type": "LegalService", "@id": officeId, name, alternateName: nameForms(p, where).alternateNames, url: `${base}/`,
     description: clip(p.headline || p.bio, 300) || undefined, image: abs(p.coverUrl || p.photoUrl), logo: abs(p.photoUrl),
     telephone: p.phone || undefined, email: p.email || undefined,
     address: p.officeAddress || p.officeCity ? { "@type": "PostalAddress", streetAddress: p.officeAddress || undefined, addressLocality: p.officeCity || where || undefined, addressRegion: p.place?.nameAr || undefined, addressCountry: "EG" } : undefined,
@@ -138,8 +165,9 @@ export async function lawyerJsonLd(page: LawyerPage, areaKey?: string): Promise<
     founder: { "@id": personId },
     potentialAction: p.bookingEnabled !== false ? { "@type": "ReserveAction", target: `${base}/book`, name: ar ? "احجز استشارة" : "Book a consultation" } : undefined,
   });
+  if (page === "home") out.push({ "@context": "https://schema.org", "@type": "WebSite", "@id": `${base}/#website`, name, alternateName: nameForms(p, where).alternateNames, url: `${base}/`, inLanguage: locale });
   if (page === "home" || page === "about") out.push({
-    "@context": "https://schema.org", "@type": "Person", "@id": personId, name: p.displayName, honorificPrefix: p.title || undefined, jobTitle: ar ? "محامٍ" : "Lawyer",
+    "@context": "https://schema.org", "@type": "Person", "@id": personId, name: p.displayName, alternateName: nameForms(p, where).alternateNames, honorificPrefix: p.title || undefined, jobTitle: ar ? "محامٍ" : "Lawyer",
     description: clip(p.bio, 300) || undefined, image: abs(p.photoUrl), worksFor: { "@id": officeId }, knowsLanguage: p.languages.length ? p.languages : undefined,
     url: `${base}/`, sameAs: p.directoryUrl ? [p.directoryUrl] : undefined, knowsAbout: p.practiceAreas.map((a) => a.title).filter(Boolean), telephone: p.phone || undefined,
     hasCredential: p.barLevel ? { "@type": "EducationalOccupationalCredential", credentialCategory: ar ? "قيد نقابة المحامين" : "Bar admission", name: p.barLevel } : undefined,

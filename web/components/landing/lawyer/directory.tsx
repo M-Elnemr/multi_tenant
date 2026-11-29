@@ -60,7 +60,7 @@ export async function directoryMetadata(placeKey: string, areaKey?: string, page
   const ar = locale === "ar";
   const { where, h1 } = words(c, ar);
   const n = count(c);
-  const brand = c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : ar ? "المنصة" : "Elmanassa";
+  const brand = c.lawyerSite ? (ar ? "المستشار" : "Elmustashar") : ar ? "المنصة" : "Elmanassa";
   const title = ar ? `${h1} | ${n === 1 ? "مكتب واحد" : n === 2 ? "مكتبان" : n ? `${n.toLocaleString("ar-EG")} ${n <= 10 ? "مكاتب" : "مكتب"}` : "دليل المحامين"} – ${brand}` : `${h1} | ${n ? `${n} offices` : "Lawyer directory"} – ${brand}`;
   const description = c.area
     ? ar ? `ابحث عن محامي ${words(c, true).short || c.area.nameAr} في ${where}: بيانات المكتب والعنوان ومجالات العمل، واحجز استشارة أو تواصل واتساب مباشرة.`
@@ -102,7 +102,7 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
     ? AREA_INTRO[c.area.key]?.[ar ? "ar" : "en"] ?? ""
     : ar ? "اختر مجال قضيتك لتصل إلى المحامين المتخصصين فيه، أو تصفّح كل المكاتب. كل مكتب له موقعه الخاص بالعنوان ومواعيد العمل والحجز أونلاين." : "Pick the area of your case to see the lawyers who handle it, or browse every office. Each office has its own site with address, hours and online booking.";
 
-  const crumbs = [{ name: c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : ar ? "المنصة" : "Elmanassa", url: `${b}/` }, { name: ar ? "دليل المحامين" : "Lawyer directory", url: `${b}${dh()}` }];
+  const crumbs = [{ name: c.lawyerSite ? (ar ? "المستشار" : "Elmustashar") : ar ? "المنصة" : "Elmanassa", url: `${b}/` }, { name: ar ? "دليل المحامين" : "Lawyer directory", url: `${b}${dh()}` }];
   if (c.place) { const parent = c.place.parent ? c.catalog.places.find((p) => p.key === c.place!.parent) : null; if (parent) crumbs.push({ name: ar ? parent.nameAr : parent.nameEn, url: `${b}${dh(parent.key)}` }); crumbs.push({ name: where, url: `${b}${dh(pk)}` }); }
   if (c.area) crumbs.push({ name: h1, url: `${b}${dh(pk, c.area.key)}` });
   const ld = [
@@ -116,7 +116,7 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
   return (
     <div className={`lp lp-law ${templateFontVars}`}>
       <JsonLd data={ld} />
-      <LandingNav tone="lawyer" brand={c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} locale={locale} login={ar ? "دخول" : "Log in"} cta={ar ? "سجّل مكتبك مجانًا" : "List your office"} ctaHref={register}
+      <LandingNav tone="lawyer" brand={c.lawyerSite ? (ar ? "المستشار" : "Elmustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} locale={locale} login={ar ? "دخول" : "Log in"} cta={ar ? "سجّل مكتبك مجانًا" : "List your office"} ctaHref={register}
         links={[{ href: dh(), label: ar ? "دليل المحامين" : "Directory" }]} other={{ href: c.base || "/", label: ar ? "للمحامين" : "For lawyers" }} />
 
       <section className="lp-law-navy relative isolate overflow-hidden pt-16">
@@ -189,7 +189,7 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
       </section>
 
       <div className="lp-law-navy border-t border-[#d9b97f]/15">
-        <LandingFooter brand={c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} tag={ar ? "دليل المحامين ومكاتب المحاماة في مصر." : "The directory of lawyers and law offices in Egypt."} copyright={c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name")}
+        <LandingFooter brand={c.lawyerSite ? (ar ? "المستشار" : "Elmustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} tag={ar ? "دليل المحامين ومكاتب المحاماة في مصر." : "The directory of lawyers and law offices in Egypt."} copyright={c.lawyerSite ? (ar ? "المستشار" : "Elmustashar") : t("brand.name")}
           cols={[
             { title: ar ? "المجالات" : "Areas", links: c.filters.areas.slice(0, 6).map((a) => ({ href: dh(DIR_ALL, a.key), label: ar ? `محامي ${areaShort(a, true) || a.nameAr}` : `${areaShort(a, false)} lawyers` })) },
             { title: ar ? "المحافظات" : "Governorates", links: c.filters.places.filter((p) => p.parent === null).slice(0, 6).map((p) => ({ href: dh(p.key), label: ar ? `محامين في ${p.nameAr}` : `Lawyers in ${p.nameEn}` })) },

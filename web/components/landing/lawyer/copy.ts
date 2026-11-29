@@ -31,7 +31,7 @@ const en = {
     remind: "Hearing in 1 hour",
     remindBody: "North Cairo Court · Circuit 7",
   },
-  brand: { name: "Al-Mustashar", tag: "The complete system for lawyers and law firms", metaTitle: "Al-Mustashar: the complete system for lawyers and law firms in Egypt", metaDescription: "Your own office website that appears on Google, a lawyer directory, free WhatsApp messages to clients, a button assistant, ready daily posts, a client portal, cases, hearings and fees. No AI.", directory: "Lawyer directory" },
+  brand: { name: "Elmustashar", tag: "The complete system for lawyers and law firms", metaTitle: "Elmustashar المستشار: the complete system for lawyers and law firms in Egypt", metaDescription: "Your own office website that appears on Google, a lawyer directory, free WhatsApp messages to clients, a button assistant, ready daily posts, a client portal, cases, hearings and fees. No AI.", directory: "Lawyer directory" },
   grow: {
     eyebrow: "New",
     title: "More clients, less effort",
@@ -181,7 +181,7 @@ const ar: LawyerCopy = {
     remind: "جلسة بعد ساعة",
     remindBody: "محكمة شمال القاهرة · الدائرة ٧",
   },
-  brand: { name: "المستشار", tag: "نظام متكامل للمحامين والمكاتب القانونية", metaTitle: "المستشار | نظام متكامل للمحامين والمكاتب القانونية في مصر", metaDescription: "موقع خاص لمكتبك يظهر في جوجل، ودليل محامين، ورسائل واتساب مجانية لعملائك، ومساعد بالأزرار، ومنشورات يومية جاهزة، وبوابة للموكل، وإدارة القضايا والجلسات والأتعاب. بدون ذكاء اصطناعي.", directory: "دليل المحامين" },
+  brand: { name: "المستشار", tag: "نظام متكامل للمحامين والمكاتب القانونية", metaTitle: "المستشار Elmustashar | نظام متكامل للمحامين والمكاتب القانونية في مصر", metaDescription: "المستشار (elmustashar.net): موقع خاص لمكتبك يظهر في جوجل، ودليل محامين، ورسائل واتساب مجانية لعملائك، ومساعد بالأزرار، ومنشورات يومية جاهزة، وبوابة للموكل، وإدارة القضايا والجلسات والأتعاب. بدون ذكاء اصطناعي.", directory: "دليل المحامين" },
   grow: {
     eyebrow: "الجديد",
     title: "عملاء أكثر ومجهود أقل",

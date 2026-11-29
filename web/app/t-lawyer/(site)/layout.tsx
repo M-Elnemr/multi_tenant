@@ -12,13 +12,14 @@ import { SiteThemeStyle, type WithSiteTheme } from "@/lib/site-theme";
 import { whatsappLink } from "@/lib/whatsapp";
 import type { LawyerSite } from "./types";
 import "./lawyer.css";
+import { LawyerNameLine } from "@/components/lawyer/name-line";
 import { buildLnCtx } from "@/components/lawyer/templates/shared/ctx"; // DR-B
 import { LN_TEMPLATES } from "@/components/lawyer/templates/registry"; // DR-B
 
 export default async function LawyerSiteLayout({ children }: { children: React.ReactNode }) {
   // DR-B: the five new templates bring their own header, footer and fonts
   const ln = await buildLnCtx();
-  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <T.Shell ctx={ln}>{children}</T.Shell>; }
+  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell>; }
   const { t, locale } = await getT();
   const info = await resolveHost(await currentHost());
   const p = await backendJson<LawyerSite>("/lawyer/public/profile").catch(() => null);
@@ -53,6 +54,7 @@ export default async function LawyerSiteLayout({ children }: { children: React.R
       </header>
       <VisitTracker />
       <main className="flex-1">{children}</main>
+      {p && <LawyerNameLine p={p} locale={locale} />}
       <footer className="lw-dark">
         <div className="lw-container grid gap-10 py-14 md:grid-cols-3">
           <div>
