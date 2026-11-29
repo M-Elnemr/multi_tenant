@@ -174,7 +174,9 @@ public class FileService {
             allowed = userId.equals(f.get("owner_user_id"))
                     || (MEDICAL.contains(category) ? authorities.contains("patient.read") && (authorities.contains("medical_note.create") || authorities.contains("lab_result.review"))
                                                     : authorities.contains("product.update") || authorities.contains("settings.manage"))
-                    || (MEDICAL.contains(category) && sharedWithPatient(tenantId, fileId, userId));
+                    || (MEDICAL.contains(category) && sharedWithPatient(tenantId, fileId, userId))
+                    // law office documents: the office's lawyers and secretaries, and a client for a document shared with them or sent by them
+                    || ("LEGAL_DOCUMENT".equals(category) && (authorities.contains("legal.case.read") || sharedWithLawClient(tenantId, fileId, userId)));
         }
         if (!allowed) throw BusinessException.notFound("RESOURCE_NOT_FOUND", "File not found");
         if (MEDICAL.contains(category)) audit.record(userId, tenantId, "LAB_RESULT_VIEWED", "file", fileId, "{\"category\":\"" + category + "\"}");
@@ -198,6 +200,13 @@ public class FileService {
         } catch (IOException e) {
             throw BusinessException.notFound("RESOURCE_NOT_FOUND", "File not found");
         }
+    }
+
+    private boolean sharedWithLawClient(UUID tenantId, UUID fileId, UUID clientId) {
+        return jdbc.sql("""
+                SELECT count(*) FROM legal.case_documents d JOIN legal.case_clients cc ON cc.case_id = d.case_id JOIN legal.clients c ON c.id = cc.client_id
+                WHERE d.tenant_id = :t AND d.file_id = :f AND cc.client_id = :c AND c.portal_enabled AND (d.shared_with_client OR d.uploaded_by_client = :c)
+                """).param("t", tenantId).param("f", fileId).param("c", clientId).query(Long.class).single() > 0;
     }
 
     public record Raw(String filename, byte[] data) {}

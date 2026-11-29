@@ -6,6 +6,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/bookings", label: "lw.nav.bookings", group: "navgrp.office", screen: "bookings", icon: "clock", rail: "office" },
   { href: "/dashboard/cases", label: "lw.nav.cases", group: "navgrp.work", screen: "cases", icon: "briefcase", rail: "cases", quick: true },
   { href: "/dashboard/clients", label: "lw.nav.clients", group: "navgrp.work", screen: "clients", icon: "users", rail: "cases", quick: true },
+  { href: "/dashboard/messages", label: "lw.nav.messages", group: "navgrp.work", screen: "clients", icon: "chat", rail: "cases" },
   { href: "/dashboard/finance", label: "lw.nav.finance", group: "navgrp.work", screen: "finance", icon: "wallet", rail: "cases" },
   { href: "/dashboard/search", label: "lw.nav.search", group: "navgrp.work", screen: ["cases", "clients"], icon: "search", rail: "cases" },
   { href: "/dashboard/website", label: "lw.nav.website", group: "navgrp.setup", screen: "settings", icon: "globe", rail: "setup" },

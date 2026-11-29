@@ -206,11 +206,11 @@ public class LegalCaseService {
         Map<String, Object> m = Rows.camel(r);
         m.put("clients", Rows.camel(jdbc.sql("SELECT c.id, c.name, c.phone, c.email, c.kind FROM legal.case_clients cc JOIN legal.clients c ON c.id = cc.client_id WHERE cc.case_id = :k ORDER BY c.name")
                 .param("k", id).query().listOfRows()));
-        m.put("actions", Rows.camel(jdbc.sql("SELECT id, action_date, title, notes, fee_minor, created_at FROM legal.case_actions WHERE case_id = :k ORDER BY action_date DESC, created_at DESC").param("k", id).query().listOfRows()));
+        m.put("actions", Rows.camel(jdbc.sql("SELECT id, action_date, title, notes, fee_minor, shared_with_client, created_at FROM legal.case_actions WHERE case_id = :k ORDER BY action_date DESC, created_at DESC").param("k", id).query().listOfRows()));
         m.put("steps", Rows.camel(jdbc.sql("SELECT id, kind, starts_at, duration_minutes, description, location, done, result FROM legal.case_steps WHERE case_id = :k ORDER BY starts_at").param("k", id).query().listOfRows()));
         m.put("payments", Rows.camel(jdbc.sql("SELECT p.id, p.receipt_no, p.amount_minor, p.paid_on, p.method, p.note, p.client_id, c.name AS client_name FROM legal.payments p LEFT JOIN legal.clients c ON c.id = p.client_id WHERE p.case_id = :k ORDER BY p.paid_on DESC, p.created_at DESC")
                 .param("k", id).query().listOfRows()));
-        m.put("documents", Rows.camel(jdbc.sql("SELECT id, name, url, content_type, created_at FROM legal.case_documents WHERE case_id = :k ORDER BY created_at DESC").param("k", id).query().listOfRows()));
+        m.put("documents", Rows.camel(jdbc.sql("SELECT d.id, d.name, d.url, d.content_type, d.created_at, d.shared_with_client, c.name AS uploaded_by_client_name FROM legal.case_documents d LEFT JOIN legal.clients c ON c.id = d.uploaded_by_client WHERE d.case_id = :k ORDER BY d.created_at DESC").param("k", id).query().listOfRows()));
         m.put("notes", Rows.camel(jdbc.sql("SELECT id, starts_at, title, body FROM legal.calendar_notes WHERE case_id = :k ORDER BY starts_at DESC LIMIT 50").param("k", id).query().listOfRows()));
         long fees = ((List<?>) m.get("actions")).stream().mapToLong(x -> ((Number) ((Map<?, ?>) x).get("feeMinor")).longValue()).sum();
         long paid = ((List<?>) m.get("payments")).stream().mapToLong(x -> ((Number) ((Map<?, ?>) x).get("amountMinor")).longValue()).sum();

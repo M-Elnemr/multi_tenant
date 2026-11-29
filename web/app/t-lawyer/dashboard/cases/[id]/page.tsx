@@ -47,6 +47,8 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
   const delPay = useAction(async (pid: string) => { await api(`lawyer/cases/${id}/payments/${pid}`, { method: "DELETE" }); await reload(); });
   const delDoc = useAction(async (did: string) => { await api(`lawyer/cases/${id}/documents/${did}`, { method: "DELETE" }); await reload(); });
   const delCase = useAction(async () => { await api(`lawyer/cases/${id}`, { method: "DELETE" }); router.replace("/dashboard/cases"); });
+  // the client portal: show an update or a document to the case's clients (or hide it again)
+  const share = useAction(async (what: "actions" | "documents", itemId: string, shared: boolean) => { await api(`lawyer/cases/${id}/${what}/${itemId}/share`, { method: "PUT", body: { shared } }); await reload(); toast(shared ? t("lw.share.shown") : t("lw.share.hidden")); });
   // WhatsApp to the case's clients, from the office's own number (fixed texts, no AI)
   const remindDue = useAction(async () => { const r = await api<{ queued: number }>(`lawyer/cases/${id}/remind-due`, { body: {} }); toast(r.queued ? t("lw.cm.queued", { n: r.queued }) : t("lw.cm.already")); });
   const askReview = useAction(async () => { const r = await api<{ queued: number }>(`lawyer/cases/${id}/review-request`, { body: {} }); toast(r.queued ? t("lw.cm.queued", { n: r.queued }) : t("lw.cm.already")); });
@@ -72,7 +74,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
     [t("lw.case.clientRole"), k.clientRole ? t(`lw.role.${k.clientRole}`) : ""], [t("lw.case.opponent"), k.opponent], [t("lw.case.opponentLawyer"), k.opponentLawyer],
     [t("lw.case.openedOn"), dateOnly(k.openedOn, locale)], [t("lw.case.closedOn"), k.closedOn ? dateOnly(k.closedOn, locale) : ""],
   ];
-  const err = remindDue.error ?? askReview.error ?? status.error ?? delStep.error ?? toggleStep.error ?? delAction.error ?? delPay.error ?? delDoc.error ?? upload.error ?? delCase.error;
+  const err = share.error ?? remindDue.error ?? askReview.error ?? status.error ?? delStep.error ?? toggleStep.error ?? delAction.error ?? delPay.error ?? delDoc.error ?? upload.error ?? delCase.error;
   const delBusy = delStep.loading || delAction.loading || delPay.loading || delDoc.loading || delCase.loading;
   const ledger = [
     ...k.actions.filter((a) => a.feeMinor > 0).map((a) => ({ key: "a" + a.id, date: a.actionDate, label: a.title, amount: a.feeMinor, charge: true as const })),
@@ -204,11 +206,13 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
           </div>
           {k.actions.length === 0 ? <Empty icon="file" title={t("lw.action.none")} /> : (
             <ul className="space-y-2.5">{k.actions.map((a) => {
-              const menu = write ? [{ label: t("offer.edit"), icon: "edit", onSelect: () => setActionEdit(a) }, { label: t("offer.delete"), icon: "close", danger: true, onSelect: () => setDel({ kind: "action", id: a.id, label: a.title }) }] : [];
+              const menu = write ? [{ label: t("offer.edit"), icon: "edit", onSelect: () => setActionEdit(a) },
+                { label: a.sharedWithClient ? t("lw.share.hide") : t("lw.share.show"), icon: "eye", onSelect: () => void share.run("actions", a.id, !a.sharedWithClient) },
+                { label: t("offer.delete"), icon: "close", danger: true, onSelect: () => setDel({ kind: "action", id: a.id, label: a.title }) }] : [];
               return (
                 <li key={a.id} className="flex items-start gap-3 rounded-[16px] bg-surface p-4 shadow-card">
                   <DateTile date={new Date(a.actionDate)} tone="slate" size="sm" />
-                  <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-ink">{a.title}</p>{a.notes && <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-muted">{a.notes}</p>}</div>
+                  <div className="min-w-0 flex-1"><p className="text-[14px] font-semibold text-ink">{a.title}{a.sharedWithClient && <span className="ms-2 align-middle"><Badge tone="green">{t("lw.share.badge")}</Badge></span>}</p>{a.notes && <p className="mt-0.5 whitespace-pre-line text-[13px] leading-relaxed text-muted">{a.notes}</p>}</div>
                   {a.feeMinor > 0 && <p className="shrink-0 text-[14px] font-semibold text-ink tnum">{fmt(a.feeMinor)}</p>}
                   {menu.length > 0 && <Menu items={menu} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}
                 </li>
@@ -266,8 +270,10 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
               return (
                 <div key={d.id} className="flex items-center gap-3 rounded-[16px] bg-surface p-4 shadow-card">
                   <span className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-[12px]", pdf ? "bg-rose-50 text-rose-700" : "bg-sky-50 text-sky-700")}><Icon name={pdf ? "file" : "camera"} className="h-5 w-5" /></span>
-                  <a href={`/api/bff${d.url.replace("/api/v1", "")}`} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-semibold text-ink hover:text-brand">{d.name}</p><p className="text-xs text-muted tnum">{dateOnly(d.createdAt, locale)}</p></a>
-                  {write && <Menu items={[{ label: t("offer.delete"), icon: "close", danger: true, onSelect: () => setDel({ kind: "document", id: d.id, label: d.name }) }]} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}
+                  <a href={`/api/bff${d.url.replace("/api/v1", "")}`} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-semibold text-ink hover:text-brand">{d.name}</p><p className="text-xs text-muted tnum">{dateOnly(d.createdAt, locale)}{d.uploadedByClientName ? ` · ${t("lw.share.fromClient", { name: d.uploadedByClientName })}` : ""}</p>
+                    {(d.sharedWithClient || d.uploadedByClientName) && <span className="mt-1 inline-block"><Badge tone={d.uploadedByClientName ? "amber" : "green"}>{d.uploadedByClientName ? t("lw.share.clientDoc") : t("lw.share.badge")}</Badge></span>}</a>
+                  {write && <Menu items={[...(d.uploadedByClientName ? [] : [{ label: d.sharedWithClient ? t("lw.share.hide") : t("lw.share.show"), icon: "eye", onSelect: () => void share.run("documents", d.id, !d.sharedWithClient) }]),
+                    { label: t("offer.delete"), icon: "close", danger: true, onSelect: () => setDel({ kind: "document", id: d.id, label: d.name }) }]} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}
                 </div>
               );
             })}</div>

@@ -22,11 +22,16 @@ public class LegalPortalController {
 
     private final LegalPortalService portal;
     private final NotificationService notifications;
+    private final LegalClientPortalExtras extras;
 
-    public LegalPortalController(LegalPortalService portal, NotificationService notifications) {
+    public LegalPortalController(LegalPortalService portal, NotificationService notifications, LegalClientPortalExtras extras) {
         this.portal = portal;
         this.notifications = notifications;
+        this.extras = extras;
     }
+
+    public record DocReq(UUID fileId, String name) {}
+    public record MessageReq(UUID caseId, String body) {}
 
     private static UUID me(Authentication a) { return (UUID) a.getPrincipal(); }
 
@@ -47,7 +52,25 @@ public class LegalPortalController {
 
     @GetMapping("/cases/{id}")
     @PreAuthorize("hasRole('LEGAL_CLIENT')")
-    public Map<String, Object> caseDetail(@PathVariable UUID id, Authentication a) { return portal.caseDetail(LegalContext.tenantId(), me(a), id); }
+    public Map<String, Object> caseDetail(@PathVariable UUID id, Authentication a) {
+        UUID t = LegalContext.tenantId();
+        Map<String, Object> out = new java.util.LinkedHashMap<>(portal.caseDetail(t, me(a), id));
+        out.putAll(extras.caseExtras(t, me(a), id));   // the updates and documents the lawyer shared, and the client's own documents
+        return out;
+    }
+
+    /** The client sends a document for one of their cases (uploaded first as LEGAL_DOCUMENT). */
+    @PostMapping("/cases/{id}/documents")
+    @PreAuthorize("hasRole('LEGAL_CLIENT')")
+    public Map<String, Object> addDocument(@PathVariable UUID id, @RequestBody DocReq r, Authentication a) { return extras.uploadDocument(LegalContext.tenantId(), me(a), id, r.fileId(), r.name()); }
+
+    @GetMapping("/messages")
+    @PreAuthorize("hasRole('LEGAL_CLIENT')")
+    public List<Map<String, Object>> messages(Authentication a) { return extras.clientMessages(LegalContext.tenantId(), me(a)); }
+
+    @PostMapping("/messages")
+    @PreAuthorize("hasRole('LEGAL_CLIENT')")
+    public List<Map<String, Object>> send(@RequestBody MessageReq r, Authentication a) { return extras.clientSend(LegalContext.tenantId(), me(a), r.caseId(), r.body()); }
 
     @GetMapping("/bookings")
     @PreAuthorize("hasRole('LEGAL_CLIENT')")

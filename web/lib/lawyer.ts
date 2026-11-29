@@ -8,9 +8,9 @@ export const PAY_METHODS = ["CASH", "TRANSFER", "INSTAPAY", "WALLET", "CHEQUE", 
 export type CaseRow = { id: string; number: string; title: string; caseType: string; court: string; courtCaseNo: string; opponent: string; status: string; outcome: string; openedOn: string; closedOn?: string | null; clientNames?: string | null; nextStepAt?: string | null; billedMinor: number; paidMinor: number };
 export type Client = { id: string; name: string; phone: string; phone2?: string; email: string; nationalId?: string; address?: string; kind: "PERSON" | "COMPANY"; notes?: string; tags: string[]; caseCount?: number; openCases?: number; balanceMinor?: number; createdAt: string; portalEnabled?: boolean; portalLastLoginAt?: string | null };
 export type Step = { id: string; kind: string; startsAt: string; durationMinutes: number; description: string; location: string; done: boolean; result: string };
-export type Action = { id: string; actionDate: string; title: string; notes: string; feeMinor: number };
+export type Action = { id: string; actionDate: string; title: string; notes: string; feeMinor: number; sharedWithClient?: boolean };
 export type Payment = { id: string; amountMinor: number; paidOn: string; method: string; note: string; clientId?: string | null; clientName?: string | null };
-export type Doc = { id: string; name: string; url: string; contentType: string; createdAt: string };
+export type Doc = { id: string; name: string; url: string; contentType: string; createdAt: string; sharedWithClient?: boolean; uploadedByClientName?: string | null };
 export type CaseDetail = Omit<CaseRow, "clientNames" | "nextStepAt"> & {
   circuit: string; opponentLawyer: string; clientRole: string; description: string; agreedFeeMinor: number; assignedTo?: string | null; assignedName?: string | null;
   clients: { id: string; name: string; phone: string; email: string; kind: string }[]; actions: Action[]; steps: Step[]; payments: Payment[]; documents: Doc[];

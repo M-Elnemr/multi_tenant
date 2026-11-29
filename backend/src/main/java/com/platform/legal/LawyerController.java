@@ -26,11 +26,12 @@ public class LawyerController {
     private final com.platform.chat.MetaOAuthService oauth;
     private final com.platform.chat.CommentService comments;
     private final com.platform.marketing.PostLibraryService library;
+    private final LegalClientPortalExtras portalExtras;
 
     public LawyerController(LegalProfileService profiles, LegalCaseService cases, LegalBookingService bookings, LegalPortalService portal,
                             com.platform.chat.EvolutionService evolution, LegalReminders reminders, LegalWhatsApp whatsapp, LegalBot bot,
                             com.platform.chat.MetaChannelService meta, com.platform.chat.MetaOAuthService oauth, com.platform.chat.CommentService comments,
-                            com.platform.marketing.PostLibraryService library) {
+                            com.platform.marketing.PostLibraryService library, LegalClientPortalExtras portalExtras) {
         this.profiles = profiles;
         this.cases = cases;
         this.bookings = bookings;
@@ -43,6 +44,7 @@ public class LawyerController {
         this.oauth = oauth;
         this.comments = comments;
         this.library = library;
+        this.portalExtras = portalExtras;
     }
 
     private static UUID user(Authentication a) { return (UUID) a.getPrincipal(); }
@@ -404,6 +406,38 @@ public class LawyerController {
     @GetMapping("/social/library")
     @PreAuthorize("hasAuthority('settings.manage')")
     public Map<String, Object> library() { return library.overview(t()); }
+
+    // ---- the client portal: messages and what is shared ------------------------------------------------------------
+    @GetMapping("/messages")
+    @PreAuthorize("hasAuthority('legal.client.read')")
+    public Map<String, Object> conversations() { UUID tenant = t(); return Map.of("items", portalExtras.conversations(tenant), "unread", portalExtras.unread(tenant)); }
+
+    @GetMapping("/clients/{id}/messages")
+    @PreAuthorize("hasAuthority('legal.client.read')")
+    public List<Map<String, Object>> clientThread(@PathVariable UUID id) { return portalExtras.officeThread(t(), id); }
+
+    public record OfficeMessageReq(UUID caseId, String body) {}
+
+    @PostMapping("/clients/{id}/messages")
+    @PreAuthorize("hasAuthority('legal.client.manage')")
+    public List<Map<String, Object>> clientReply(@PathVariable UUID id, @RequestBody OfficeMessageReq r, Authentication a) { return portalExtras.officeSend(t(), user(a), id, r.caseId(), r.body()); }
+
+    public record ShareReq(Boolean shared) {}
+
+    /** Show (or hide) a case update to the case's clients in their portal. */
+    @PutMapping("/cases/{id}/actions/{actionId}/share")
+    @PreAuthorize("hasAuthority('legal.case.manage')")
+    public Map<String, Object> shareAction(@PathVariable UUID id, @PathVariable UUID actionId, @RequestBody ShareReq r, Authentication a) {
+        portalExtras.share(t(), user(a), id, "action", actionId, Boolean.TRUE.equals(r.shared()));
+        return cases.caseDetail(t(), id);
+    }
+
+    @PutMapping("/cases/{id}/documents/{docId}/share")
+    @PreAuthorize("hasAuthority('legal.case.manage')")
+    public Map<String, Object> shareDocument(@PathVariable UUID id, @PathVariable UUID docId, @RequestBody ShareReq r, Authentication a) {
+        portalExtras.share(t(), user(a), id, "document", docId, Boolean.TRUE.equals(r.shared()));
+        return cases.caseDetail(t(), id);
+    }
 
     /** People who asked the assistant for the lawyer in the last days. */
     @GetMapping("/bot/handoffs")
