@@ -108,6 +108,14 @@ class LawyerClientWhatsAppFinanceIntegrationTest extends IntegrationTestBase {
         assertThat(jdbc.sql("SELECT body FROM legal.wa_messages WHERE tenant_id = :t AND kind = 'REVIEW_REQUEST'").param("t", tenant).query(String.class).single())
                 .contains("مبروك").contains("https://g.page/r/test/review");
 
+        // only won cases: a lost case gets no request, automatic or by hand
+        String lost = JsonPath.read(ok(onHost(h, a, "POST", "/api/v1/lawyer/cases", "{\"title\":\"قضية خاسرة\",\"clientIds\":[\"%s\"]}".formatted(c1))), "$.id");
+        onHost(h, a, "PUT", "/api/v1/lawyer/cases/" + lost + "/status", "{\"status\":\"CLOSED\",\"outcome\":\"LOST\"}").andExpect(status().isOk());
+        jdbc.sql("UPDATE legal.cases SET updated_at = now() - interval '1 hour' WHERE id = CAST(:k AS uuid)").param("k", lost).update();
+        reminders.remind();
+        assertThat(queued(tenant, "REVIEW_REQUEST")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> whatsapp.requestReview(tenant, UUID.fromString(lost))).hasMessageContaining("won case");
+
         // the lawyer's buttons need the own WhatsApp linked
         onHost(h, a, "POST", "/api/v1/lawyer/cases/" + kase + "/remind-due", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVOLUTION_OFF"));
         onHost(h, a, "POST", "/api/v1/lawyer/cases/" + kase + "/review-request", null).andExpect(status().isConflict());

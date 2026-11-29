@@ -7,7 +7,7 @@ import { backendJson, currentHost } from "@/lib/backend";
 import { getT } from "@/lib/i18n-server";
 import { whatsappLink } from "@/lib/whatsapp";
 import { AREA_INTRO, JsonLd } from "@/lib/seo/lawyer";
-import { DIR_ALL, DIR_BASE, areaShort, dirHref, type DirArea, type DirCatalog, type DirFilters, type DirLawyer, type DirPlace } from "@/lib/seo/directory";
+import { DIR_ALL, areaShort, dirBaseFor, dirHref, isLawyerSiteHost, profileHref, type DirArea, type DirCatalog, type DirFilters, type DirLawyer, type DirPlace } from "@/lib/seo/directory";
 import { LandingFooter } from "../common";
 import { LandingNav } from "../nav";
 
@@ -17,7 +17,7 @@ import { LandingNav } from "../nav";
  * `noindex` and left out of the sitemap, so Google never sees empty pages. Same identity as the /mohami landing (navy, brass, ivory).
  */
 
-type Ctx = { place: DirPlace | null; area: DirArea | null; page: number; filters: DirFilters; catalog: DirCatalog };
+type Ctx = { place: DirPlace | null; area: DirArea | null; page: number; filters: DirFilters; catalog: DirCatalog; base: string; lawyerSite: boolean };
 const PAGE_SIZE = 24;
 
 async function context(placeKey: string, areaKey: string | undefined, pageParam?: string): Promise<Ctx> {
@@ -29,7 +29,8 @@ async function context(placeKey: string, areaKey: string | undefined, pageParam?
   const area = areaKey === undefined ? null : catalog.areas.find((a) => a.key === areaKey) ?? undefined;
   if (place === undefined || area === undefined) notFound();
   const page = Math.max(1, Math.min(200, Number.parseInt(pageParam ?? "1", 10) || 1));
-  return { place, area, page, filters, catalog };
+  const host = await currentHost();
+  return { place, area, page, filters, catalog, base: dirBaseFor(host), lawyerSite: isLawyerSiteHost(host) };
 }
 
 function count(c: Ctx) {
@@ -54,28 +55,31 @@ async function base() {
 
 export async function directoryMetadata(placeKey: string, areaKey?: string, pageParam?: string): Promise<Metadata> {
   const c = await context(placeKey, areaKey, pageParam);
+  const dh = (p: string = DIR_ALL, a?: string) => dirHref(p, a, c.base);
   const { locale } = await getT();
   const ar = locale === "ar";
   const { where, h1 } = words(c, ar);
   const n = count(c);
-  const title = ar ? `${h1} | ${n === 1 ? "مكتب واحد" : n === 2 ? "مكتبان" : n ? `${n.toLocaleString("ar-EG")} ${n <= 10 ? "مكاتب" : "مكتب"}` : "دليل المحامين"} – المنصة` : `${h1} | ${n ? `${n} offices` : "Lawyer directory"} – Elmanassa`;
+  const brand = c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : ar ? "المنصة" : "Elmanassa";
+  const title = ar ? `${h1} | ${n === 1 ? "مكتب واحد" : n === 2 ? "مكتبان" : n ? `${n.toLocaleString("ar-EG")} ${n <= 10 ? "مكاتب" : "مكتب"}` : "دليل المحامين"} – ${brand}` : `${h1} | ${n ? `${n} offices` : "Lawyer directory"} – ${brand}`;
   const description = c.area
     ? ar ? `ابحث عن محامي ${words(c, true).short || c.area.nameAr} في ${where}: بيانات المكتب والعنوان ومجالات العمل، واحجز استشارة أو تواصل واتساب مباشرة.`
          : `Find a ${words(c, false).short} lawyer in ${where}: office details, address and practice areas; book a consultation or message on WhatsApp.`
     : ar ? `دليل مكاتب المحاماة في ${where}: محامون في القضايا الجنائية والأسرة والمدني والتجاري والعمل والعقارات. اعرف المكتب واحجز استشارة.`
          : `Law offices in ${where}: criminal, family, civil, commercial, labour and real-estate lawyers. See the office and book a consultation.`;
-  const path = dirHref(c.place?.key ?? DIR_ALL, c.area?.key) + (c.page > 1 ? `?page=${c.page}` : "");
+  const path = dh(c.place?.key ?? DIR_ALL, c.area?.key) + (c.page > 1 ? `?page=${c.page}` : "");
   return {
     title: { absolute: title }, description,
     alternates: { canonical: path },
     robots: n === 0 ? { index: false, follow: true } : undefined,
-    openGraph: { title, description, url: path, type: "website", locale: ar ? "ar_EG" : "en_US", images: [{ url: "/brand/og.png", width: 1200, height: 630 }] },
+    openGraph: { title, description, url: path, type: "website", locale: ar ? "ar_EG" : "en_US", images: [{ url: c.lawyerSite ? "/brand/mustashar/og.png" : "/brand/og.png", width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description },
   };
 }
 
 export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeKey: string; areaKey?: string; pageParam?: string }) {
   const c = await context(placeKey, areaKey, pageParam);
+  const dh = (p: string = DIR_ALL, a?: string) => dirHref(p, a, c.base);
   const { t, locale } = await getT();
   const ar = locale === "ar";
   const { where, short, h1 } = words(c, ar);
@@ -98,9 +102,9 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
     ? AREA_INTRO[c.area.key]?.[ar ? "ar" : "en"] ?? ""
     : ar ? "اختر مجال قضيتك لتصل إلى المحامين المتخصصين فيه، أو تصفّح كل المكاتب. كل مكتب له موقعه الخاص بالعنوان ومواعيد العمل والحجز أونلاين." : "Pick the area of your case to see the lawyers who handle it, or browse every office. Each office has its own site with address, hours and online booking.";
 
-  const crumbs = [{ name: ar ? "المنصة" : "Elmanassa", url: `${b}/` }, { name: ar ? "دليل المحامين" : "Lawyer directory", url: `${b}${dirHref()}` }];
-  if (c.place) { const parent = c.place.parent ? c.catalog.places.find((p) => p.key === c.place!.parent) : null; if (parent) crumbs.push({ name: ar ? parent.nameAr : parent.nameEn, url: `${b}${dirHref(parent.key)}` }); crumbs.push({ name: where, url: `${b}${dirHref(pk)}` }); }
-  if (c.area) crumbs.push({ name: h1, url: `${b}${dirHref(pk, c.area.key)}` });
+  const crumbs = [{ name: c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : ar ? "المنصة" : "Elmanassa", url: `${b}/` }, { name: ar ? "دليل المحامين" : "Lawyer directory", url: `${b}${dh()}` }];
+  if (c.place) { const parent = c.place.parent ? c.catalog.places.find((p) => p.key === c.place!.parent) : null; if (parent) crumbs.push({ name: ar ? parent.nameAr : parent.nameEn, url: `${b}${dh(parent.key)}` }); crumbs.push({ name: where, url: `${b}${dh(pk)}` }); }
+  if (c.area) crumbs.push({ name: h1, url: `${b}${dh(pk, c.area.key)}` });
   const ld = [
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.url })) },
     ...(list.data.length ? [{
@@ -112,8 +116,8 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
   return (
     <div className={`lp lp-law ${templateFontVars}`}>
       <JsonLd data={ld} />
-      <LandingNav tone="lawyer" brand={t("brand.name")} locale={locale} login={ar ? "دخول" : "Log in"} cta={ar ? "سجّل مكتبك مجانًا" : "List your office"} ctaHref={register}
-        links={[{ href: dirHref(), label: ar ? "دليل المحامين" : "Directory" }]} other={{ href: DIR_BASE, label: ar ? "للمحامين" : "For lawyers" }} />
+      <LandingNav tone="lawyer" brand={c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} locale={locale} login={ar ? "دخول" : "Log in"} cta={ar ? "سجّل مكتبك مجانًا" : "List your office"} ctaHref={register}
+        links={[{ href: dh(), label: ar ? "دليل المحامين" : "Directory" }]} other={{ href: c.base || "/", label: ar ? "للمحامين" : "For lawyers" }} />
 
       <section className="lp-law-navy relative isolate overflow-hidden pt-16">
         <div className="lp-law-lines" aria-hidden />
@@ -131,9 +135,9 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
           </p>
           {areasHere.length > 0 && (
             <div className="mt-8 flex flex-wrap gap-2">
-              <Link href={dirHref(pk)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${!c.area ? "border-[#d9b97f] bg-[#d9b97f] text-[#14213d]" : "border-[#d9b97f]/40 text-[#f5efe0]/85 hover:border-[#d9b97f]"}`}>{ar ? "كل المجالات" : "All areas"}</Link>
+              <Link href={dh(pk)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${!c.area ? "border-[#d9b97f] bg-[#d9b97f] text-[#14213d]" : "border-[#d9b97f]/40 text-[#f5efe0]/85 hover:border-[#d9b97f]"}`}>{ar ? "كل المجالات" : "All areas"}</Link>
               {areasHere.map((a) => (
-                <Link key={a.key} href={dirHref(pk, a.key)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${c.area?.key === a.key ? "border-[#d9b97f] bg-[#d9b97f] text-[#14213d]" : "border-[#d9b97f]/40 text-[#f5efe0]/85 hover:border-[#d9b97f]"}`}>{ar ? a.nameAr : a.nameEn}</Link>
+                <Link key={a.key} href={dh(pk, a.key)} className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${c.area?.key === a.key ? "border-[#d9b97f] bg-[#d9b97f] text-[#14213d]" : "border-[#d9b97f]/40 text-[#f5efe0]/85 hover:border-[#d9b97f]"}`}>{ar ? a.nameAr : a.nameEn}</Link>
               ))}
             </div>
           )}
@@ -145,19 +149,19 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
           <div>
             {list.data.length > 0 ? (
               <ul className="grid gap-5 sm:grid-cols-2">
-                {list.data.map((l) => <li key={l.slug}><LawyerCard l={l} ar={ar} /></li>)}
+                {list.data.map((l) => <li key={l.slug}><LawyerCard l={l} ar={ar} profile={profileHref(l.slug, c.base)} /></li>)}
               </ul>
             ) : (
               <div className="rounded-2xl border border-[#14213d]/12 bg-white p-10 text-center">
                 <Icon name="scale" className="mx-auto h-10 w-10 text-[#b08d57]" />
                 <p className="mt-4 text-lg font-semibold">{ar ? "لا توجد نتائج هنا بعد" : "Nothing here yet"}</p>
-                <Link href={dirHref(c.place?.parent ?? DIR_ALL, c.area?.key)} className="mt-4 inline-block font-semibold text-[#8a6a3a] underline underline-offset-4">{ar ? "وسّع البحث" : "Widen the search"}</Link>
+                <Link href={dh(c.place?.parent ?? DIR_ALL, c.area?.key)} className="mt-4 inline-block font-semibold text-[#8a6a3a] underline underline-offset-4">{ar ? "وسّع البحث" : "Widen the search"}</Link>
               </div>
             )}
             {(c.page > 1 || list.meta.hasNext) && (
               <nav className="mt-10 flex justify-between gap-3" aria-label="pagination">
-                {c.page > 1 ? <Link href={`${dirHref(pk, c.area?.key)}${c.page > 2 ? `?page=${c.page - 1}` : ""}`} className="lp-cta-ghost">{ar ? "السابق" : "Previous"}</Link> : <span />}
-                {list.meta.hasNext && <Link href={`${dirHref(pk, c.area?.key)}?page=${c.page + 1}`} className="lp-cta-ghost">{ar ? "التالي" : "Next"}</Link>}
+                {c.page > 1 ? <Link href={`${dh(pk, c.area?.key)}${c.page > 2 ? `?page=${c.page - 1}` : ""}`} className="lp-cta-ghost">{ar ? "السابق" : "Previous"}</Link> : <span />}
+                {list.meta.hasNext && <Link href={`${dh(pk, c.area?.key)}?page=${c.page + 1}`} className="lp-cta-ghost">{ar ? "التالي" : "Next"}</Link>}
               </nav>
             )}
           </div>
@@ -167,12 +171,12 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
               <div>
                 <p className="font-bold text-[#14213d]">{c.place ? (ar ? "أماكن قريبة" : "Nearby") : (ar ? "حسب المحافظة" : "By governorate")}</p>
                 <ul className="mt-3 space-y-1.5">
-                  {placesNear.map((p) => <li key={p.key}><Link href={dirHref(p.key, c.area?.key)} className="flex justify-between gap-2 text-[#14213d]/80 hover:text-[#8a6a3a]"><span>{c.area ? (ar ? `محامي ${short} في ${p.nameAr}` : `${short} lawyers in ${p.nameEn}`) : ar ? p.nameAr : p.nameEn}</span><span className="tnum opacity-60">{fmt(placeCount(p.key))}</span></Link></li>)}
+                  {placesNear.map((p) => <li key={p.key}><Link href={dh(p.key, c.area?.key)} className="flex justify-between gap-2 text-[#14213d]/80 hover:text-[#8a6a3a]"><span>{c.area ? (ar ? `محامي ${short} في ${p.nameAr}` : `${short} lawyers in ${p.nameEn}`) : ar ? p.nameAr : p.nameEn}</span><span className="tnum opacity-60">{fmt(placeCount(p.key))}</span></Link></li>)}
                 </ul>
               </div>
             )}
             {c.place && (
-              <Link href={dirHref(DIR_ALL, c.area?.key)} className="block font-semibold text-[#8a6a3a] underline underline-offset-4">{c.area ? (ar ? `محامي ${short} في كل مصر` : `${short} lawyers in all of Egypt`) : ar ? "كل المحامين في مصر" : "All lawyers in Egypt"}</Link>
+              <Link href={dh(DIR_ALL, c.area?.key)} className="block font-semibold text-[#8a6a3a] underline underline-offset-4">{c.area ? (ar ? `محامي ${short} في كل مصر` : `${short} lawyers in all of Egypt`) : ar ? "كل المحامين في مصر" : "All lawyers in Egypt"}</Link>
             )}
             <div className="rounded-2xl bg-[#14213d] p-6 text-[#f5efe0]">
               <p className="lp-classic text-xl font-semibold">{ar ? "أنت محامٍ؟" : "Are you a lawyer?"}</p>
@@ -185,17 +189,17 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
       </section>
 
       <div className="lp-law-navy border-t border-[#d9b97f]/15">
-        <LandingFooter brand={t("brand.name")} tag={ar ? "دليل المحامين ومكاتب المحاماة في مصر." : "The directory of lawyers and law offices in Egypt."} copyright={t("brand.name")}
+        <LandingFooter brand={c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} tag={ar ? "دليل المحامين ومكاتب المحاماة في مصر." : "The directory of lawyers and law offices in Egypt."} copyright={c.lawyerSite ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name")}
           cols={[
-            { title: ar ? "المجالات" : "Areas", links: c.filters.areas.slice(0, 6).map((a) => ({ href: dirHref(DIR_ALL, a.key), label: ar ? `محامي ${areaShort(a, true) || a.nameAr}` : `${areaShort(a, false)} lawyers` })) },
-            { title: ar ? "المحافظات" : "Governorates", links: c.filters.places.filter((p) => p.parent === null).slice(0, 6).map((p) => ({ href: dirHref(p.key), label: ar ? `محامين في ${p.nameAr}` : `Lawyers in ${p.nameEn}` })) },
+            { title: ar ? "المجالات" : "Areas", links: c.filters.areas.slice(0, 6).map((a) => ({ href: dh(DIR_ALL, a.key), label: ar ? `محامي ${areaShort(a, true) || a.nameAr}` : `${areaShort(a, false)} lawyers` })) },
+            { title: ar ? "المحافظات" : "Governorates", links: c.filters.places.filter((p) => p.parent === null).slice(0, 6).map((p) => ({ href: dh(p.key), label: ar ? `محامين في ${p.nameAr}` : `Lawyers in ${p.nameEn}` })) },
           ]} />
       </div>
     </div>
   );
 }
 
-function LawyerCard({ l, ar }: { l: DirLawyer; ar: boolean }) {
+function LawyerCard({ l, ar, profile }: { l: DirLawyer; ar: boolean; profile: string }) {
   const place = l.place ? (ar ? l.place.nameAr : l.place.nameEn) : l.city;
   return (
     <article className="flex h-full flex-col rounded-2xl border border-[#14213d]/10 bg-white p-5 shadow-[0_1px_0_rgba(20,33,61,.04)] transition hover:border-[#b08d57]/50 hover:shadow-lg">
@@ -205,7 +209,7 @@ function LawyerCard({ l, ar }: { l: DirLawyer; ar: boolean }) {
           ? <img src={l.photoUrl} alt={l.name} width={72} height={88} loading="lazy" decoding="async" className="h-[88px] w-[72px] shrink-0 rounded-xl object-cover" />
           : <span className="grid h-[88px] w-[72px] shrink-0 place-items-center rounded-xl bg-[#14213d] text-[#d9b97f]"><Icon name="scale" className="h-8 w-8" /></span>}
         <div className="min-w-0">
-          <h2 className="lp-classic text-lg font-semibold leading-snug text-[#14213d]"><a href={l.baseUrl} className="hover:text-[#8a6a3a]">{l.name}</a></h2>
+          <h2 className="lp-classic text-lg font-semibold leading-snug text-[#14213d]"><Link href={profile} className="hover:text-[#8a6a3a]">{l.name}</Link></h2>
           {l.barLevel && <p className="mt-0.5 text-xs font-semibold text-[#8a6a3a]">{l.barLevel}</p>}
           <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#14213d]/65">
             {place && <span className="inline-flex items-center gap-1"><Icon name="pin" className="h-3.5 w-3.5" />{place}</span>}

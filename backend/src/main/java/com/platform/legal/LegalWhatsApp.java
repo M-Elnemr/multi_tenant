@@ -1,6 +1,5 @@
 package com.platform.legal;
 
-import com.platform.billing.OutboundBilling;
 import com.platform.chat.EvolutionService;
 import com.platform.shared.BusinessException;
 import java.time.Instant;
@@ -20,8 +19,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * WhatsApp messages from a law office to its clients — fixed texts, no AI. They go ONLY from the office's own linked number (Evolution), each costs
- * the platform's outbound price (0.1 EGP), taken before sending and given back when the send fails. Every message is queued once per (kind, ref)
+ * WhatsApp messages from a law office to its clients — fixed texts, never AI. They go ONLY from the office's own linked number through the free
+ * (unofficial, Evolution) WhatsApp link, and they are FREE for law offices (owner decision 2026-11-29: no AI and no paid API means no cost to pass on).
+ * Every message is queued once per (kind, ref)
  * in legal.wa_messages and sent by a scheduler, so a lawyer's click never waits for WhatsApp and nothing is ever sent twice. A message that could
  * not go out within a day is dropped (an old reminder is worse than none).
  */
@@ -34,12 +34,10 @@ public class LegalWhatsApp {
 
     private final JdbcClient jdbc;
     private final EvolutionService evolution;
-    private final OutboundBilling billing;
 
-    public LegalWhatsApp(JdbcClient jdbc, @Lazy EvolutionService evolution, OutboundBilling billing) {
+    public LegalWhatsApp(JdbcClient jdbc, @Lazy EvolutionService evolution) {
         this.jdbc = jdbc;
         this.evolution = evolution;
-        this.billing = billing;
     }
 
     /** The office's switches and the facts its messages need. */
@@ -87,17 +85,10 @@ public class LegalWhatsApp {
     private void sendOne(Map<String, Object> r) {
         UUID id = (UUID) r.get("id"), t = (UUID) r.get("tenant_id");
         if (!evolution.connected(t)) { status(id, "NO_OWN_NUMBER"); return; }
-        String ref = "legal-wa:" + id;
-        if (!billing.charge(t, ref, "WhatsApp " + r.get("kind"))) {
-            status(id, "NO_CREDIT");
-            billing.notifyNoCredit(t, "LEGAL_WA", "رسائل واتساب لم تُرسل", "رصيدك لا يكفي لإرسال رسائل الموكلين على واتساب. اشحن الرصيد لتعود الرسائل.");
-            return;
-        }
-        if (evolution.sendFreeMid(t, (String) r.get("phone"), (String) r.get("body")) != null) {
+        if (evolution.sendFreeMid(t, (String) r.get("phone"), (String) r.get("body")) != null) {   // free for law offices: nothing is charged
             jdbc.sql("UPDATE legal.wa_messages SET status = 'SENT', sent_at = now() WHERE id = :i").param("i", id).update();
             return;
         }
-        billing.refund(t, ref, "WhatsApp not sent");
         if (((Number) r.get("attempts")).intValue() >= MAX_ATTEMPTS) status(id, "FAILED");   // else it stays PENDING for the next pass
     }
 
@@ -175,32 +166,35 @@ public class LegalWhatsApp {
         }
     }
 
-    /** Cases closed after the switch was turned on: thanks + the office's Google review link, once per case (scheduler). */
+    /** Cases WON and closed after the switch was turned on: congratulations + the office's Google review link, once per case (scheduler). */
     void reviewRequests() {
         for (var k : jdbc.sql("""
                 UPDATE legal.cases k SET review_requested_at = now() FROM legal.profiles p
-                WHERE p.tenant_id = k.tenant_id AND p.wa_review_requests AND p.google_review_url <> '' AND k.status = 'CLOSED' AND k.review_requested_at IS NULL
+                WHERE p.tenant_id = k.tenant_id AND p.wa_review_requests AND p.google_review_url <> '' AND k.status = 'CLOSED' AND k.outcome = 'WON' AND k.review_requested_at IS NULL
                   AND k.closed_on >= CAST(p.review_requests_since AS date) AND k.updated_at < now() - interval '10 minutes'
                 RETURNING k.id, k.tenant_id
                 """).query().listOfRows())
             requestReview((UUID) k.get("tenant_id"), (UUID) k.get("id"));
     }
 
-    /**
-     * Asks every client of a case for a Google review. Google forbids asking only happy clients, so every closed case gets the same request; the
-     * wording only adds congratulations when the case was won. Returns how many messages were queued.
-     */
+    /** Asks every client of a WON case for a Google review (owner decision: only successful cases). Returns how many messages were queued. */
     public int requestReview(UUID tenantId, UUID caseId) {
         Office o = office(tenantId);
         if (blank(o.reviewUrl())) throw BusinessException.conflict("NO_REVIEW_LINK", "Add your Google review link on the website screen first");
         var k = jdbc.sql("SELECT title, outcome FROM legal.cases WHERE id = :k AND tenant_id = :t").param("k", caseId).param("t", tenantId).query().singleRow();
+        if (!"WON".equals(k.get("outcome"))) throw BusinessException.conflict("CASE_NOT_WON", "A review is asked only for a won case");
         int n = 0;
         for (var c : clients(caseId)) {
-            String text = ("WON".equals(k.get("outcome")) ? "مبروك " + c.get("name") + " 🎉 صدر الحكم لصالحك في قضية «" + k.get("title") + "».\n" : "مرحبًا " + c.get("name") + "،\n")
-                    + "شكرًا لثقتك في " + o.name() + ".\nرأيك يهمنا ويساعد غيرك على اختيار محاميه؛ يسعدنا تقييمك على جوجل:\n" + o.reviewUrl();
+            String text = "مبروك " + c.get("name") + " 🎉 صدر الحكم لصالحك في قضية «" + k.get("title") + "».\n"
+                    + "شكرًا لثقتك في " + o.name() + ".\nيسعدنا تقييم تجربتك معنا على جوجل:\n" + o.reviewUrl();
             if (enqueue(tenantId, "REVIEW_REQUEST", caseId + ":" + c.get("id"), (String) c.get("phone"), text)) n++;
         }
         return n;
+    }
+
+    /** The client's sign-in details for the portal and the app, the moment the lawyer turns access on (free, own number). */
+    public boolean portalAccess(UUID tenantId, UUID clientId, String phone, String text) {
+        return evolution.connected(tenantId) && enqueue(tenantId, "PORTAL_ACCESS", clientId + ":" + System.currentTimeMillis(), phone, text);
     }
 
     /** A friendly reminder of what is still due on a case (the lawyer's button; once a day per case and client). */

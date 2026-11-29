@@ -37,6 +37,10 @@ public class LegalPortalService {
     private final AuditService audit;
     private final LegalBookingService bookings;
     private final LegalProfileService profiles;
+    private LegalWhatsApp whatsapp;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void whatsapp(@org.springframework.context.annotation.Lazy LegalWhatsApp whatsapp) { this.whatsapp = whatsapp; }
 
     public LegalPortalService(JdbcClient jdbc, PasswordEncoder encoder, AccountAuthService accounts, LoginThrottle throttle, AuditService audit, LegalBookingService bookings, LegalProfileService profiles) {
         this.jdbc = jdbc;
@@ -69,12 +73,17 @@ public class LegalPortalService {
                 .param("h", encoder.encode(password)).param("i", clientId).update();
         revoke(clientId);
         audit.record(actor, tenantId, "LEGAL_CLIENT_APP_" + action, "legal_client", clientId, null);
-        var office = jdbc.sql("SELECT p.display_name, p.title, p.client_app_url, t.slug FROM legal.profiles p JOIN core.tenants t ON t.id = p.tenant_id WHERE p.tenant_id = :t")
+        var office = jdbc.sql("""
+                SELECT p.display_name, p.title, p.client_app_url, t.slug,
+                       (SELECT d.host FROM core.tenant_domains d WHERE d.tenant_id = t.id AND d.is_verified ORDER BY d.is_primary DESC, (d.kind = 'CUSTOM') DESC, d.created_at LIMIT 1) AS host
+                FROM legal.profiles p JOIN core.tenants t ON t.id = p.tenant_id WHERE p.tenant_id = :t
+                """)
                 .param("t", tenantId).query().singleRow();
         String officeName = (blank(office.get("title")) ? "" : office.get("title") + " ") + office.get("display_name");
         String local = localPhone(phone);
         StringBuilder msg = new StringBuilder("أهلًا ").append(c.get("name")).append("،\n")
                 .append("يمكنك الآن متابعة قضاياك وجلساتها وحجز مواعيدك من تطبيق ").append(officeName).append(".\n");
+        if (office.get("host") != null) msg.append("بوابة الموكل: https://").append(office.get("host")).append("/portal\n");
         if (!blank(office.get("client_app_url"))) msg.append("حمّل التطبيق: ").append(office.get("client_app_url")).append("\n");
         msg.append("\nرقم الدخول: ").append(local).append("\nكلمة المرور المؤقتة: ").append(password).append("\n(ستختار كلمة مرور جديدة عند أول دخول)");
         Map<String, Object> out = new LinkedHashMap<>();
@@ -83,6 +92,8 @@ public class LegalPortalService {
         out.put("password", password);
         out.put("message", msg.toString());
         out.put("whatsapp", phone.replaceAll("\\D", ""));
+        // sent for the lawyer from his own linked WhatsApp, free (when the phone is linked; otherwise he sends the text himself)
+        out.put("whatsappQueued", whatsapp != null && whatsapp.portalAccess(tenantId, clientId, phone, msg.toString()));
         return out;
     }
 

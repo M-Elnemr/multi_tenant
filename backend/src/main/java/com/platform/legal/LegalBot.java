@@ -23,7 +23,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * The law office's free assistant on WhatsApp (the office's own number), Messenger and Instagram: fixed menus, no AI, no legal advice.
+ * The law office's free assistant on the official WhatsApp Business number (Cloud API), Messenger and Instagram: fixed menus, no AI, no
+ * legal advice. It never runs on the office's own linked number (that free link only sends notifications: LegalWhatsApp).
  * Every step is numbered, and on Messenger / Instagram the same choices also come as tap buttons (a tap sends the button's title, a typed number
  * works too). It books a consultation into the real schedule (same rules as the website), tells a client their next session or hearing (WhatsApp
  * only, matched by the number they write from), gives the address, hours, practice areas and fees, and hands the chat to the lawyer on request
@@ -35,8 +36,6 @@ public class LegalBot {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("EEEE d/M", new Locale("ar"));
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a");
-    /** On a personal WhatsApp number the assistant starts only when the first message is about a lawyer, a case or a booking (or comes from the website button). */
-    private static final Pattern TRIGGER = Pattern.compile("(استشار|محام|محامي|قضي|قضاي|حجز|احجز|موعد|ميعاد|قانون|المكتب|مكتب|توكيل|دعوى|دعوي|lawyer|consult|appointment|booking|case)", Pattern.CASE_INSENSITIVE);
     private static final Pattern MENU_WORD = Pattern.compile("^\\s*(0|٠|القائمه|القائمة|قائمه|قائمة|رجوع|البدايه|البداية|menu|start|back)\\s*$", Pattern.CASE_INSENSITIVE);
     static final int HANDOFF_HOURS = 24;
 
@@ -79,7 +78,6 @@ public class LegalBot {
         if (s != null && s.handedOffAt != null && s.handedOffAt.isAfter(Instant.now().minusSeconds(HANDOFF_HOURS * 3600L))) return Optional.empty();
         boolean fresh = s == null || s.updatedAt.isBefore(Instant.now().minusSeconds(24 * 3600L)) || s.handedOffAt != null;
         if (fresh) {
-            if (whatsapp && !p.botWhatsappAll && !TRIGGER.matcher(in).find()) return Optional.empty();
             s = new Session("MENU", new LinkedHashMap<>(), null, Instant.now());
             if (name != null && !name.isBlank()) s.data.put("name", name.trim());
             Reply r = menu(p, true);

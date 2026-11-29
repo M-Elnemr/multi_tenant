@@ -30,7 +30,10 @@ class LawyerClientPortalIntegrationTest extends IntegrationTestBase {
     }
 
     String clientToken(Tenant t, String clientId, String phone) throws Exception {
-        String temp = JsonPath.read(ok(onHost(t.host(), t.access(), "POST", "/api/v1/lawyer/clients/" + clientId + "/app-access", "{\"action\":\"ENABLE\"}").andExpect(status().isOk())), "$.password");
+        String access = ok(onHost(t.host(), t.access(), "POST", "/api/v1/lawyer/clients/" + clientId + "/app-access", "{\"action\":\"ENABLE\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.whatsappQueued").value(false)));   // no linked WhatsApp in tests: the lawyer sends the text himself
+        assertThat((String) JsonPath.read(access, "$.message")).contains("/portal");
+        String temp = JsonPath.read(access, "$.password");
         String tok = JsonPath.read(ok(onHost(t.host(), null, "POST", "/api/v1/lawyer/portal/login", "{\"phone\":\"%s\",\"password\":\"%s\"}".formatted(phone, temp)).andExpect(status().isOk())), "$.accessToken");
         return JsonPath.read(ok(onHost(t.host(), tok, "POST", "/api/v1/lawyer/portal/change-password", "{\"currentPassword\":\"%s\",\"newPassword\":\"client-pass-1\"}".formatted(temp)).andExpect(status().isOk())), "$.accessToken");
     }

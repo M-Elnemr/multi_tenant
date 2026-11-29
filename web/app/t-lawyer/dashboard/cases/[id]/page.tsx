@@ -84,7 +84,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
     { label: t("lw.case.edit"), icon: "edit", onSelect: () => setEditing(true) },
     { label: t("lw.inv.title"), icon: "print", onSelect: () => router.push(`/dashboard/cases/${id}/invoice`) },
     ...(fin && k.balanceMinor > 0 ? [{ label: t("lw.cm.remindDue"), icon: "send", onSelect: () => void remindDue.run() }] : []),
-    ...(k.status === "CLOSED" ? [{ label: t("lw.cm.askReview"), icon: "star", onSelect: () => void askReview.run() }] : []),
+    ...(k.outcome === "WON" ? [{ label: t("lw.cm.askReview"), icon: "star", onSelect: () => void askReview.run() }] : []),
     "divider" as const,
     { label: t("lw.case.delete"), icon: "close", danger: true, onSelect: () => setDel({ kind: "case", id }) },
   ] : [];

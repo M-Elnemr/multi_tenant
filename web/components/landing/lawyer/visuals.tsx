@@ -188,3 +188,33 @@ export function OfficeSite({ w }: { w: LawyerCopy["website"] }) {
     </div>
   );
 }
+
+/** A phone with the office's WhatsApp chat: the five free client messages arrive one after another (fixed texts, no AI). */
+export function WaPhone({ items, brand, logo }: { items: LawyerCopy["wa"]["items"]; brand: string; logo?: string }) {
+  const [ref, seen] = useSeen<HTMLDivElement>();
+  const reduce = useReducedMotion();
+  return (
+    <div ref={ref} className="relative mx-auto w-full max-w-[380px]">
+      <div className="absolute -inset-8 -z-10 rounded-[60px] bg-[radial-gradient(closest-side,rgba(217,185,127,.35),transparent)]" aria-hidden />
+      <div className="overflow-hidden rounded-[42px] border-[10px] border-[#14213d] bg-[#e9e1d4] shadow-[0_40px_80px_-30px_rgba(20,33,61,.6)]">
+        <div className="flex items-center gap-3 bg-[#0b5c4f] px-4 py-3 text-white">
+          {logo
+            /* eslint-disable-next-line @next/next/no-img-element */
+            ? <img src={logo} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover ring-2 ring-white/30" />
+            : <span className="grid h-9 w-9 place-items-center rounded-full bg-[#d9b97f] text-[#14213d]"><Icon name="scale" className="h-5 w-5" /></span>}
+          <div className="min-w-0"><p className="truncate text-sm font-bold">{brand}</p><p className="text-[11px] opacity-75">WhatsApp</p></div>
+        </div>
+        <ul className="space-y-2.5 px-3 py-4" dir="rtl">
+          {items.map((m, i) => (
+            <motion.li key={m.title} initial={reduce ? false : { opacity: 0, y: 14, scale: 0.96 }} animate={seen ? { opacity: 1, y: 0, scale: 1 } : undefined}
+              transition={{ duration: 0.55, ease: E, delay: 0.25 + i * 0.45 }} className="max-w-[88%] rounded-2xl rounded-ss-sm bg-white px-3.5 py-2.5 shadow-sm">
+              <p className="text-[11px] font-bold text-[#0b5c4f]">{m.title}</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-[#1f2937]">{m.body}</p>
+              <p className="mt-1 text-end text-[10px] text-[#6b7280]">✓✓</p>
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}

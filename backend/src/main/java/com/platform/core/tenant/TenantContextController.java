@@ -33,7 +33,7 @@ public class TenantContextController {
         }
         String host = resolver.requestHost(req);
         String kind = props.isPlatformHost(host) ? "PLATFORM" : props.isOpenHost(host) ? "OPEN" : "UNKNOWN";
-        return Map.of("kind", kind, "rootDomain", props.rootDomain());
+        return props.isLawyerHost(host) ? Map.of("kind", kind, "rootDomain", props.rootDomain(), "lawyerSite", true) : Map.of("kind", kind, "rootDomain", props.rootDomain());
     }
 
     /** Public: lets the web/mobile client theme itself for the tenant behind this host. */

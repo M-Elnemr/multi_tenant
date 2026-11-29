@@ -4,6 +4,11 @@
  * of every old URL to the same path on the new host (and «Change of address» in Search Console).
  */
 export const DIR_BASE = "/mohami";
+/** The lawyers' own domain (env LAWYER_DOMAIN, e.g. elmustashar.net): there the directory sits at the root (/{place}/{area}). */
+export const LAWYER_DOMAIN = (process.env.LAWYER_DOMAIN ?? "").toLowerCase();
+export const isLawyerSiteHost = (host: string) => !!LAWYER_DOMAIN && [LAWYER_DOMAIN, `www.${LAWYER_DOMAIN}`].includes(host.toLowerCase().replace(/:\d+$/, ""));
+/** The directory's base path on this host: "" on the lawyers' site, "/mohami" on the platform site. */
+export const dirBaseFor = (host: string) => (isLawyerSiteHost(host) ? "" : DIR_BASE);
 /** The place key meaning "all of Egypt". */
 export const DIR_ALL = "egypt";
 
@@ -17,7 +22,8 @@ export type DirLawyer = {
   phone: string; whatsapp: string; bookingEnabled: boolean; baseUrl: string;
 };
 
-export const dirHref = (place: string = DIR_ALL, area?: string) => `${DIR_BASE}/${place}${area ? `/${area}` : ""}`;
+export const dirHref = (place: string = DIR_ALL, area?: string, base: string = DIR_BASE) => `${base}/${place}${area ? `/${area}` : ""}`;
+export const profileHref = (slug: string, base: string = DIR_BASE) => `${base}/p/${encodeURIComponent(slug)}`;
 
 /** Short area names for headings («محامي جنائي» reads better than «محامي القضايا الجنائية»); unknown keys fall back to the catalog name. */
 const SHORT: Record<string, { ar: string; en: string }> = {

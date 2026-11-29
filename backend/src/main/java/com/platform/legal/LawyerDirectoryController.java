@@ -83,6 +83,13 @@ public class LawyerDirectoryController {
         return out;
     }
 
+    /** One listed office by its slug (the directory's profile page: name, photo, areas, place, contact, link to its own site). */
+    @GetMapping("/{slug}")
+    public Map<String, Object> one(@org.springframework.web.bind.annotation.PathVariable String slug) {
+        return cache.get("all").stream().filter(r -> slug.equals(r.get("slug"))).findFirst()
+                .orElseThrow(() -> com.platform.shared.BusinessException.notFound("RESOURCE_NOT_FOUND", "Lawyer not found"));
+    }
+
     /** All places and areas the directory knows (names for headings and the owner's city picker), listed or not. */
     @GetMapping("/catalog")
     public Map<String, Object> catalog() { return Map.of("places", EgyptPlaces.catalog(), "areas", LegalProfileService.areaCatalog()); }
@@ -131,6 +138,7 @@ public class LawyerDirectoryController {
             m.put("name", (title == null || title.isBlank() ? "" : title + " ") + r.get("displayName"));
             m.put("headline", r.get("headline"));
             m.put("bio", shorten((String) r.get("bio"), 220));
+            m.put("bioFull", r.get("bio") == null ? "" : r.get("bio"));
             m.put("photoUrl", photo == null || photo.isBlank() ? null : photo);
             m.put("barLevel", r.get("barLevel"));
             m.put("barListed", r.get("barNumber") instanceof String b && !b.isBlank());

@@ -39,6 +39,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       PLATFORM_ROOT_DOMAIN: ${PLATFORM_ROOT_DOMAIN:?set PLATFORM_ROOT_DOMAIN in .env}
+      LAWYER_DOMAIN: ${LAWYER_DOMAIN:-}          # the lawyers' own site (elmustashar.net); empty = lawyers pages stay on the root domain
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}            # IndexNow key (Bing & co. re-read a law office's pages on save); empty = off
       PLATFORM_EDGE_HOST: ${PLATFORM_EDGE_HOST:?set PLATFORM_EDGE_HOST in .env}
       PLATFORM_EDGE_IP: ${PLATFORM_EDGE_IP:-}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
@@ -126,6 +128,8 @@ services:
     environment:
       API_BASE_URL: http://backend:8080
       SESSION_SECRET: ${WEB_SESSION_SECRET:?set WEB_SESSION_SECRET in .env}
+      LAWYER_DOMAIN: ${LAWYER_DOMAIN:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
     expose:
       - "3000"
 

@@ -14,8 +14,8 @@ export type NavLink = { href: string; label: string };
  * The landing pages' header: transparent over the hero, a glass bar once the page scrolls. `tone` picks the vertical's look
  * ("shop" is dark/AI, "clinic" is calm paper, "lawyer" is navy and brass). Section links highlight while that section is on screen.
  */
-export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, locale }: {
-  tone: "shop" | "clinic" | "lawyer" | "service"; brand: string; links: NavLink[]; other: NavLink; login: string; cta: string; ctaHref: string; locale: string;
+export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, locale, logo }: {
+  tone: "shop" | "clinic" | "lawyer" | "service"; brand: string; links: NavLink[]; other?: NavLink | null; login: string; cta: string; ctaHref: string; locale: string; logo?: string;
 }) {
   const { scrollY } = useScroll();
   const [solid, setSolid] = useState(false);
@@ -35,7 +35,10 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
       <header data-solid={solid || open} className={`lp-nav fixed inset-x-0 top-0 z-50 ${dark ? "lp-nav-dark" : tone === "lawyer" ? "lp-nav-law" : tone === "service" ? "lp-nav-svc" : "lp-nav-light"}`}>
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5" aria-label={brand}>
-            <LogoMark className="h-9 w-9" />
+            {logo
+              /* eslint-disable-next-line @next/next/no-img-element */
+              ? <img src={logo} alt="" width={36} height={36} className="h-9 w-9 rounded-[10px] object-cover" />
+              : <LogoMark className="h-9 w-9" />}
             <span className="font-display text-lg font-bold tracking-tight">{brand}</span>
           </Link>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Sections">
@@ -45,7 +48,7 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
                 {l.label}
               </a>
             ))}
-            <Link href={other.href} className="lp-nav-link opacity-70">{other.label}</Link>
+            {other && <Link href={other.href} className="lp-nav-link opacity-70">{other.label}</Link>}
           </nav>
           <div className="flex items-center gap-1.5">
             <span className="hidden sm:contents">{lang}{account}</span>
@@ -60,7 +63,7 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
             <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden lg:hidden">
               <div className="flex flex-col gap-1 px-4 pb-5 pt-1">
                 {links.map((l) => <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="lp-nav-link py-3 text-base">{l.label}</a>)}
-                <Link href={other.href} className="lp-nav-link py-3 text-base">{other.label}</Link>
+                {other && <Link href={other.href} className="lp-nav-link py-3 text-base">{other.label}</Link>}
                 <div className="mt-2 flex items-center gap-2 border-t border-current/10 pt-3">{lang}{account}</div>
               </div>
             </motion.nav>

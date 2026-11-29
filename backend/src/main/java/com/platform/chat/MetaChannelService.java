@@ -286,7 +286,9 @@ public class MetaChannelService {
         return switch (m.path("type").asText()) {
             case "text" -> m.path("text").path("body").asText("");
             case "button" -> m.path("button").path("payload").asText(m.path("button").path("text").asText(""));
-            case "interactive" -> m.path("interactive").path("button_reply").path("id").asText(m.path("interactive").path("button_reply").path("title").asText(""));
+            case "interactive" -> "list_reply".equals(m.path("interactive").path("type").asText())
+                    ? m.path("interactive").path("list_reply").path("id").asText(m.path("interactive").path("list_reply").path("title").asText(""))   // a row tapped in a list
+                    : m.path("interactive").path("button_reply").path("id").asText(m.path("interactive").path("button_reply").path("title").asText(""));
             default -> null;
         };
     }
@@ -487,7 +489,9 @@ public class MetaChannelService {
             for (int i = 0; i < parts.size(); i++) {
                 boolean last = i == parts.size() - 1;
                 String part = parts.get(i);
-                if (last && !reply.get().buttons().isEmpty()) sendWithButtons(platform, accountId, sender, token, part, reply.get().buttons());
+                var buttons = reply.get().buttons();
+                if (last && "WHATSAPP".equals(platform) && buttons.size() > 3) sendList(accountId, sender, token, part, buttons);   // WhatsApp shows up to 3 buttons, a list up to 10
+                else if (last && !buttons.isEmpty()) sendWithButtons(platform, accountId, sender, token, part, buttons);
                 else send(platform, accountId, sender, token, part);
             }
         } catch (MetaGraph.MetaException e) {
@@ -502,6 +506,20 @@ public class MetaChannelService {
      * The reply with tap buttons: WhatsApp's reply buttons (up to 3, a title up to 20 characters, the id is what comes back as the customer's message) or Messenger / Instagram quick replies
      * (up to 13). A reply too long for the interactive body, or a platform that refuses it, goes out as plain text.
      */
+    /** WhatsApp Cloud interactive list (up to 10 rows, a title up to 24 characters); the row id comes back as the customer's message. Falls back to text. */
+    String sendList(String accountId, String to, String token, String text, List<ReplyButtons.Button> buttons) {
+        try {
+            if (text.length() > 1000) return send("WHATSAPP", accountId, to, token, text);
+            List<Map<String, Object>> rows = new java.util.ArrayList<>();
+            for (ReplyButtons.Button b : buttons.stream().limit(10).toList()) rows.add(Map.of("id", clip(b.value(), 200), "title", clip(b.label(), 24)));
+            return midOf(graph.post(accountId + "/messages", token, Map.of("messaging_product", "whatsapp", "to", to, "type", "interactive",
+                    "interactive", Map.of("type", "list", "body", Map.of("text", text), "action", Map.of("button", "اختر", "sections", List.of(Map.of("title", "الخدمات", "rows", rows)))))));
+        } catch (MetaGraph.MetaException e) {
+            log.debug("List refused ({}), sending the reply as text", e.getMessage());
+            return send("WHATSAPP", accountId, to, token, text);
+        }
+    }
+
     String sendWithButtons(String platform, String accountId, String to, String token, String text, List<ReplyButtons.Button> buttons) {
         try {
             if ("WHATSAPP".equals(platform)) {

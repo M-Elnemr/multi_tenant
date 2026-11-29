@@ -46,12 +46,6 @@ public class EvolutionService {
     private final java.util.concurrent.ScheduledExecutorService timers = Executors.newSingleThreadScheduledExecutor();
     private final InboundBurst burst;
     private final MediaReader media;
-    private com.platform.legal.LegalBot lawyerBot;
-    private com.platform.billing.OutboundBilling billing;
-
-    /** The law office assistant (fixed menus, no AI) and the message price; set after construction to keep the chat and legal packages from needing each other at start-up. */
-    @org.springframework.beans.factory.annotation.Autowired
-    void lawyerBot(@Lazy com.platform.legal.LegalBot lawyerBot, @Lazy com.platform.billing.OutboundBilling billing) { this.lawyerBot = lawyerBot; this.billing = billing; }
 
     public EvolutionService(JdbcClient jdbc, EvolutionApi api, @Lazy ChatService chat, @Lazy WhatsAppConfirmService waConfirm, LoginThrottle throttle, AuditService audit, com.platform.commerce.GenderService genders, ProductShare share, MediaReader media,
                             @Value("${app.evolution.base-url:}") String baseUrl, @Value("${app.evolution.webhook-secret:}") String secret, @Value("${app.evolution.backend-url:http://backend:8080}") String backendUrl,
@@ -333,38 +327,13 @@ public class EvolutionService {
             JsonNode data = root.path("data");
             if (event.equals("connection.update")) { applyState(tenantId, data.path("state").asText("")); return; }
             if (!event.equals("messages.upsert")) return;
-            // a law office: never the AI seller; only its free menu assistant, when the lawyer turned it on (its phone is often personal: see LegalBot)
-            if (lawyer) { for (JsonNode m : data.isArray() ? data : List.of(data)) lawyerMessage(tenantId, m); return; }
+            // a law office links its own number for free notifications and reports only: its chats stay its own (the menu assistant runs on the
+            // official WhatsApp Business number, Messenger and Instagram — see MetaChannelService), and never the AI seller
+            if (lawyer) return;
             for (JsonNode m : data.isArray() ? data : List.of(data)) message(tenantId, m);
         } catch (Exception e) {
             log.warn("Could not handle an Evolution event: {}", e.toString());
         }
-    }
-
-    /** A message to a law office's linked number: the menu assistant answers (0.1 EGP per reply from the office's own number, given back when the send fails). */
-    private void lawyerMessage(UUID tenantId, JsonNode m) {
-        JsonNode key = m.path("key");
-        if (key.path("fromMe").asBoolean(false) || lawyerBot == null) return;
-        String jid = key.path("remoteJid").asText("");
-        if (jid.endsWith("@lid")) jid = key.path("remoteJidAlt").asText(key.path("senderPn").asText(jid));
-        if (!jid.endsWith("@s.whatsapp.net")) return;   // groups, broadcasts and status updates are never answered
-        String sender = jid.replaceAll("\\D", ""), id = key.path("id").asText("");
-        if (sender.length() < 8 || id.isEmpty()) return;
-        if (jdbc.sql("INSERT INTO chat.meta_events (mid) VALUES (:m) ON CONFLICT DO NOTHING").param("m", "evo:" + id).update() == 0) return;
-        JsonNode msg = m.path("message");
-        if (msg.has("reactionMessage") || msg.has("protocolMessage") || msg.has("pollUpdateMessage")) return;
-        String text = msg.hasNonNull("conversation") ? msg.path("conversation").asText() : msg.path("extendedTextMessage").hasNonNull("text") ? msg.path("extendedTextMessage").path("text").asText()
-                : msg.path("buttonsResponseMessage").hasNonNull("selectedDisplayText") ? msg.path("buttonsResponseMessage").path("selectedDisplayText").asText()
-                : msg.path("listResponseMessage").hasNonNull("title") ? msg.path("listResponseMessage").path("title").asText() : null;
-        try { throttle.check("legal-bot|" + tenantId + "|" + sender, 40, Duration.ofMinutes(10)); } catch (BusinessException e) { return; }
-        var reply = lawyerBot.handle(tenantId, "WHATSAPP", sender, m.path("pushName").asText(""), text);
-        if (reply.isEmpty()) return;
-        String ref = "legal-bot:" + id;
-        if (!billing.charge(tenantId, ref, "WhatsApp assistant reply")) {
-            billing.notifyNoCredit(tenantId, "LEGAL_BOT", "المساعد الآلي لم يرد", "رصيدك لا يكفي لردود المساعد الآلي على واتساب. اشحن الرصيد ليعود الرد.");
-            return;
-        }
-        if (sendFreeMid(tenantId, sender, reply.get().text()) == null) billing.refund(tenantId, ref, "WhatsApp assistant reply not sent");
     }
 
     private void message(UUID tenantId, JsonNode m) {

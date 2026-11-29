@@ -69,20 +69,17 @@ class LawyerBotAndLibraryIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void onAPersonalWhatsAppItStartsOnlyWhenAskedAndShowsTheClientsDates() throws Exception {
+    void onTheOfficialWhatsAppItAnswersEveryChatAndShowsTheClientsDates() throws Exception {
         Tenant law = onboard("LAWYER");
         UUID t = tenantId(law);
-        onHost(law.host(), law.access(), "PATCH", "/api/v1/lawyer/profile", "{\"botWhatsapp\":true}").andExpect(status().isOk());
         String phone = nextPhone(), wa = phone.replaceAll("\\D", "");
-        assertThat(say(t, "WHATSAPP", wa, "ازيك يا حبيبي")).isNull();   // family and friends are left alone
-        assertThat(say(t, "WHATSAPP", wa, "عايز احجز استشارة")).contains("حجز استشارة");
+        assertThat(say(t, "WHATSAPP", wa, "السلام عليكم")).isNull();   // off until the lawyer turns it on
+        onHost(law.host(), law.access(), "PATCH", "/api/v1/lawyer/profile", "{\"botWhatsapp\":true}").andExpect(status().isOk());
+        assertThat(say(t, "WHATSAPP", wa, "السلام عليكم")).contains("حجز استشارة");   // a business number: every chat gets the menu
         String c = com.jayway.jsonpath.JsonPath.read(onHost(law.host(), law.access(), "POST", "/api/v1/lawyer/clients", "{\"name\":\"عميل واتساب\",\"phone\":\"%s\"}".formatted(phone)).andReturn().getResponse().getContentAsString(), "$.id");
         String k = com.jayway.jsonpath.JsonPath.read(onHost(law.host(), law.access(), "POST", "/api/v1/lawyer/cases", "{\"title\":\"قضية إيجار\",\"clientIds\":[\"%s\"]}".formatted(c)).andReturn().getResponse().getContentAsString(), "$.id");
         onHost(law.host(), law.access(), "POST", "/api/v1/lawyer/cases/" + k + "/steps", "{\"kind\":\"HEARING\",\"description\":\"جلسة\",\"startsAt\":\"%s\"}".formatted(java.time.Instant.now().plusSeconds(3 * 86400))).andExpect(status().isOk());
         assertThat(say(t, "WHATSAPP", wa, "متابعة حجز أو قضية")).contains("قضية «قضية إيجار»");
-        // turned to «everyone»: any first message opens the menu
-        onHost(law.host(), law.access(), "PATCH", "/api/v1/lawyer/profile", "{\"botWhatsappAll\":true}").andExpect(status().isOk());
-        assertThat(say(t, "WHATSAPP", "201" + (100000000 + new java.util.Random().nextInt(899999999)), "هاي")).contains("اختر رقم الخدمة");
     }
 
     @Test

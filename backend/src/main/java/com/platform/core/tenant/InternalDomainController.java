@@ -15,11 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/internal/domains")
 public class InternalDomainController {
     private final DomainService domains;
+    private final com.platform.shared.PlatformProperties props;
 
-    public InternalDomainController(DomainService domains) { this.domains = domains; }
+    public InternalDomainController(DomainService domains, com.platform.shared.PlatformProperties props) { this.domains = domains; this.props = props; }
 
     @GetMapping("/allowed")
     public ResponseEntity<Void> allowed(@RequestParam String domain) {
-        return domains.isAllowedForTls(domain) ? ResponseEntity.ok().build() : ResponseEntity.notFound().build();
+        // verified tenant domains, and the lawyers' own site (elmustashar.net + www) when it is configured
+        return domains.isAllowedForTls(domain) || props.isLawyerHost(domain) ? ResponseEntity.ok().build() : ResponseEntity.notFound().build();
     }
 }

@@ -14,6 +14,9 @@ import sys
 import tempfile
 import time
 
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from scenes import SCENES  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 DATA = json.loads((pathlib.Path(__file__).parent / "lawyer_posts.json").read_text(encoding="utf-8"))
 OUT = ROOT / "web" / "public" / "library" / "lawyer"
@@ -73,13 +76,20 @@ def shot(markup: str, w: int, h: int, out: pathlib.Path, scale: int = 1) -> None
 
 
 def post_html(p: dict) -> str:
-    items = "".join(f"<li style='font-size:44px;line-height:1.5;margin-top:34px'><b style='width:64px;height:64px;font-size:34px'>{ar(i + 1)}</b><span>{html.escape(t)}</span></li>"
+    """Portrait post: the topic illustration on top, the title and three tips below, a discreet awareness note. No office name (each caption adds it)."""
+    art = SCENES[p.get("scene", "contract")]()
+    items = "".join(f"<li style='font-size:38px;line-height:1.45;margin-top:22px'><b style='width:54px;height:54px;font-size:28px'>{ar(i + 1)}</b><span>{html.escape(t)}</span></li>"
                     for i, t in enumerate(p["points"]))
-    return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">{FONTS}<style>{BASE_CSS % {'w': 1080, 'h': 1350}}</style></head>
-<body><div class="lines"></div><div class="frame"></div>{SCALE_SVG}
-<div class="wrap"><p class="eyebrow">⚖️ معلومة قانونية</p>
-<h1 style="font-size:92px;margin-top:40px">{html.escape(p['title'])}</h1><div class="rule" style="margin-top:44px"></div>
-<ul style="margin-top:30px">{items}</ul>
+    return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">{FONTS}<style>{BASE_CSS % {'w': 1080, 'h': 1350}}
+.art{{position:absolute;top:96px;left:90px;right:90px;height:600px;border-radius:36px;background:radial-gradient(120% 90% at 50% 20%,#24396a 0%,#14213d 70%);
+     border:1px solid rgba(217,185,127,.35);overflow:hidden;display:flex;align-items:center;justify-content:center}}
+.art svg{{width:96%;height:auto}}
+.tag{{position:absolute;top:126px;right:126px;background:#d9b97f;color:#14213d;font-weight:800;font-size:26px;padding:8px 22px;border-radius:999px;z-index:2}}
+.copy{{position:absolute;top:730px;left:100px;right:100px;bottom:90px;display:flex;flex-direction:column}}</style></head>
+<body><div class="lines"></div><div class="frame"></div>
+<div class="art">{art}</div><span class="tag">⚖️ معلومة قانونية</span>
+<div class="copy"><h1 style="font-size:74px">{html.escape(p['title'])}</h1><div class="rule" style="margin-top:22px"></div>
+<ul style="margin-top:6px">{items}</ul>
 <p class="foot">معلومة عامة للتوعية — لا تُغني عن استشارة محامٍ في حالتك</p></div></body></html>"""
 
 
@@ -90,7 +100,7 @@ def slide_html(text: str, first: bool, last: bool, scale: int = 1) -> str:
 html{{zoom:{1 / scale}}}
 .wrap{{justify-content:center;text-align:center;align-items:center}}</style></head>
 <body><div class="lines"></div><div class="frame"></div>{SCALE_SVG}
-<div class="wrap"><p class="eyebrow">{eyebrow}</p><h1 style="font-size:{size}px;margin-top:50px">{html.escape(text)}</h1><div class="rule" style="margin-top:56px"></div>
+<div class="wrap">{('<div style="width:860px;margin-bottom:40px">' + SCENES['contract']() + '</div>') if first else ''}<p class="eyebrow">{eyebrow}</p><h1 style="font-size:{size}px;margin-top:50px">{html.escape(text)}</h1><div class="rule" style="margin-top:56px"></div>
 <p class="foot" style="position:absolute;bottom:0">معلومة عامة للتوعية — لا تُغني عن استشارة محامٍ</p></div></body></html>"""
 
 

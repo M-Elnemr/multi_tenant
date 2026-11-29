@@ -1,0 +1,127 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Icon } from "@/components/icons";
+import { templateFontVars } from "@/components/shop/templates/fonts";
+import { backendJson, currentHost } from "@/lib/backend";
+import { getT } from "@/lib/i18n-server";
+import { whatsappLink } from "@/lib/whatsapp";
+import { JsonLd } from "@/lib/seo/lawyer";
+import { DIR_ALL, dirBaseFor, dirHref, isLawyerSiteHost, profileHref, type DirLawyer } from "@/lib/seo/directory";
+import { LandingFooter } from "../common";
+import { LandingNav } from "../nav";
+
+/**
+ * A lawyer's page in the public directory (elmustashar.net/p/{slug}): name, photo, bar level, experience, practice areas, city, a short bio and
+ * the ways to reach the office, with a link to the office's own website. Made for searches of the lawyer's name: the title is the name, the page
+ * carries Person + LegalService structured data pointing to the office site (sameAs), and every area links back into the directory.
+ */
+type Profile = DirLawyer & { bioFull?: string };
+
+async function load(slug: string) {
+  return backendJson<Profile>(`/tenant/lawyers/${encodeURIComponent(slug)}`).catch(() => null);
+}
+
+export async function profileMetadata(slug: string): Promise<Metadata> {
+  const l = await load(slug);
+  if (!l) return { robots: { index: false } };
+  const { locale } = await getT();
+  const ar = locale === "ar";
+  const host = await currentHost();
+  const where = l.place ? (ar ? l.place.nameAr : l.place.nameEn) : l.city;
+  const areas = l.areas.slice(0, 3).map((a) => a.title).join(ar ? "، " : ", ");
+  const title = `${l.name}${where ? (ar ? ` – محامٍ في ${where}` : ` – lawyer in ${where}`) : ""}`;
+  const description = (l.headline || l.bio || (ar ? `${l.name}، محامٍ${where ? ` في ${where}` : ""}${areas ? `: ${areas}` : ""}. احجز استشارة أو تواصل مع المكتب.` : `${l.name}, lawyer${where ? ` in ${where}` : ""}.`)).slice(0, 158);
+  const path = profileHref(l.slug, dirBaseFor(host));
+  return {
+    title: { absolute: `${title} | ${isLawyerSiteHost(host) ? (ar ? "المستشار" : "Al-Mustashar") : ar ? "المنصة" : "Elmanassa"}` }, description,
+    alternates: { canonical: path },
+    openGraph: { title, description, url: path, type: "profile", images: l.photoUrl ? [{ url: l.photoUrl }] : [{ url: isLawyerSiteHost(host) ? "/brand/mustashar/og.png" : "/brand/og.png" }] },
+    twitter: { card: l.photoUrl ? "summary_large_image" : "summary", title, description },
+  };
+}
+
+export async function LawyerProfile({ slug }: { slug: string }) {
+  const l = await load(slug);
+  if (!l) notFound();
+  const { t, locale } = await getT();
+  const ar = locale === "ar";
+  const host = await currentHost();
+  const site = isLawyerSiteHost(host);
+  const base = dirBaseFor(host);
+  const b = `${/^(localhost|127\.)/.test(host) ? "http" : "https"}://${host}`;
+  const brand = site ? (ar ? "المستشار" : "Al-Mustashar") : t("brand.name");
+  const logo = site ? "/brand/mustashar/mark-192.png" : undefined;
+  const where = l.place ? (ar ? l.place.nameAr : l.place.nameEn) : l.city;
+  const placeKey = l.place?.key ?? DIR_ALL;
+  const ld = [
+    {
+      "@context": "https://schema.org", "@type": "Person", "@id": `${b}${profileHref(l.slug, base)}#person`, name: l.name, jobTitle: ar ? "محامٍ" : "Lawyer",
+      image: l.photoUrl ?? undefined, description: (l.bioFull || l.bio || undefined)?.slice(0, 500), url: l.baseUrl, sameAs: [l.baseUrl],
+      knowsAbout: l.areas.map((a) => a.title), telephone: l.phone || undefined,
+      address: where ? { "@type": "PostalAddress", addressLocality: where, addressCountry: "EG" } : undefined,
+      hasCredential: l.barLevel ? { "@type": "EducationalOccupationalCredential", name: l.barLevel } : undefined,
+      worksFor: { "@type": "LegalService", name: l.name, url: l.baseUrl, telephone: l.phone || undefined, areaServed: where || undefined },
+    },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: brand, item: `${b}/` },
+      { "@type": "ListItem", position: 2, name: ar ? "دليل المحامين" : "Lawyer directory", item: `${b}${dirHref(DIR_ALL, undefined, base)}` },
+      ...(l.place ? [{ "@type": "ListItem", position: 3, name: where, item: `${b}${dirHref(placeKey, undefined, base)}` }] : []),
+      { "@type": "ListItem", position: l.place ? 4 : 3, name: l.name, item: `${b}${profileHref(l.slug, base)}` },
+    ] },
+  ];
+  return (
+    <div className={`lp lp-law ${templateFontVars}`}>
+      <JsonLd data={ld} />
+      <LandingNav tone="lawyer" brand={brand} logo={logo} locale={locale} login={ar ? "دخول" : "Log in"} cta={ar ? "سجّل مكتبك" : "List your office"} ctaHref="/register?type=LAWYER"
+        links={[{ href: dirHref(DIR_ALL, undefined, base), label: ar ? "دليل المحامين" : "Directory" }]} other={{ href: base || "/", label: ar ? "للمحامين" : "For lawyers" }} />
+      <section className="lp-law-navy relative isolate overflow-hidden pt-16">
+        <div className="lp-law-lines" aria-hidden />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:grid-cols-[auto_1fr]">
+          {l.photoUrl
+            /* eslint-disable-next-line @next/next/no-img-element */
+            ? <img src={l.photoUrl} alt={l.name} width={220} height={270} className="mx-auto h-[270px] w-[220px] rounded-3xl object-cover ring-4 ring-[#d9b97f]/40" />
+            : <span className="mx-auto grid h-[270px] w-[220px] place-items-center rounded-3xl bg-[#1e2f55] text-[#d9b97f] ring-4 ring-[#d9b97f]/30"><Icon name="scale" className="h-16 w-16" /></span>}
+          <div className="text-center md:text-start">
+            <nav aria-label="breadcrumb" className="text-sm text-[#f5efe0]/60"><Link href={dirHref(DIR_ALL, undefined, base)} className="hover:text-[#d9b97f]">{ar ? "دليل المحامين" : "Lawyer directory"}</Link>{l.place && <> ‹ <Link href={dirHref(placeKey, undefined, base)} className="hover:text-[#d9b97f]">{where}</Link></>}</nav>
+            <h1 className="lp-h1 lp-classic mt-4 text-[clamp(2rem,5vw,3.4rem)]">{l.name}</h1>
+            {l.barLevel && <p className="mt-2 font-semibold text-[#d9b97f]">{l.barLevel}</p>}
+            <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[#f5efe0]/75 md:justify-start">
+              {where && <span className="inline-flex items-center gap-1"><Icon name="pin" className="h-4 w-4" />{where}</span>}
+              {l.yearsExperience > 0 && <span>{ar ? `${l.yearsExperience.toLocaleString("ar-EG")} سنة خبرة` : `${l.yearsExperience} years of experience`}</span>}
+            </p>
+            {l.headline && <p className="lp-lead mt-4 max-w-2xl">{l.headline}</p>}
+            <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
+              <a href={l.bookingEnabled ? `${l.baseUrl}/book` : l.baseUrl} className="lp-cta lp-cta-lg">{l.bookingEnabled ? (ar ? "احجز استشارة" : "Book a consultation") : (ar ? "موقع المكتب" : "Office website")}<Icon name="arrow" className="h-5 w-5 flip-rtl" /></a>
+              {l.whatsapp && <a href={whatsappLink(l.whatsapp, ar ? "مرحبًا، وجدت مكتبكم في المستشار وأرغب في استشارة" : "Hello, I found your office on Al-Mustashar")} target="_blank" rel="noopener noreferrer nofollow" className="lp-cta-ghost lp-cta-lg">WhatsApp</a>}
+              {l.phone && <a href={`tel:${l.phone}`} className="lp-cta-ghost lp-cta-lg" dir="ltr"><Icon name="phone" className="h-5 w-5" />{l.phone}</a>}
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="py-14">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:grid-cols-[1.4fr_1fr]">
+          <div className="rounded-2xl border border-[#14213d]/10 bg-white p-7">
+            <h2 className="lp-classic text-2xl font-semibold">{ar ? "نبذة" : "About"}</h2>
+            <p className="mt-3 whitespace-pre-line leading-loose text-[#14213d]/80">{l.bioFull || l.bio || (ar ? "لم يضف المحامي نبذة بعد." : "No bio yet.")}</p>
+            <a href={l.baseUrl} className="mt-5 inline-flex items-center gap-1.5 font-semibold text-[#8a6a3a] underline underline-offset-4">{ar ? "زيارة موقع المكتب" : "Visit the office website"}<Icon name="external" className="h-4 w-4" /></a>
+          </div>
+          {l.areas.length > 0 && (
+            <div className="rounded-2xl border border-[#14213d]/10 bg-white p-7">
+              <h2 className="lp-classic text-2xl font-semibold">{ar ? "مجالات العمل" : "Practice areas"}</h2>
+              <ul className="mt-4 space-y-2">{l.areas.map((a) => (
+                <li key={a.key}><Link href={dirHref(placeKey, a.key, base)} className="flex items-center gap-2 text-[#14213d]/85 hover:text-[#8a6a3a]"><Icon name="check" className="h-4 w-4 text-[#b08d57]" />{a.title}</Link></li>
+              ))}</ul>
+            </div>
+          )}
+        </div>
+        <p className="mx-auto mt-8 max-w-6xl px-4 text-xs text-[#14213d]/55 sm:px-6">{ar ? "تعرض هذه الصفحة البيانات التي ينشرها المكتب على موقعه. لا يضمن أي مكتب نتيجة قضية." : "This page shows what the office publishes on its own site. No office can guarantee an outcome."}</p>
+      </section>
+      <div className="lp-law-navy border-t border-[#d9b97f]/15">
+        <LandingFooter brand={brand} logo={logo} tag={ar ? "دليل المحامين ومكاتب المحاماة في مصر." : "The directory of lawyers and law offices in Egypt."} copyright={brand}
+          cols={[{ title: ar ? "الدليل" : "Directory", links: [{ href: dirHref(DIR_ALL, undefined, base), label: ar ? "كل المحامين" : "All lawyers" }, ...(l.place ? [{ href: dirHref(placeKey, undefined, base), label: ar ? `محامون في ${where}` : `Lawyers in ${where}` }] : [])] },
+            { title: ar ? "للمحامين" : "For lawyers", links: [{ href: base || "/", label: ar ? "المستشار للمحامين" : "Al-Mustashar for lawyers" }, { href: "/register?type=LAWYER", label: ar ? "سجّل مكتبك" : "List your office" }] }]} />
+      </div>
+    </div>
+  );
+}

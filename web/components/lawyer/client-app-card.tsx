@@ -9,7 +9,7 @@ import { Icon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/overlay";
 import { Badge, Button, ErrorText, Modal } from "@/components/ui";
 
-type Access = { portalEnabled: boolean; phone?: string; password?: string; message?: string; whatsapp?: string };
+type Access = { portalEnabled: boolean; phone?: string; password?: string; message?: string; whatsapp?: string; whatsappQueued?: boolean };
 
 /** The client's access to the office app: turned on by the lawyer, with a temporary password sent to the client by WhatsApp. */
 export function ClientAppCard({ clientId, phone, enabled, lastLogin, write, onChanged }: { clientId: string; phone: string; enabled: boolean; lastLogin?: string | null; write: boolean; onChanged: () => void }) {
@@ -48,6 +48,7 @@ export function ClientAppCard({ clientId, phone, enabled, lastLogin, write, onCh
               <span className="text-muted">{t("lw.app.loginNo")}</span><b dir="ltr" className="text-end font-mono">{shown.phone}</b>
               <span className="text-muted">{t("lw.app.tempPw")}</span><b dir="ltr" className="text-end font-mono text-lg tracking-widest">{shown.password}</b>
             </div>
+            {shown.whatsappQueued && <p className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><Icon name="check" className="h-4 w-4" />{t("lw.cm.portalSent")}</p>}
             <p className="text-xs text-muted">{t("lw.app.onceHint")}</p>
             <pre className="whitespace-pre-wrap rounded-xl border border-line p-3 font-sans text-sm text-ink-2">{shown.message}</pre>
             <div className="flex flex-wrap gap-2">

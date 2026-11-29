@@ -3,7 +3,7 @@ import { backendFetch } from "./backend";
 export type Branding = { primary_color?: string; secondary_color?: string; font_family?: string | null };
 
 export type HostInfo =
-  | { kind: "PLATFORM"; rootDomain: string }
+  | { kind: "PLATFORM"; rootDomain: string; lawyerSite?: boolean }   // lawyerSite: the lawyers' own domain (elmustashar.net)
   | { kind: "OPEN"; rootDomain: string }   // the Open Store marketplace (open.<root-domain>)
   | { kind: "UNKNOWN" }
   | {

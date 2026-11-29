@@ -30,12 +30,14 @@ export function Head({ eyebrow, title, sub, center = false, className = "" }: { 
   );
 }
 
-export function LandingFooter({ brand, tag, cols, copyright }: { brand: string; tag: string; cols: { title: string; links: { href: string; label: string }[] }[]; copyright: string }) {
+export function LandingFooter({ brand, tag, cols, copyright, logo }: { brand: string; tag: string; cols: { title: string; links: { href: string; label: string }[] }[]; copyright: string; logo?: string }) {
   return (
     <footer className="lp-footer">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(2,1fr)]">
         <div>
-          <Link href="/" className="inline-flex items-center gap-2.5"><LogoMark className="h-9 w-9" /><span className="font-display text-lg font-bold">{brand}</span></Link>
+          <Link href="/" className="inline-flex items-center gap-2.5">{logo
+            /* eslint-disable-next-line @next/next/no-img-element */
+            ? <img src={logo} alt="" width={36} height={36} className="h-9 w-9 rounded-[10px] object-cover" /> : <LogoMark className="h-9 w-9" />}<span className="font-display text-lg font-bold">{brand}</span></Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed opacity-65">{tag}</p>
         </div>
         {cols.map((c) => (

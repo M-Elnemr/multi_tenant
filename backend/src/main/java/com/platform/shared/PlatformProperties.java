@@ -9,12 +9,20 @@ public record PlatformProperties(
         List<String> extraHosts,
         boolean trustForwardedHost,
         String edgeHost,
-        int trialDays) {
+        int trialDays,
+        String lawyerDomain) {   // the lawyers' own site (elmustashar.net): the lawyers landing page and the public lawyer directory
+
+    /** True for the lawyers' site and its www name (served like the platform site, but showing the lawyers pages). */
+    public boolean isLawyerHost(String host) {
+        if (host == null || lawyerDomain == null || lawyerDomain.isBlank()) return false;
+        String h = host.toLowerCase(), d = lawyerDomain.trim().toLowerCase();
+        return h.equals(d) || h.equals("www." + d);
+    }
 
     public boolean isPlatformHost(String host) {
         if (host == null) return false;
         String h = host.toLowerCase();
-        return h.equals(rootDomain) || h.equals("www." + rootDomain) || h.equals("app." + rootDomain)
+        return h.equals(rootDomain) || h.equals("www." + rootDomain) || h.equals("app." + rootDomain) || isLawyerHost(h)
                 || (extraHosts != null && extraHosts.stream().anyMatch(e -> e.trim().equalsIgnoreCase(h)));
     }
 

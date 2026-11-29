@@ -113,7 +113,6 @@ function Assistant({ write }: { write: boolean }) {
           <div className="space-y-2">
             {row("botMeta", t("lw.bot.meta"), t("lw.bot.meta.d"))}
             {row("botWhatsapp", t("lw.bot.wa"), t("lw.bot.wa.d"))}
-            {d.botWhatsapp && row("botWhatsappAll", t("lw.bot.waAll"), t("lw.bot.waAll.d"))}
           </div>
           <p className="mt-3 text-xs text-muted">{t("lw.bot.price")}</p>
           <ErrorText error={toggle.error} />

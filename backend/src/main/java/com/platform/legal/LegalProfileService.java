@@ -44,6 +44,10 @@ public class LegalProfileService {
 
     private final JdbcClient jdbc;
     private final AuditService audit;
+    private SearchPing ping;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void ping(SearchPing ping) { this.ping = ping; }
 
     public LegalProfileService(JdbcClient jdbc, AuditService audit) {
         this.jdbc = jdbc;
@@ -140,6 +144,7 @@ public class LegalProfileService {
                 .param("t", tenantId).update();
         if (f.containsKey("displayName")) jdbc.sql("UPDATE core.tenants SET name = :n WHERE id = :t").param("n", ((String) f.get("displayName")).trim()).param("t", tenantId).update();
         audit.record(actor, tenantId, "LAWYER_PROFILE_UPDATED", "tenant", tenantId, null);
+        if (ping != null) ping.officeChanged(tenantId);   // search engines re-read the office's pages
         if (themeChanged) audit.record(actor, tenantId, "SITE_THEME_CHANGED", "tenant", tenantId, null);
         return profile(tenantId);
     }

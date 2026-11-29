@@ -3,22 +3,28 @@ import type { Metadata } from "next";
 import { Icon } from "@/components/icons";
 import { templateFontVars } from "@/components/shop/templates/fonts";
 import { getT } from "@/lib/i18n-server";
+import { currentHost } from "@/lib/backend";
+import { DIR_ALL, dirBaseFor, dirHref, isLawyerSiteHost } from "@/lib/seo/directory";
 import { LawyerHostingPricing } from "../hosting-pricing";
 import { Faq, Head, LandingFooter } from "../common";
 import { Reveal, SplitWords } from "../kit";
 import { LandingNav } from "../nav";
 import { lawyerCopy } from "./copy";
-import { Agenda, CaseTimeline, HeroCase, OfficeSite } from "./visuals";
+import { Agenda, CaseTimeline, HeroCase, OfficeSite, WaPhone } from "./visuals";
 
 export async function lawyerLandingMetadata(): Promise<Metadata> {
   const { locale } = await getT();
   const c = lawyerCopy(locale);
+  const site = isLawyerSiteHost(await currentHost());   // on elmustashar.net the page is «المستشار» at the root
+  const title = site ? c.brand.metaTitle : c.meta.title, description = site ? c.brand.metaDescription : c.meta.description;
+  const canonical = site ? "/" : "/mohami", image = site ? "/brand/mustashar/og.png" : "/brand/og.png";
   return {
-    title: { absolute: c.meta.title },
-    description: c.meta.description,
-    alternates: { canonical: "/mohami" },
-    openGraph: { title: c.meta.title, description: c.meta.description, url: "/mohami", type: "website", images: [{ url: "/brand/og.png", width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title: c.meta.title, description: c.meta.description },
+    title: { absolute: title },
+    description,
+    alternates: { canonical },
+    icons: site ? { icon: "/brand/mustashar/mark-64.png", apple: "/brand/mustashar/mark-192.png" } : undefined,
+    openGraph: { title, description, url: canonical, type: "website", siteName: site ? c.brand.name : undefined, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
@@ -30,17 +36,23 @@ export async function LawyerLanding() {
   const { t, locale } = await getT();
   const c = lawyerCopy(locale);
   const register = "/register?type=LAWYER";
+  const host = await currentHost();
+  const site = isLawyerSiteHost(host);
+  const brand = site ? c.brand.name : t("brand.name");
+  const logo = site ? "/brand/mustashar/mark-192.png" : undefined;
+  const directory = dirHref(DIR_ALL, undefined, dirBaseFor(host));
   const fmt = (n: number) => n.toLocaleString(locale === "ar" ? "ar-EG" : "en-US");
   const ld = [
-    { "@context": "https://schema.org", "@type": "SoftwareApplication", name: `${t("brand.name")} · ${c.hero.eyebrow}`, applicationCategory: "BusinessApplication", applicationSubCategory: "Legal practice management", operatingSystem: "Web, Android, iOS", description: c.meta.description, offers: { "@type": "Offer", price: "250", priceCurrency: "EGP", description: c.pricing.title } },
+    ...(site ? [{ "@context": "https://schema.org", "@type": "Organization", name: c.brand.name, url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag }] : []),
+    { "@context": "https://schema.org", "@type": "SoftwareApplication", name: site ? c.brand.name : `${t("brand.name")} · ${c.hero.eyebrow}`, applicationCategory: "BusinessApplication", applicationSubCategory: "Legal practice management", operatingSystem: "Web, Android, iOS", description: c.meta.description, offers: { "@type": "Offer", price: "250", priceCurrency: "EGP", description: c.pricing.title } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: c.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
     <div className={`lp lp-law ${templateFontVars}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-      <LandingNav tone="lawyer" brand={t("brand.name")} locale={locale} login={c.nav.login} cta={c.nav.cta} ctaHref={register}
-        links={[{ href: "#features", label: c.nav.features }, { href: "#cases", label: c.nav.cases }, { href: "#website", label: c.nav.website }, { href: "#pricing", label: c.nav.pricing }, { href: "#faq", label: c.nav.faq }]}
-        other={{ href: "/", label: c.nav.others }} />
+      <LandingNav tone="lawyer" brand={brand} logo={logo} locale={locale} login={c.nav.login} cta={c.nav.cta} ctaHref={register}
+        links={[{ href: "#features", label: c.nav.features }, { href: "#grow", label: c.grow.eyebrow }, { href: "#cases", label: c.nav.cases }, { href: "#website", label: c.nav.website }, { href: "#pricing", label: c.nav.pricing }, { href: "#faq", label: c.nav.faq }]}
+        other={site ? { href: directory, label: c.brand.directory } : { href: "/", label: c.nav.others }} />
 
       {/* ---------------- hero (navy) ---------------- */}
       <section className="lp-law-navy relative isolate overflow-hidden pt-16">
@@ -82,6 +94,39 @@ export async function LawyerLanding() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ---------------- what's new (navy) ---------------- */}
+      <section id="grow" className="lp-section lp-law-navy relative isolate overflow-hidden">
+        <div className="lp-law-lines" aria-hidden />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
+          <Reveal><Head eyebrow={c.grow.eyebrow} title={c.grow.title} sub={c.grow.sub} center /></Reveal>
+          <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {c.grow.items.map((g, i) => (
+              <Reveal key={g.title} delay={(i % 3) * 0.12}>
+                <div className="group h-full rounded-[22px] border border-[#d9b97f]/20 bg-white/[.04] p-7 transition duration-500 hover:-translate-y-1 hover:border-[#d9b97f]/60 hover:bg-white/[.07]">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#d9b97f] text-[#14213d] transition duration-500 group-hover:rotate-6 group-hover:scale-110"><Icon name={g.icon} className="h-6 w-6" /></span>
+                  <p className="lp-classic mt-5 text-2xl font-semibold text-[#f5efe0]">{g.title}</p>
+                  <p className="mt-2 leading-relaxed text-[#f5efe0]/65">{g.body}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          {site && <Reveal delay={0.2}><div className="mt-12 text-center"><Link href={directory} className="lp-cta-ghost lp-cta-lg">{c.brand.directory}<Icon name="arrow" className="h-5 w-5 flip-rtl" /></Link></div></Reveal>}
+        </div>
+      </section>
+
+      {/* ---------------- free WhatsApp messages ---------------- */}
+      <section id="whatsapp" className="lp-section">
+        <div className="mx-auto grid max-w-7xl items-center gap-16 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <Reveal>
+            <Head eyebrow={c.wa.eyebrow} title={c.wa.title} sub={c.wa.sub} />
+            <ul className="mt-8 grid gap-2 sm:grid-cols-2">
+              {c.wa.items.map((m) => <li key={m.title} className="flex items-center gap-2 text-[15px] font-semibold text-[#14213d]"><Icon name="check" className="h-4 w-4 text-[#b08d57]" />{m.title}<span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">{c.wa.free}</span></li>)}
+            </ul>
+          </Reveal>
+          <Reveal delay={0.1}><WaPhone items={c.wa.items} brand={brand} logo={logo} /></Reveal>
         </div>
       </section>
 
@@ -174,10 +219,10 @@ export async function LawyerLanding() {
       </section>
 
       <div className="lp-law-navy border-t border-[#d9b97f]/15">
-        <LandingFooter brand={t("brand.name")} tag={c.footer.tag} copyright={t("brand.name")}
+        <LandingFooter brand={brand} logo={logo} tag={site ? c.brand.tag : c.footer.tag} copyright={brand}
           cols={[
             { title: c.footer.product, links: [{ href: "#features", label: c.nav.features }, { href: "#cases", label: c.nav.cases }, { href: "#pricing", label: c.nav.pricing }, { href: register, label: c.nav.cta }] },
-            { title: c.footer.company, links: [{ href: "/mohami/egypt", label: locale === "ar" ? "دليل المحامين" : "Lawyer directory" }, { href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }, { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
+            { title: c.footer.company, links: [{ href: directory, label: c.brand.directory }, ...(site ? [] : [{ href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }]), { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
           ]} />
       </div>
       <div className="lp-sticky-cta lp-sticky-law sm:hidden"><Link href={register} className="lp-cta w-full justify-center py-3.5">{c.hero.cta}<Icon name="arrow" className="h-4 w-4 flip-rtl" /></Link></div>

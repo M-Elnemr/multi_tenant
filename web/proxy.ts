@@ -11,7 +11,8 @@ import { decodeThemeParam, encodeThemeParam } from "@/lib/theme-param";
  */
 const TPL_COOKIE = "site-tpl";
 const INTERNAL = /^\/t-(platform|store|clinic|lawyer|open|unknown)(\/|$)/;
-const PRIVATE_PREFIXES = ["/dashboard", "/account", "/portal", "/admin", "/orders"];   // /checkout is open: guests can order without an account
+const PRIVATE_PREFIXES = ["/dashboard", "/account", "/portal", "/admin", "/orders"];
+const LAWYER_SITE_PLATFORM_PATHS = ["/register", "/login", "/portal", "/privacy", "/pricing", "/google", "/delete-account", "/marketer"];   // /checkout is open: guests can order without an account
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -24,6 +25,15 @@ export async function proxy(request: NextRequest) {
   // A disabled business (unpaid subscription) is closed to visitors, patients and customers; only its staff can sign in to the pay screen.
   if (info.kind === "TENANT" && ["SUSPENDED", "CANCELLED", "ARCHIVED"].includes(info.status) && !(pathname === "/login" || pathname === "/dashboard" || pathname.startsWith("/dashboard/"))) {
     return NextResponse.rewrite(new URL("/t-unknown?reason=disabled", request.url), { status: 403 });
+  }
+
+  // The lawyers' own site (LAWYER_DOMAIN, e.g. elmustashar.net): "www." goes to the bare name; on the platform site the lawyers pages move there (301).
+  const lawyerDomain = (process.env.LAWYER_DOMAIN ?? "").toLowerCase();
+  const lawyerSite = info.kind === "PLATFORM" && !!info.lawyerSite;
+  if (lawyerSite && host.toLowerCase().startsWith("www.")) return NextResponse.redirect(`https://${host.slice(4)}${pathname}${request.nextUrl.search}`, 301);
+  if (info.kind === "PLATFORM" && !lawyerSite && lawyerDomain) {
+    const moved = pathname === "/lawyer" || pathname === "/lowyer" || pathname === "/mohami" ? "/" : pathname.startsWith("/mohami/") ? pathname.slice("/mohami".length) : null;
+    if (moved !== null) return NextResponse.redirect(`https://${lawyerDomain}${moved}${request.nextUrl.search}`, 301);
   }
 
   const staffLogin = info.kind === "TENANT" && (pathname === "/dashboard/login" || pathname === "/admin/login");
@@ -60,6 +70,8 @@ export async function proxy(request: NextRequest) {
   const prefix = info.kind === "PLATFORM" ? "/t-platform" : info.kind === "OPEN" ? "/t-open" : info.type === "STORE" || info.type === "SERVICE" ? "/t-store" : info.type === "LAWYER" ? "/t-lawyer" : "/t-clinic";
   const url = request.nextUrl.clone();
   url.pathname = staffLogin ? `${prefix}/staff-login` : pathname === "/" ? prefix : prefix + pathname;
+  // on the lawyers' site everything is the lawyers landing (/) and directory (/{place}/{area}, /p/{slug}), except sign-up, sign-in and the legal pages
+  if (lawyerSite && !LAWYER_SITE_PLATFORM_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) url.pathname = "/t-platform/mohami" + (pathname === "/" ? "" : pathname);
   const res = NextResponse.rewrite(url, { request: { headers: reqHeaders } });
   if (info.kind === "TENANT") {
     if (qTpl === "off") res.cookies.delete(TPL_COOKIE);
