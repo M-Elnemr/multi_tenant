@@ -29,9 +29,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const overview = useApi<{ newPayRequests: number }>("platform/overview");
   const unread = useApi<{ count: number }>("notifications/unread-count");
+  const inbox = useApi<{ unread: number; needsHuman: number }>("platform/outreach/inbox/counts");
+  const { reload: reloadInbox } = inbox;
   const { reload: reloadOverview } = overview;
   const { reload: reloadUnread } = unread;
-  useEffect(() => { const id = setInterval(() => { void reloadOverview(); void reloadUnread(); }, 30_000); return () => clearInterval(id); }, [reloadOverview, reloadUnread]);
+  useEffect(() => { const id = setInterval(() => { void reloadOverview(); void reloadUnread(); void reloadInbox(); }, 30_000); return () => clearInterval(id); }, [reloadOverview, reloadUnread, reloadInbox]);
   useEffect(() => {
     if (!open) return;
     const h = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -54,11 +56,13 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       { href: "/admin/taxonomy", label: "admin.taxonomy", icon: "tag" },
     ] },
     { key: "outreach", label: "admin.nav.outreach", items: [
+      { href: "/admin/outreach/inbox", label: "out.nav.inbox", icon: "chat", badge: (inbox.data?.unread ?? 0) || undefined },
       { href: "/admin/outreach", label: "out.nav.prospects", icon: "building" },
       { href: "/admin/outreach/groups", label: "out.nav.groups", icon: "folder" },
       { href: "/admin/outreach/scrape", label: "out.nav.scrape", icon: "search" },
       { href: "/admin/outreach/campaigns", label: "out.nav.campaigns", icon: "send" },
       { href: "/admin/outreach/channels", label: "out.nav.channels", icon: "phone" },
+      { href: "/admin/outreach/knowledge", label: "out.nav.knowledge", icon: "sparkles" },
     ] },
     { key: "ai", label: "admin.nav.ai", items: [
       { href: "/admin/ai", label: "admin.ai", icon: "sparkles" },
