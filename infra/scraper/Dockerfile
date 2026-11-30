@@ -12,9 +12,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt \
- && apt-get update && python -m playwright install --with-deps chromium \
+RUN pip install -r requirements.txt
+
+# the libraries headless Chromium needs (the same list the gosom image uses) plus fonts for Arabic text; installed with plain apt so a failure names its own command
+RUN apt-get update && apt-get install -y --no-install-recommends libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libdbus-1-3 libxkbcommon0 libatspi2.0-0 libx11-6 \
+    libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2 fonts-liberation fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
+RUN python -m playwright install chromium
 
 COPY app.py extract.py scrapy_run.py crawl_run.py ./
 RUN useradd -r -u 10001 scraper && mkdir -p /data && chown scraper /data && chmod -R a+rX /opt/pw
