@@ -25,7 +25,7 @@ async def main(out_path: str, max_pages: int, urls: list) -> None:
     out = open(out_path, "a", encoding="utf-8")
     hosts = {urlparse(u).netloc for u in urls}
     crawler = PlaywrightCrawler(max_requests_per_crawl=max_pages, concurrency_settings=ConcurrencySettings(max_concurrency=1, desired_concurrency=1), headless=True, browser_type="chromium",
-                                browser_launch_options={"args": ["--disable-dev-shm-usage", "--no-sandbox", "--disable-gpu"]},
+                                browser_launch_options={"args": ["--disable-dev-shm-usage", "--no-sandbox", "--disable-gpu"], **({"executable_path": os.environ["CRAWL_CHROMIUM"]} if os.environ.get("CRAWL_CHROMIUM") else {})},
                                 request_handler_timeout=__import__("datetime").timedelta(seconds=60))
 
     @crawler.router.default_handler

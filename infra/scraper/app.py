@@ -235,8 +235,6 @@ def run_job(job: Job):
     job.status, job.started = "RUNNING", time.time()
     env = dict(os.environ, HOME=str(DATA), PLAYWRIGHT_BROWSERS_PATH=os.environ.get("PLAYWRIGHT_BROWSERS_PATH", str(DATA / "browsers")),
                PLAYWRIGHT_DRIVER_PATH=os.environ.get("PLAYWRIGHT_DRIVER_PATH", str(DATA / "pwgo")))
-    if job.tool == "crawlee":
-        env["PLAYWRIGHT_BROWSERS_PATH"] = os.environ.get("CRAWLEE_BROWSERS_PATH", "/opt/pw")
     deadline = time.time() + TIMEOUTS[job.tool]
     try:
         job.proc = subprocess.Popen(command(job), env=env, cwd=str(DATA), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, start_new_session=True)

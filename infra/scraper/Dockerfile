@@ -1,5 +1,5 @@
 FROM python:3.12-slim-bookworm
-ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PLAYWRIGHT_BROWSERS_PATH=/opt/pw CRAWLEE_BROWSERS_PATH=/opt/pw
+ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 CRAWL_CHROMIUM=/usr/bin/chromium
 WORKDIR /srv
 
 # gosom/google-maps-scraper release binary (MIT), checked against the published checksums
@@ -14,14 +14,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# the libraries headless Chromium needs (the same list the gosom image uses) plus fonts for Arabic text; installed with plain apt so a failure names its own command
+# the browser Crawlee drives is Debian's own chromium package (Playwright's installer does not work in this image), plus fonts for Arabic text
 RUN apt-get update && apt-get install -y --no-install-recommends libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libdbus-1-3 libxkbcommon0 libatspi2.0-0 libx11-6 \
-    libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2 fonts-liberation fonts-dejavu-core \
+    libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2 fonts-liberation fonts-dejavu-core chromium \
  && rm -rf /var/lib/apt/lists/*
-RUN python -m playwright install chromium
 
 COPY app.py extract.py scrapy_run.py crawl_run.py ./
-RUN useradd -r -u 10001 scraper && mkdir -p /data && chown scraper /data && chmod -R a+rX /opt/pw
+RUN useradd -r -u 10001 scraper && mkdir -p /data && chown scraper /data
 USER scraper
 VOLUME /data
 EXPOSE 8092
