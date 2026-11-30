@@ -9,6 +9,7 @@ import { errText } from "@/components/dashboard/marketing/kit";
 import { useToast } from "@/components/toast";
 import { Alert, Button, Empty, ErrorText, Field, Input, Loading, Modal, PageHeader, Pager, Select, Textarea } from "@/components/ui";
 import { type Paged, type Prospect, PlaceSelect, ProspectRow, SelectionBar, TypeSelect, useL } from "@/components/admin/outreach/kit";
+import { SendModal } from "@/components/admin/outreach/send-modal";
 
 type GroupInfo = { id: number; name: string; note: string | null; archived: boolean; members: number };
 
@@ -22,7 +23,7 @@ export default function GroupDetail() {
   const [page, setPage] = useState(1);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
-  const [modal, setModal] = useState<"" | "rename" | "remove" | "delete">("");
+  const [modal, setModal] = useState<"" | "rename" | "remove" | "delete" | "send">("");
   const [name, setName] = useState(""), [note, setNote] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   useEffect(() => { const t = setTimeout(() => { setQ(qLive); setPage(1); }, 350); return () => clearTimeout(t); }, [qLive]);
 
@@ -87,11 +88,14 @@ export default function GroupDetail() {
       {selectedCount > 0 && (
         <SelectionBar>
           <span className="text-sm font-semibold text-ink">{L(`${selectedCount} مختار`, `${selectedCount} selected`)}</span>
+          <Button onClick={() => setModal("send")}>{L("ابعت رسالة", "Send a message")}</Button>
           <Button variant="secondary" onClick={() => { setErr(""); setModal("remove"); }}>{L("شيل من المجموعة", "Remove from group")}</Button>
           <Button variant="ghost" onClick={() => { setSel(new Set()); setAllMatching(false); }}>{L("إلغاء الاختيار", "Clear")}</Button>
         </SelectionBar>
       )}
 
+      <SendModal open={modal === "send"} onClose={() => setModal("")} count={selectedCount} ids={[...sel]} groupId={Number(id)} filter={allMatching ? filter : null}
+        onStarted={(cid) => { setModal(""); setSel(new Set()); setAllMatching(false); toast(L("الحملة بدأت", "Campaign started"), { action: { label: L("افتح", "Open"), run: () => router.push(`/admin/outreach/campaigns/${cid}`) } }); refresh(); }} />
       <Modal open={modal === "rename"} onClose={() => setModal("")} title={L("تعديل المجموعة", "Edit group")}>
         <div className="space-y-4">
           <Field label={L("الاسم", "Name")}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>

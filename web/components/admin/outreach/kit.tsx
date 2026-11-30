@@ -97,3 +97,26 @@ export function ProspectRow({ p, checked, onToggle, disabled }: { p: Prospect; c
 export function SelectionBar({ children }: { children: React.ReactNode }) {
   return <div className="sticky bottom-0 z-[5] -mx-3.5 mt-4 border-t border-line bg-surface/95 px-3.5 py-3 backdrop-blur sm:-mx-5 sm:px-5 lg:-mx-8 lg:px-8"><div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2">{children}</div></div>;
 }
+
+/** Multi-select of business types (tap chips): a WhatsApp number talks to, and knows about, only the types chosen here. */
+export function TypeChips({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const { L } = useL();
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={L("الأنواع", "Types")}>
+      {TYPES.map((t) => {
+        const on = value.includes(t);
+        return (
+          <button type="button" key={t} aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== t) : [...value, t])}
+            className={cx("min-h-11 rounded-full px-4 text-sm font-bold ring-1 transition", on ? "bg-ink text-white ring-ink" : "bg-surface text-ink ring-line hover:bg-surface-2")}>
+            {on ? "✓ " : ""}{typeLabel(t, L)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export type Channel = {
+  id: number; kind: string; name: string; types: string[]; instance: string | null; status: string; phone: string | null; disposable: boolean; dailyCap: number | null; dailyLimit: number;
+  sentToday: number; replyMode: string; commentMode: string; killSwitch: boolean;
+};

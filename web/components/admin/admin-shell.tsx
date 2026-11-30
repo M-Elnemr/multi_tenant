@@ -57,6 +57,8 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       { href: "/admin/outreach", label: "out.nav.prospects", icon: "building" },
       { href: "/admin/outreach/groups", label: "out.nav.groups", icon: "folder" },
       { href: "/admin/outreach/scrape", label: "out.nav.scrape", icon: "search" },
+      { href: "/admin/outreach/campaigns", label: "out.nav.campaigns", icon: "send" },
+      { href: "/admin/outreach/channels", label: "out.nav.channels", icon: "phone" },
     ] },
     { key: "ai", label: "admin.nav.ai", items: [
       { href: "/admin/ai", label: "admin.ai", icon: "sparkles" },

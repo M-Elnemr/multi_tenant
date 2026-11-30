@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import { Button, Empty, ErrorText, Input, KpiStrip, Loading, PageHeader, Pager, Select } from "@/components/ui";
 import { type Paged, type Prospect, PlaceSelect, ProspectRow, SelectionBar, TypeSelect, useL } from "@/components/admin/outreach/kit";
 import { AddToGroupModal, ImportFileModal, OsmModal, TokensModal } from "@/components/admin/outreach/import-tools";
+import { SendModal } from "@/components/admin/outreach/send-modal";
 
 type Stats = { prospects: number; withPhone: number; messaged: number; optedOut: number; groups: number };
 
@@ -20,7 +21,7 @@ export default function ProspectsPage() {
   const [page, setPage] = useState(1);
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
-  const [modal, setModal] = useState<"" | "file" | "osm" | "keys" | "group">("");
+  const [modal, setModal] = useState<"" | "file" | "osm" | "keys" | "group" | "send">("");
 
   useEffect(() => { const t = setTimeout(() => { setQ(qLive); setPage(1); }, 350); return () => clearTimeout(t); }, [qLive]);
   const filter: Record<string, string> = {};
@@ -80,6 +81,7 @@ export default function ProspectsPage() {
         <SelectionBar>
           <span className="text-sm font-semibold text-ink">{L(`${selectedCount} مختار`, `${selectedCount} selected`)}</span>
           <Button onClick={() => setModal("group")}>{L("أضف لمجموعة", "Add to a group")}</Button>
+          <Button variant="secondary" onClick={() => setModal("send")}>{L("ابعت رسالة", "Send a message")}</Button>
           <Button variant="ghost" onClick={() => { setSel(new Set()); setAllMatching(false); }}>{L("إلغاء الاختيار", "Clear")}</Button>
         </SelectionBar>
       )}
@@ -87,6 +89,8 @@ export default function ProspectsPage() {
       <ImportFileModal open={modal === "file"} onClose={() => setModal("")} onDone={refresh} />
       <OsmModal open={modal === "osm"} onClose={() => setModal("")} onDone={refresh} />
       <TokensModal open={modal === "keys"} onClose={() => setModal("")} />
+      <SendModal open={modal === "send"} onClose={() => setModal("")} count={selectedCount} ids={[...sel]} filter={allMatching ? filter : null}
+        onStarted={(cid) => { setModal(""); setSel(new Set()); setAllMatching(false); toast(L("الحملة بدأت", "Campaign started"), { action: { label: L("افتح", "Open"), run: () => router.push(`/admin/outreach/campaigns/${cid}`) } }); refresh(); }} />
       <AddToGroupModal open={modal === "group"} onClose={() => setModal("")} count={selectedCount} ids={[...sel]} filter={allMatching ? filter : null}
         onDone={(gid, added) => { setModal(""); setSel(new Set()); setAllMatching(false); toast(L(`اتضاف ${added} للمجموعة`, `${added} added to the group`), { action: { label: L("افتح", "Open"), run: () => router.push(`/admin/outreach/groups/${gid}`) } }); }} />
     </>
