@@ -132,7 +132,7 @@ public final class EgyptPlaces {
     }
 
     /** Lower case, no Arabic diacritics/tatweel, one form of alef/yaa/taa marbuta, Arabic digits as Latin, single spaces. */
-    static String norm(String s) {
+    public static String norm(String s) {
         if (s == null) return "";
         String n = Normalizer.normalize(s, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
         StringBuilder b = new StringBuilder(n.length());

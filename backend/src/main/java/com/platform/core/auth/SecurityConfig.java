@@ -62,6 +62,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/integrations/oauth/*/callback").permitAll()   // platforms send the owner back here; the signed state says who
                 .requestMatchers("/api/v1/open/**").permitAll()   // the marketplace API; its account routes check their own X-Open-Token
                 .requestMatchers("/api/v1/chat/meta/webhook", "/api/v1/chat/meta/callback").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/platform/outreach/import/batch").permitAll()   // the scraper; the controller checks its X-Outreach-Token
                 .requestMatchers(HttpMethod.POST, "/api/v1/chat/telegram/webhook").permitAll()
                 .requestMatchers("/api/v1/chat/x/webhook", "/api/v1/chat/x/callback").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/chat/tiktok/webhook").permitAll()   // TikTok signs each delivery (Tiktok-Signature); the controller checks it
