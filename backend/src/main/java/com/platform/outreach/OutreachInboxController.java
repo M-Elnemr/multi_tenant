@@ -22,8 +22,9 @@ public class OutreachInboxController {
     private final OutreachInbox inbox;
     private final OutreachKnowledge knowledge;
     private final OutreachAssistant assistant;
+    private final OutreachMetaService meta;
 
-    public OutreachInboxController(OutreachInbox inbox, OutreachKnowledge knowledge, OutreachAssistant assistant) { this.inbox = inbox; this.knowledge = knowledge; this.assistant = assistant; }
+    public OutreachInboxController(OutreachInbox inbox, OutreachKnowledge knowledge, OutreachAssistant assistant, OutreachMetaService meta) { this.meta = meta; this.inbox = inbox; this.knowledge = knowledge; this.assistant = assistant; }
 
     @GetMapping("/inbox")
     public Map<String, Object> list(@RequestParam Map<String, String> q) { return inbox.list(q, num(q.get("page")), num(q.get("size"))); }
@@ -61,6 +62,17 @@ public class OutreachInboxController {
 
     @DeleteMapping("/tags/{id}")
     public void deleteTag(@PathVariable long id) { inbox.deleteTag(id); }
+
+    // ---- Facebook pages and Instagram accounts
+    /** Body: { kind: FACEBOOK|INSTAGRAM, name?, externalId, token, types: [...], commentMode?, replyMode? }. */
+    @PostMapping("/channels/meta")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> connectMeta(@RequestBody Map<String, Object> b) {
+        return meta.connect((String) b.get("kind"), (String) b.get("name"), b.get("externalId") == null ? null : b.get("externalId").toString(), (String) b.get("token"), (List<String>) b.get("types"), (String) b.get("commentMode"), (String) b.get("replyMode"));
+    }
+
+    @GetMapping("/comments")
+    public Map<String, Object> comments(@RequestParam(required = false) Long channel, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "30") int size) { return meta.comments(channel, page, size); }
 
     // ---- what the assistant may say
     @GetMapping("/knowledge")

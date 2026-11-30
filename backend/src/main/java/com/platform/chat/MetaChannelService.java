@@ -158,6 +158,11 @@ public class MetaChannelService {
         if (pool != null) pool.submit(task); else task.run();
     }
 
+    private volatile com.platform.outreach.OutreachMetaService outreachMeta;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void outreachMeta(@org.springframework.context.annotation.Lazy com.platform.outreach.OutreachMetaService o) { this.outreachMeta = o; }
+
     private void process(JsonNode root) {
         String object = root.path("object").asText();
         for (JsonNode entry : root.path("entry")) {
@@ -187,6 +192,7 @@ public class MetaChannelService {
             } else if ("page".equals(object) || "instagram".equals(object)) {
                 String platform = "page".equals(object) ? "FACEBOOK" : "INSTAGRAM";
                 String accountId = entry.path("id").asText("");
+                if (outreachMeta != null && outreachMeta.owns(platform, accountId)) { try { outreachMeta.onEntry(platform, accountId, entry); } catch (RuntimeException e) { log.warn("Outreach page event failed: {}", e.toString()); } continue; }   // the platform's own page, not a shop's
                 for (JsonNode change : entry.path("changes")) {   // comments on the shop's posts and ads
                     try { comments.onChange(platform, accountId, change); } catch (RuntimeException e) { log.warn("Comment webhook failed: {}", e.getMessage()); }
                 }

@@ -97,6 +97,7 @@ public class OutreachChannels {
 
     /** The QR code (or pairing code) to scan from WhatsApp > Linked devices; when already linked, just the state. */
     public Map<String, Object> qr(long id) {
+        if (!"WHATSAPP".equals(kind(id))) return get(id);
         Map<String, Object> out = new LinkedHashMap<>(refresh(id));
         if ("CONNECTED".equals(out.get("status"))) return out;
         try {
@@ -106,7 +107,10 @@ public class OutreachChannels {
         return out;
     }
 
+    private String kind(long id) { return jdbc.sql("SELECT kind FROM outreach.channels WHERE id = :id").param("id", id).query(String.class).optional().orElseThrow(() -> BusinessException.notFound("CHANNEL_NOT_FOUND", "Channel not found")); }
+
     public Map<String, Object> refresh(long id) {
+        if (!"WHATSAPP".equals(kind(id))) return get(id);
         String inst = instance(id);
         try {
             Map<String, Object> s = api.call("GET", "/instance/connectionState/" + inst, null);
@@ -155,6 +159,10 @@ public class OutreachChannels {
             if (!List.of("OFF", "AI", "BOT").contains(r)) throw BusinessException.badRequest("BAD_MODE", "Reply mode is OFF, AI or BOT");
             jdbc.sql("UPDATE outreach.channels SET reply_mode = :r WHERE id = :id").param("r", r).param("id", id).update();
         }
+        if (body.get("commentMode") instanceof String cm) {
+            if (!List.of("OFF", "STAMP", "AI", "BOT").contains(cm)) throw BusinessException.badRequest("BAD_MODE", "Comment mode is OFF, STAMP, AI or BOT");
+            jdbc.sql("UPDATE outreach.channels SET comment_mode = :m WHERE id = :id").param("m", cm).param("id", id).update();
+        }
         if (body.get("killSwitch") != null) jdbc.sql("UPDATE outreach.channels SET kill_switch = :k WHERE id = :id").param("k", Boolean.valueOf(body.get("killSwitch").toString())).param("id", id).update();
     }
 
@@ -168,6 +176,7 @@ public class OutreachChannels {
 
     /** Disconnect without deleting (used when a channel has history). */
     public void disconnect(long id) {
+        if (!"WHATSAPP".equals(kind(id))) { jdbc.sql("UPDATE outreach.channels SET status = 'DISCONNECTED' WHERE id = :id").param("id", id).update(); return; }
         String inst = instance(id);
         try { api.call("DELETE", "/instance/logout/" + inst, null); } catch (RuntimeException e) { log.debug("logout {}: {}", inst, e.getMessage()); }
         jdbc.sql("UPDATE outreach.channels SET status = 'DISCONNECTED' WHERE id = :id").param("id", id).update();
