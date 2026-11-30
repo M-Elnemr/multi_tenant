@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certifi
 
 COPY requirements.txt .
 RUN pip install -r requirements.txt \
- && playwright install --with-deps chromium \
+ && apt-get update && python -m playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
 
 COPY app.py extract.py scrapy_run.py crawl_run.py ./
