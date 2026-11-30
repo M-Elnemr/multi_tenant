@@ -10,6 +10,7 @@ import { LogoutButton } from "../logout-button";
 import { ThemeToggle, useWorkspaceTheme } from "../theme-toggle";
 import { Avatar } from "../ui";
 import { LogoMark } from "../brand";
+import { ToastProvider } from "../toast";
 import { localPhone } from "@/lib/phone";
 
 type Item = { href: string; label: string; icon: IconName; badge?: number };
@@ -17,6 +18,10 @@ type Group = { key: string; label: string; items: Item[] };
 
 /** The platform owner's console: its own full-screen layout (grouped sidebar on desktop, drawer + bottom bar on phones), not the marketing site's header. */
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  return <ToastProvider><AdminShellInner>{children}</AdminShellInner></ToastProvider>;
+}
+
+function AdminShellInner({ children }: { children: React.ReactNode }) {
   useWorkspaceTheme();
   const { t, locale } = useI18n();
   const path = usePathname();
@@ -100,7 +105,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <LogoutButton />
         <div className="flex items-center gap-1">
           <ThemeToggle />
-          <a href={`/api/lang?l=${locale === "ar" ? "en" : "ar"}`} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-semibold text-muted transition hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] hover:text-ink"><Icon name="globe" className="h-4 w-4" />{locale === "ar" ? "EN" : "عربي"}</a>
+          <a href={`/api/lang?l=${locale === "ar" ? "en" : "ar"}`} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-semibold text-muted max-lg:h-11 transition hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] hover:text-ink"><Icon name="globe" className="h-4 w-4" />{locale === "ar" ? "EN" : "عربي"}</a>
         </div>
       </div>
     </div>
@@ -137,13 +142,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-1">
             <span className="lg:hidden"><ThemeToggle /></span>
-            <Link href="/admin/notifications" className="relative grid h-9 w-9 place-items-center rounded-[10px] text-muted transition hover:bg-surface-2 hover:text-ink" aria-label={t("nav.notifications")}>
+            <Link href="/admin/notifications" className="relative grid h-9 w-9 place-items-center rounded-[10px] text-muted transition hover:bg-surface-2 hover:text-ink max-lg:h-11 max-lg:w-11" aria-label={t("nav.notifications")}>
               <Icon name="bell" className="h-[18px] w-[18px]" />
               {!!unread.data?.count && <span className="tnum absolute end-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread.data.count}</span>}
             </Link>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-3.5 pb-24 sm:p-5 sm:pb-24 lg:p-8 lg:pb-8">
+        <main className="flex-1 overflow-y-auto p-3.5 pb-6 sm:p-5 sm:pb-6 lg:p-8 lg:pb-8">
           <div className="mx-auto max-w-[1360px]">{children}</div>
         </main>
         {/* phone bottom bar */}

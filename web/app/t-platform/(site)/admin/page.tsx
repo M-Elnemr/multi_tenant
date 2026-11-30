@@ -88,14 +88,14 @@ export default function AdminOverview() {
           <div className="overflow-x-auto">
             <table className="w-full text-start text-[13px]">
               <thead className="text-[11.5px] text-muted"><tr className="hairline-b">
-                <th className="bg-surface-2 px-4 py-2.5 text-start font-semibold first:ps-5">{t("admin.type")}</th>
+                <th className="sticky start-0 z-[1] bg-surface-2 px-4 py-2.5 text-start font-semibold first:ps-5">{t("admin.type")}</th>
                 {statuses.map((s) => <th key={s} className="whitespace-nowrap bg-surface-2 px-3 py-2.5 text-end font-semibold">{t(`status.${s}`)}</th>)}
                 <th className="bg-surface-2 px-4 py-2.5 text-end font-semibold last:pe-5">{t("admin.stat.total")}</th>
               </tr></thead>
               <tbody className="divide-y divide-line">
                 {typeRows.map((r) => (
                   <tr key={r.type} className="transition-colors hover:bg-surface-2">
-                    <td className="px-4 py-2.5 font-semibold text-ink first:ps-5"><Link href={`/admin/tenants?type=${r.type}`} className="hover:text-brand">{typeLabel(r.type)}</Link></td>
+                    <td className="sticky start-0 z-[1] bg-surface px-4 py-2.5 font-semibold text-ink first:ps-5"><Link href={`/admin/tenants?type=${r.type}`} className="hover:text-brand">{typeLabel(r.type)}</Link></td>
                     {statuses.map((s) => <td key={s} className={`tnum px-3 py-2.5 text-end ${r.counts[s] ? "text-ink" : "text-faint"}`}>{r.counts[s] ?? 0}</td>)}
                     <td className="tnum px-4 py-2.5 text-end font-semibold text-ink last:pe-5">{r.total}</td>
                   </tr>

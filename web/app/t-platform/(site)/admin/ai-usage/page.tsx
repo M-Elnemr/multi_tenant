@@ -107,7 +107,7 @@ export default function AiUsage() {
       <PageHeader title={t("aiu.title")} subtitle={t("aiu.subtitle")} actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" onClick={() => { setDay(shiftDay(day, -1)); setConvId(null); }}>‹</Button>
-          <Input type="date" value={day} max={cairoToday()} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setConvId(null); } }} className="w-44" aria-label={t("aiu.day")} />
+          <Input type="date" value={day} max={cairoToday()} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setConvId(null); } }} className="w-full sm:w-44" aria-label={t("aiu.day")} />
           <Button variant="secondary" size="sm" onClick={() => { setDay(shiftDay(day, 1)); setConvId(null); }} disabled={day >= cairoToday()}>›</Button>
           <Button variant="secondary" size="sm" onClick={() => setDay(cairoToday())}>{t("aiu.today")}</Button>
         </div>} />

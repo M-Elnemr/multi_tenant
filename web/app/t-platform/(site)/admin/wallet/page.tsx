@@ -23,7 +23,7 @@ function Row({ r, onDone }: { r: Topup; onDone: () => void }) {
       {r.phone && <a className="text-sm font-semibold text-brand" dir="ltr" href={`tel:${r.phone}`}>{r.phone}</a>}
       {r.status === "PENDING" && (
         <div className="flex flex-wrap items-center gap-2">
-          <Input className="max-w-xs" placeholder={t("admin.note")} value={note} onChange={(e) => setNote(e.target.value)} />
+          <Input className="w-full sm:max-w-xs" placeholder={t("admin.note")} value={note} onChange={(e) => setNote(e.target.value)} />
           <Button size="sm" onClick={() => void act.run(true)} loading={act.loading}>{t("wa.approve")}</Button>
           <Button size="sm" variant="ghost" onClick={() => void act.run(false)}>{t("wa.reject")}</Button>
         </div>

@@ -90,7 +90,7 @@ export function TrainRoom() {
             <Select value={model} onChange={(e) => setModel(e.target.value)}>{MODELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
           </Field>
         </div>
-        <div className="flex h-[30rem] flex-col overflow-hidden rounded-2xl border bg-surface">
+        <div className="flex h-[60dvh] max-h-[30rem] min-h-[18rem] flex-col overflow-hidden rounded-2xl border bg-surface">
           <div className="flex-1 space-y-3 overflow-y-auto p-3">
             {!shopId && <p className="text-sm text-muted">{t("train.pickShopFirst")}</p>}
             {msgs.map((m, i) => (

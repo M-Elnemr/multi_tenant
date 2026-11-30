@@ -44,7 +44,7 @@ export default function PlatformWhatsApp() {
         {d.enabled && !connected && (
           <div className="space-y-3">
             <ol className="list-decimal space-y-1 ps-5 text-sm"><li>{t("evo.s1")}</li><li>{t("evo.s2")}</li><li>{t("evo.s3")}</li></ol>
-            {qr?.qr ? <img src={qr.qr} alt="QR" className="h-56 w-56 rounded-xl border bg-surface p-2" /> : <p className="text-sm text-muted">{t("evo.qrLoading")}</p>}
+            {qr?.qr ? <img src={qr.qr} alt="QR" className="aspect-square w-full max-w-56 rounded-xl border bg-surface p-2" /> : <p className="text-sm text-muted">{t("evo.qrLoading")}</p>}
           </div>
         )}
         {connected && (
