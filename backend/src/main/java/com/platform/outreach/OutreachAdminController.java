@@ -34,6 +34,10 @@ public class OutreachAdminController {
         this.tokens = tokens; this.prospects = prospects; this.groups = groups; this.csv = csv; this.osm = osm; this.scrapes = scrapes;
     }
 
+    /** The places the filters and the scrape form offer (governorates and big districts). */
+    @GetMapping("/places")
+    public Object places() { return com.platform.legal.EgyptPlaces.catalog(); }
+
     // ---- overview
     @GetMapping("/stats")
     public Map<String, Object> stats() { return prospects.stats(); }
@@ -82,7 +86,10 @@ public class OutreachAdminController {
     }
 
     @PostMapping("/groups/{id}/members/remove")
-    public Map<String, Object> removeMembers(@PathVariable long id, @RequestBody Map<String, Object> body) { return groups.removeMembers(id, longs(body.get("ids"))); }
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> removeMembers(@PathVariable long id, @RequestBody Map<String, Object> body) {
+        return groups.removeMembers(id, longs(body.get("ids")), body.get("filter") instanceof Map<?, ?> m ? (Map<String, Object>) m : null);
+    }
 
     /** Folds other groups into this one. Body: { sourceIds: [..], deleteSources: false }. */
     @PostMapping("/groups/{id}/merge")

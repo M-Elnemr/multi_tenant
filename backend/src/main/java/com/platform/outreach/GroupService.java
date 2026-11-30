@@ -82,10 +82,18 @@ public class GroupService {
         return n;
     }
 
-    public Map<String, Object> removeMembers(long id, List<Long> ids) {
+    /** Removes by id, or everything in the group matching a filter. The businesses themselves stay in the prospect list. */
+    public Map<String, Object> removeMembers(long id, List<Long> ids, Map<String, Object> filter) {
         requireExists(id);
-        if (ids == null || ids.isEmpty()) return Map.of("removed", 0);
-        return Map.of("removed", jdbc.sql("DELETE FROM outreach.group_members WHERE group_id = :g AND prospect_id IN (:ids)").param("g", id).param("ids", ids).update());
+        List<Long> all = new java.util.ArrayList<>(ids == null ? List.of() : ids);
+        if (filter != null) {
+            var f = OutreachProspects.Filter.of(filter);
+            all.addAll(prospects.ids(new OutreachProspects.Filter(f.q(), f.type(), f.governorate(), f.status(), f.hasPhone(), f.messaged(), f.minQuality(), id, null), ADD_ALL_CAP));
+        }
+        int removed = 0;
+        for (int i = 0; i < all.size(); i += 500)
+            removed += jdbc.sql("DELETE FROM outreach.group_members WHERE group_id = :g AND prospect_id IN (:ids)").param("g", id).param("ids", all.subList(i, Math.min(all.size(), i + 500))).update();
+        return Map.of("removed", removed);
     }
 
     /** Folds the source groups into the target (a business in several of them stays once); the sources are archived, or deleted when asked. */

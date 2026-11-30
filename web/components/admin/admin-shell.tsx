@@ -53,6 +53,11 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       { href: "/admin/visitors", label: "admin.visitors", icon: "trending" },
       { href: "/admin/taxonomy", label: "admin.taxonomy", icon: "tag" },
     ] },
+    { key: "outreach", label: "admin.nav.outreach", items: [
+      { href: "/admin/outreach", label: "out.nav.prospects", icon: "building" },
+      { href: "/admin/outreach/groups", label: "out.nav.groups", icon: "folder" },
+      { href: "/admin/outreach/scrape", label: "out.nav.scrape", icon: "search" },
+    ] },
     { key: "ai", label: "admin.nav.ai", items: [
       { href: "/admin/ai", label: "admin.ai", icon: "sparkles" },
       { href: "/admin/ai-config", label: "aic.title", icon: "sliders" },
@@ -66,7 +71,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     ] },
   ];
   const items = groups.flatMap((g) => g.items);
-  const active = (i: Item) => (i.href === "/admin" ? path === "/admin" : path === i.href || path.startsWith(i.href + "/"));
+  const active = (i: Item) => (i.href === "/admin" || i.href === "/admin/outreach" ? path === i.href : path === i.href || path.startsWith(i.href + "/"));
   const current = items.find(active);
   const currentGroup = groups.find((g) => g.items.some(active));
   const name = me ? `${me.firstName} ${me.lastName}`.trim() : "";
