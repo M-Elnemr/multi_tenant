@@ -35,7 +35,8 @@ public class ScrapeJobService {
     private final JdbcClient jdbc;
     private final ProspectImportService imports;
     private final ObjectMapper json = new ObjectMapper();
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    // plain HTTP/1.1: the default client offers an HTTP/2 upgrade on a POST, and the scraper's server then ignores the body and answers 422
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build();
     private volatile String base;
     private volatile String secret;
 

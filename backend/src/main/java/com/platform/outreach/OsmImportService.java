@@ -31,7 +31,7 @@ public class OsmImportService {
 
     private final ProspectImportService imports;
     private final ObjectMapper json = new ObjectMapper();
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build();
     private final java.util.concurrent.Semaphore one = new java.util.concurrent.Semaphore(1);
 
     public OsmImportService(ProspectImportService imports) { this.imports = imports; }
