@@ -5,6 +5,7 @@ import { templateFontVars } from "@/components/shop/templates/fonts";
 import { getT } from "@/lib/i18n-server";
 import { currentHost } from "@/lib/backend";
 import { DIR_ALL, dirBaseFor, dirHref, isLawyerSiteHost } from "@/lib/seo/directory";
+import { BRAND_SOCIAL } from "@/lib/seo/brand-social";
 import { LawyerHostingPricing } from "../hosting-pricing";
 import { Faq, Head, LandingFooter } from "../common";
 import { Reveal, SplitWords } from "../kit";
@@ -46,7 +47,7 @@ export async function LawyerLanding() {
     // the site name Google shows and matches: «المستشار», «Elmustashar», «elmustashar.net» (WebSite + Organization with the same alternate names)
     ...(site ? [
       { "@context": "https://schema.org", "@type": "WebSite", "@id": `https://${host}/#website`, name: "المستشار", alternateName: ["Elmustashar", "El Mustashar", "elmustashar.net", "المستشار للمحامين", "دليل المستشار"], url: `https://${host}/`, inLanguage: "ar" },
-      { "@context": "https://schema.org", "@type": "Organization", "@id": `https://${host}/#org`, name: "المستشار", alternateName: ["Elmustashar", "elmustashar.net"], url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag },
+      { "@context": "https://schema.org", "@type": "Organization", "@id": `https://${host}/#org`, name: "المستشار", alternateName: ["Elmustashar", "elmustashar.net"], url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag, sameAs: BRAND_SOCIAL.length ? BRAND_SOCIAL : undefined },
     ] : []),
     { "@context": "https://schema.org", "@type": "SoftwareApplication", name: site ? c.brand.name : `${t("brand.name")} · ${c.hero.eyebrow}`, applicationCategory: "BusinessApplication", applicationSubCategory: "Legal practice management", operatingSystem: "Web, Android, iOS", description: c.meta.description, offers: { "@type": "Offer", price: "250", priceCurrency: "EGP", description: c.pricing.title } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: c.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
@@ -226,7 +227,7 @@ export async function LawyerLanding() {
         <LandingFooter brand={brand} logo={logo} tag={site ? c.brand.tag : c.footer.tag} copyright={brand}
           cols={[
             { title: c.footer.product, links: [{ href: "#features", label: c.nav.features }, { href: "#cases", label: c.nav.cases }, { href: "#pricing", label: c.nav.pricing }, { href: register, label: c.nav.cta }] },
-            { title: c.footer.company, links: [{ href: directory, label: c.brand.directory }, { href: `${dirBaseFor(host)}/articles`, label: locale === "ar" ? "مقالات قانونية" : "Legal articles" }, ...(site ? [] : [{ href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }]), { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
+            { title: c.footer.company, links: [{ href: directory, label: c.brand.directory }, { href: `${dirBaseFor(host)}/articles`, label: locale === "ar" ? "مقالات قانونية" : "Legal articles" }, ...(site ? BRAND_SOCIAL.map((u) => ({ href: u, label: new URL(u).hostname.replace(/^www\./, "").split(".")[0].replace(/^./, (x) => x.toUpperCase()) })) : [{ href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }]), { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
           ]} />
       </div>
       <div className="lp-sticky-cta lp-sticky-law sm:hidden"><Link href={register} className="lp-cta w-full justify-center py-3.5">{c.hero.cta}<Icon name="arrow" className="h-4 w-4 flip-rtl" /></Link></div>
