@@ -29,9 +29,11 @@ public class OutreachAdminController {
     private final CsvImportService csv;
     private final OsmImportService osm;
     private final ScrapeJobService scrapes;
+    private final OutreachChannels channels;
+    private final CampaignService campaigns;
 
-    public OutreachAdminController(ImportTokenService tokens, OutreachProspects prospects, GroupService groups, CsvImportService csv, OsmImportService osm, ScrapeJobService scrapes) {
-        this.tokens = tokens; this.prospects = prospects; this.groups = groups; this.csv = csv; this.osm = osm; this.scrapes = scrapes;
+    public OutreachAdminController(ImportTokenService tokens, OutreachProspects prospects, GroupService groups, CsvImportService csv, OsmImportService osm, ScrapeJobService scrapes, OutreachChannels channels, CampaignService campaigns) {
+        this.channels = channels; this.campaigns = campaigns; this.tokens = tokens; this.prospects = prospects; this.groups = groups; this.csv = csv; this.osm = osm; this.scrapes = scrapes;
     }
 
     /** The places the filters and the scrape form offer (governorates and big districts). */
@@ -137,6 +139,80 @@ public class OutreachAdminController {
 
     @PostMapping("/scrape-jobs/{id}/cancel")
     public Map<String, Object> cancelScrape(@PathVariable long id) { return scrapes.cancel(id); }
+
+    // ---- WhatsApp numbers (channels)
+    @GetMapping("/channels")
+    public List<Map<String, Object>> channels() { return channels.list(); }
+
+    /** Body: { name, types: [LAWYER, ...], disposable }. Returns the id; then GET /channels/{id}/qr to link the phone. */
+    @PostMapping("/channels")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> createChannel(@RequestBody Map<String, Object> body) {
+        return channels.create((String) body.get("name"), (List<String>) body.get("types"), !Boolean.FALSE.equals(body.get("disposable")));
+    }
+
+    @GetMapping("/channels/{id}")
+    public Map<String, Object> channel(@PathVariable long id) { return channels.refresh(id); }
+
+    @GetMapping("/channels/{id}/qr")
+    public Map<String, Object> channelQr(@PathVariable long id) { return channels.qr(id); }
+
+    @PatchMapping("/channels/{id}")
+    public Map<String, Object> updateChannel(@PathVariable long id, @RequestBody Map<String, Object> body) { channels.update(id, body); return channels.get(id); }
+
+    @PostMapping("/channels/{id}/disconnect")
+    public Map<String, Object> disconnectChannel(@PathVariable long id) { channels.disconnect(id); return channels.get(id); }
+
+    @DeleteMapping("/channels/{id}")
+    public void deleteChannel(@PathVariable long id) { channels.delete(id); }
+
+    // ---- campaigns (always started by hand)
+    /** Body: { channelId, ids?, groupId?, filter?, template }. Counts who is skipped and why, plus three sample messages. Sends nothing. */
+    @PostMapping("/campaigns/preview")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> previewCampaign(@RequestBody Map<String, Object> body) {
+        return campaigns.preview(((Number) body.get("channelId")).longValue(), longs(body.get("ids")), body.get("groupId") == null ? null : ((Number) body.get("groupId")).longValue(),
+                body.get("filter") instanceof Map<?, ?> m ? (Map<String, Object>) m : null, (String) body.get("template"));
+    }
+
+    /** Body: { name?, channelId, ids?, groupId?, filter?, template }. */
+    @PostMapping("/campaigns")
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> startCampaign(@RequestBody Map<String, Object> body, Authentication a) {
+        return campaigns.start((String) body.get("name"), ((Number) body.get("channelId")).longValue(), longs(body.get("ids")), body.get("groupId") == null ? null : ((Number) body.get("groupId")).longValue(),
+                body.get("filter") instanceof Map<?, ?> m ? (Map<String, Object>) m : null, (String) body.get("template"), (UUID) a.getPrincipal());
+    }
+
+    @GetMapping("/campaigns")
+    public Map<String, Object> campaigns(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size) { return campaigns.list(page, size); }
+
+    @GetMapping("/campaigns/{id}")
+    public Map<String, Object> campaign(@PathVariable long id) { return campaigns.get(id); }
+
+    @GetMapping("/campaigns/{id}/recipients")
+    public Map<String, Object> campaignRecipients(@PathVariable long id, @RequestParam(required = false) String status, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "30") int size) { return campaigns.recipients(id, status, page, size); }
+
+    @PostMapping("/campaigns/{id}/pause")
+    public Map<String, Object> pauseCampaign(@PathVariable long id, Authentication a) { return campaigns.pause(id, (UUID) a.getPrincipal()); }
+
+    @PostMapping("/campaigns/{id}/resume")
+    public Map<String, Object> resumeCampaign(@PathVariable long id, Authentication a) { return campaigns.resume(id, (UUID) a.getPrincipal()); }
+
+    @PostMapping("/campaigns/{id}/cancel")
+    public Map<String, Object> cancelCampaign(@PathVariable long id, Authentication a) { return campaigns.cancel(id, (UUID) a.getPrincipal()); }
+
+    // ---- who may never be messaged, and the global stop button
+    @GetMapping("/suppression")
+    public Map<String, Object> suppression(@RequestParam(required = false) String q, @RequestParam(required = false) String reason, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "30") int size) { return campaigns.suppression(q, reason, page, size); }
+
+    @PostMapping("/suppression")
+    public void block(@RequestBody Map<String, String> body) { campaigns.block(body.get("phone")); }
+
+    @GetMapping("/kill-switch")
+    public Map<String, Object> killSwitch() { return Map.of("on", channels.globalKill()); }
+
+    @PostMapping("/kill-switch")
+    public Map<String, Object> setKillSwitch(@RequestBody Map<String, Object> body) { channels.setGlobalKill(Boolean.TRUE.equals(body.get("on"))); return Map.of("on", channels.globalKill()); }
 
     // ---- import keys
     @GetMapping("/import-tokens")

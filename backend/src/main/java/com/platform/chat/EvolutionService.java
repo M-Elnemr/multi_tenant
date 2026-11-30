@@ -300,6 +300,10 @@ public class EvolutionService {
     }
 
     private volatile MessageReplies replies;
+    private volatile com.platform.outreach.OutreachInbound outreach;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void outreach(@Lazy com.platform.outreach.OutreachInbound outreach) { this.outreach = outreach; }
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void replies(MessageReplies replies) { this.replies = replies; }
@@ -318,6 +322,7 @@ public class EvolutionService {
         try {
             JsonNode root = JSON.readTree(raw);
             String instance = root.path("instance").asText("");
+            if (com.platform.outreach.OutreachInbound.ours(instance)) { if (outreach != null) outreach.handle(root); return; }   // the admin's outreach numbers are not a shop's
             var tenant = jdbc.sql("SELECT tenant_id FROM chat.evolution_settings WHERE instance = :i AND enabled").param("i", instance).query(UUID.class).optional();
             if (tenant.isEmpty()) return;
             UUID tenantId = tenant.get();
