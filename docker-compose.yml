@@ -71,6 +71,8 @@ services:
       IG_BRIDGE_SECRET: ${IG_BRIDGE_SECRET:?set IG_BRIDGE_SECRET in .env}
       FB_BRIDGE_URL: ${FB_BRIDGE_URL:-http://fb-bridge:8091}
       FB_BRIDGE_SECRET: ${FB_BRIDGE_SECRET:?set FB_BRIDGE_SECRET in .env}
+      SCRAPER_URL: ${SCRAPER_URL:-http://scraper:8092}
+      SCRAPER_SECRET: ${SCRAPER_SECRET:-}      # empty = the admin "Scrape jobs" screen says the scraper is not set up
       STORAGE_TYPE: s3
       S3_ENDPOINT: http://minio:9000
       S3_ACCESS_KEY: ${S3_ACCESS_KEY}
@@ -118,6 +120,23 @@ services:
       - fb_bridge_data:/data
     expose:
       - "8091"
+
+  # Free scraping tools for the admin's outreach lists (infra/scraper): Google Maps scraper, Scrapy, Crawlee + Chromium. One job at a time; refuses browser jobs when memory is low.
+  # Capped at 800 MB and first in line for the kernel's out-of-memory killer, so the database and the backend are never the ones stopped. Generate the secret with: openssl rand -hex 32
+  scraper:
+    image: ghcr.io/m-elnemr/multi_tenant-scraper:${SCRAPER_IMAGE_TAG:-latest}
+    build: ./infra/scraper
+    restart: unless-stopped
+    environment:
+      SCRAPER_SECRET: ${SCRAPER_SECRET:?set SCRAPER_SECRET in .env}
+      SCRAPER_DATA: /data
+    mem_limit: 800m
+    oom_score_adj: 1000
+    shm_size: 256m
+    volumes:
+      - scraper_data:/data
+    expose:
+      - "8092"
 
   web:
     image: ghcr.io/m-elnemr/multi_tenant-web:${WEB_IMAGE_TAG:-latest}
@@ -201,6 +220,7 @@ services:
       - caddy_config:/config
 
 volumes:
+  scraper_data:
   ig_bridge_data:
   fb_bridge_data:
   db_data:

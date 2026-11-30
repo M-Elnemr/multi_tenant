@@ -19,3 +19,7 @@ secrets/
 # runtime uploads (patient files, shop images) and local release bundles
 backend/uploads/
 release/
+
+# scraper tests
+infra/scraper/storage/
+infra/scraper/.pytest_cache/

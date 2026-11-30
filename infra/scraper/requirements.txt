@@ -1,0 +1,7 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+# crawlee 0.6.12 breaks with newer pydantic (>=2.12) and browserforge (>=1.2.4): keep these two pinned, tested together on 2026-11-30
+pydantic==2.11.9
+browserforge==1.2.3
+scrapy==2.13.4
+crawlee[playwright]==0.6.12

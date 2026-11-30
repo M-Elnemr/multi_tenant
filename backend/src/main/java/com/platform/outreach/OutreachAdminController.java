@@ -28,9 +28,10 @@ public class OutreachAdminController {
     private final GroupService groups;
     private final CsvImportService csv;
     private final OsmImportService osm;
+    private final ScrapeJobService scrapes;
 
-    public OutreachAdminController(ImportTokenService tokens, OutreachProspects prospects, GroupService groups, CsvImportService csv, OsmImportService osm) {
-        this.tokens = tokens; this.prospects = prospects; this.groups = groups; this.csv = csv; this.osm = osm;
+    public OutreachAdminController(ImportTokenService tokens, OutreachProspects prospects, GroupService groups, CsvImportService csv, OsmImportService osm, ScrapeJobService scrapes) {
+        this.tokens = tokens; this.prospects = prospects; this.groups = groups; this.csv = csv; this.osm = osm; this.scrapes = scrapes;
     }
 
     // ---- overview
@@ -110,6 +111,26 @@ public class OutreachAdminController {
         return osm.run((String) body.get("type"), (String) body.get("place"), body.get("max") == null ? 500 : Integer.parseInt(body.get("max").toString()));
     }
 
+    // ---- scrape jobs (run by the scraper container on the server)
+    @GetMapping("/scraper/health")
+    public Map<String, Object> scraperHealth() { return scrapes.health(); }
+
+    @GetMapping("/scrape-jobs")
+    public Map<String, Object> scrapeJobs(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size) { return scrapes.list(page, size); }
+
+    @GetMapping("/scrape-jobs/{id}")
+    public Map<String, Object> scrapeJob(@PathVariable long id) { return scrapes.get(id); }
+
+    /** Body: { tool: GMAPS|SCRAPY|CRAWLEE, query (GMAPS), urls[] (SCRAPY/CRAWLEE), typeHint, area (place key), max }. */
+    @PostMapping("/scrape-jobs")
+    public Map<String, Object> startScrape(@RequestBody Map<String, Object> body, Authentication a) {
+        return scrapes.start((String) body.get("tool"), (String) body.get("query"), strings(body.get("urls")), (String) body.get("typeHint"), (String) body.get("area"),
+                body.get("max") == null ? 0 : Integer.parseInt(body.get("max").toString()), (UUID) a.getPrincipal());
+    }
+
+    @PostMapping("/scrape-jobs/{id}/cancel")
+    public Map<String, Object> cancelScrape(@PathVariable long id) { return scrapes.cancel(id); }
+
     // ---- import keys
     @GetMapping("/import-tokens")
     public Object listTokens() { return tokens.list(); }
@@ -121,6 +142,11 @@ public class OutreachAdminController {
     public void revokeToken(@PathVariable long id) { tokens.revoke(id); }
 
     private static int num(String s) { try { return s == null ? 0 : Integer.parseInt(s); } catch (NumberFormatException e) { return 0; } }
+
+    private static List<String> strings(Object o) {
+        if (!(o instanceof List<?> l)) return List.of();
+        return l.stream().map(Object::toString).toList();
+    }
 
     private static List<Long> longs(Object o) {
         if (!(o instanceof List<?> l)) return List.of();

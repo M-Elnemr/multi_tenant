@@ -1,0 +1,50 @@
+name: Scraper - test and push the scraper image
+
+on:
+  push:
+    branches: [main]
+    paths: ["infra/scraper/**", ".github/workflows/scraper.yml"]
+  pull_request:
+    paths: ["infra/scraper/**"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/scraper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-test.txt
+      - run: playwright install --with-deps chromium
+      - run: python -m pytest -q
+
+  build-push:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./infra/scraper
+          push: true
+          tags: |
+            ghcr.io/m-elnemr/multi_tenant-scraper:latest
+            ghcr.io/m-elnemr/multi_tenant-scraper:${{ github.sha }}
+          cache-from: type=gha,scope=scraper
+          cache-to: type=gha,mode=max,scope=scraper
