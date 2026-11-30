@@ -2,6 +2,7 @@ import { backendJson, currentHost } from "@/lib/backend";
 import { resolveHost } from "@/lib/tenant";
 
 import type { LawyerSite } from "@/app/t-lawyer/(site)/types";
+import { ARTICLES } from "@/lib/articles/lawyer-articles";
 import { DIR_ALL, LAWYER_DOMAIN, dirBaseFor, isLawyerSiteHost, type DirFilters, type DirLawyer } from "@/lib/seo/directory";
 
 /** Every listed law office (the directory's public list, 60 a page). */
@@ -68,6 +69,8 @@ export async function GET(req: Request) {
       const dir = dirBaseFor(host);
       const add = (path: string) => { const u = `${base}${dir}${path}`; urls.push(u); if (day) lastmod[u] = day; };
       add(`/${DIR_ALL}`);
+      add(`/articles`);
+      for (const a of ARTICLES) { const u = `${base}${dir}/articles/${a.slug}`; urls.push(u); lastmod[u] = a.updated; }
       for (const pl of f.places) add(`/${pl.key}`);
       for (const c of f.combos) add(`/${c.place}/${c.area}`);
       for (const l of await allLawyers()) add(`/p/${encodeURIComponent(l.slug)}`);

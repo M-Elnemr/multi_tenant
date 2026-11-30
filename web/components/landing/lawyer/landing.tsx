@@ -226,7 +226,7 @@ export async function LawyerLanding() {
         <LandingFooter brand={brand} logo={logo} tag={site ? c.brand.tag : c.footer.tag} copyright={brand}
           cols={[
             { title: c.footer.product, links: [{ href: "#features", label: c.nav.features }, { href: "#cases", label: c.nav.cases }, { href: "#pricing", label: c.nav.pricing }, { href: register, label: c.nav.cta }] },
-            { title: c.footer.company, links: [{ href: directory, label: c.brand.directory }, ...(site ? [] : [{ href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }]), { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
+            { title: c.footer.company, links: [{ href: directory, label: c.brand.directory }, { href: `${dirBaseFor(host)}/articles`, label: locale === "ar" ? "مقالات قانونية" : "Legal articles" }, ...(site ? [] : [{ href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }]), { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
           ]} />
       </div>
       <div className="lp-sticky-cta lp-sticky-law sm:hidden"><Link href={register} className="lp-cta w-full justify-center py-3.5">{c.hero.cta}<Icon name="arrow" className="h-4 w-4 flip-rtl" /></Link></div>

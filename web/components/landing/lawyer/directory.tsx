@@ -117,7 +117,7 @@ export async function LawyerDirectory({ placeKey, areaKey, pageParam }: { placeK
     <div className={`lp lp-law ${templateFontVars}`}>
       <JsonLd data={ld} />
       <LandingNav tone="lawyer" brand={c.lawyerSite ? (ar ? "المستشار" : "Elmustashar") : t("brand.name")} logo={c.lawyerSite ? "/brand/mustashar/mark-192.png" : undefined} locale={locale} login={ar ? "دخول" : "Log in"} cta={ar ? "سجّل مكتبك مجانًا" : "List your office"} ctaHref={register}
-        links={[{ href: dh(), label: ar ? "دليل المحامين" : "Directory" }]} other={{ href: c.base || "/", label: ar ? "للمحامين" : "For lawyers" }} />
+        links={[{ href: dh(), label: ar ? "دليل المحامين" : "Directory" }, { href: `${c.base}/articles`, label: ar ? "مقالات" : "Articles" }]} other={{ href: c.base || "/", label: ar ? "للمحامين" : "For lawyers" }} />
 
       <section className="lp-law-navy relative isolate overflow-hidden pt-16">
         <div className="lp-law-lines" aria-hidden />
