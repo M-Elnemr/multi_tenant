@@ -24,8 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/onboarding")
 public class OnboardingController {
     private final OnboardingService service;
+    private final OnboardingVerification verification;
 
-    public OnboardingController(OnboardingService service) { this.service = service; }
+    public OnboardingController(OnboardingService service, OnboardingVerification verification) { this.service = service; this.verification = verification; }
 
     public record CreateTenantRequest(
             @NotNull TenantType type,
@@ -38,7 +39,18 @@ public class OnboardingController {
             @NotBlank String password,
             String locale,
             java.util.List<String> categories,
-            @Size(max = 100) String otherCategory) {}
+            @Size(max = 100) String otherCategory,
+            @Size(max = 12) String code) {}
+
+    public record SendCodeRequest(@NotBlank String phone) {}
+
+    /** What sign-up should show: whether the owner must confirm the number with a WhatsApp code (only while the platform number is linked). */
+    @GetMapping("/config")
+    public Map<String, Object> config() { return Map.of("phoneVerifyEnabled", verification.enabled(), "codeLength", OnboardingVerification.LENGTH); }
+
+    /** Sends the four-digit code to the WhatsApp number (also the login number). {@code verification: UNAVAILABLE} means: skip the code step. */
+    @PostMapping("/phone/send")
+    public OnboardingVerification.SendResult sendCode(@Valid @RequestBody SendCodeRequest r, HttpServletRequest req) { return verification.send(r.phone(), ClientInfo.ip(req)); }
 
     /** Live slug check for the signup wizard. */
     @GetMapping("/slug-available")
@@ -57,8 +69,17 @@ public class OnboardingController {
     public Map<String, Object> create(@Valid @RequestBody CreateTenantRequest r,
                                       @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                       HttpServletRequest req) {
-        var res = service.onboard(new OnboardingService.Command(r.type(), r.name(), r.slug(), r.ownerFirstName(),
-                r.ownerLastName(), r.phone(), r.email(), r.password(), r.locale(), r.categories(), r.otherCategory()), key, ClientInfo.ip(req), req.getHeader("User-Agent"));
+        // while the platform WhatsApp number is linked the owner must give the code; a retry with the same Idempotency-Key (double tap) needs none
+        java.util.UUID otpId = null;
+        if (!service.isReplay(key) && verification.enabled()) otpId = verification.verify(r.phone(), r.code());
+        OnboardingService.Result res;
+        try {
+            res = service.onboard(new OnboardingService.Command(r.type(), r.name(), r.slug(), r.ownerFirstName(),
+                    r.ownerLastName(), r.phone(), r.email(), r.password(), r.locale(), r.categories(), r.otherCategory()), key, ClientInfo.ip(req), req.getHeader("User-Agent"), otpId != null);
+        } catch (RuntimeException e) {
+            if (otpId != null) verification.release(otpId);   // the address was taken, the password too weak...: the code works again
+            throw e;
+        }
         Map<String, Object> tenant = new LinkedHashMap<>();
         tenant.put("id", res.tenant().getId());
         tenant.put("slug", res.tenant().getSlug());

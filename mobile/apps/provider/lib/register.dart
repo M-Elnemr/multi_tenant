@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:platform_core/platform_core.dart';
 
 /// Creates a shop or a clinic from the phone: pick the kind, fill name / phone / password / web address, and the owner is signed in.
@@ -101,18 +102,50 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _submit() async {
     if (!_valid || _busy) return;
     setState(() { _busy = true; _error = null; });
+    final loc = S.of(context).code, ar = loc == 'ar';
     try {
-      final r = await widget.api.post('onboarding/tenants', {
-        'type': _type,
-        'name': _name.text.trim(),
-        'slug': _slug.text.trim(),
-        'ownerFirstName': _name.text.trim(),
-        'phone': _phone.text.trim(),
-        'password': _pw.text,
-        'locale': S.of(context).code,
-        if (_cats.isNotEmpty) 'categories': _cats.toList(),
-        if (_cats.contains('other')) 'otherCategory': _other.text.trim(),
-      }, _key) as Map<String, dynamic>;
+      // While the platform's WhatsApp number is linked, the owner confirms the number with a 4-digit code first (the server says so; otherwise nothing changes).
+      var verify = false;
+      try {
+        final cfg = await widget.api.get('onboarding/config') as Map<String, dynamic>;
+        if (cfg['phoneVerifyEnabled'] == true) {
+          final sent = await widget.api.post('onboarding/phone/send', {'phone': _phone.text.trim()}) as Map<String, dynamic>;
+          verify = sent['verification'] == 'SENT';
+        }
+      } on ApiException catch (e) {
+        if (e.status == 429) rethrow;   // too many codes: say so; any other trouble with the code step lets sign-up go on without it
+      }
+      Map<String, dynamic>? r;
+      String? problem;
+      while (r == null) {
+        String? code;
+        if (verify) {
+          if (mounted) setState(() => _busy = false);
+          code = await _askCode(problem);
+          if (code == null || !mounted) return;
+          setState(() => _busy = true);
+        }
+        try {
+          r = await widget.api.post('onboarding/tenants', {
+            'type': _type,
+            'name': _name.text.trim(),
+            'slug': _slug.text.trim(),
+            'ownerFirstName': _name.text.trim(),
+            'phone': _phone.text.trim(),
+            'password': _pw.text,
+            'locale': loc,
+            if (_cats.isNotEmpty) 'categories': _cats.toList(),
+            if (_cats.contains('other')) 'otherCategory': _other.text.trim(),
+            if (code != null) 'code': code,
+          }, _key) as Map<String, dynamic>;
+        } on ApiException catch (e) {
+          if (verify && (e.code == 'INVALID_CODE' || e.code == 'CODE_REQUIRED')) {
+            problem = ar ? 'الكود غلط أو انتهت صلاحيته. راجع الواتساب وجرّب تاني.' : 'That code is wrong or has expired. Check WhatsApp and try again.';
+            continue;
+          }
+          rethrow;
+        }
+      }
       await widget.api.session.save(r['tokens'] as Map<String, dynamic>);
       final host = r['host'] as String?;
       if (host != null && mounted) {
@@ -127,6 +160,51 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (mounted) setState(() { _error = errorText(e); _busy = false; _preparing = null; });
     }
+  }
+
+  /// Asks for the 4-digit code the platform sent on WhatsApp. Returns it, or null when the owner closes the sheet. "Send again" waits 45 seconds between codes.
+  Future<String?> _askCode(String? problem) {
+    final ar = S.of(context).code == 'ar';
+    final ctrl = TextEditingController();
+    var wait = 45;
+    Timer? timer;
+    return showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
+        timer ??= Timer.periodic(const Duration(seconds: 1), (t) { if (wait > 0 && ctx.mounted) setSheet(() => wait--); });
+        return Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(ar ? 'أكّد رقم الواتساب' : 'Confirm your WhatsApp number', style: Theme.of(ctx).textTheme.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(ar ? 'بعتنا كود من 4 أرقام على واتساب الرقم ${_phone.text.trim()}' : 'We sent a 4-digit code on WhatsApp to ${_phone.text.trim()}', textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              maxLength: 4,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: const TextStyle(fontSize: 32, letterSpacing: 12, fontWeight: FontWeight.w700),
+              onChanged: (_) => setSheet(() {}),
+              decoration: InputDecoration(counterText: '', errorText: problem),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: ctrl.text.length == 4 ? () => Navigator.of(ctx).pop(ctrl.text) : null, child: Text(ar ? 'تأكيد وإنشاء الحساب' : 'Confirm and create my account')),
+            TextButton(
+              onPressed: wait > 0 ? null : () async {
+                try { await widget.api.post('onboarding/phone/send', {'phone': _phone.text.trim()}); setSheet(() => wait = 45); } on ApiException catch (_) {}
+              },
+              child: Text(wait > 0 ? (ar ? 'ابعت تاني بعد $wait ثانية' : 'Send again in ${wait}s') : (ar ? 'ابعت الكود تاني' : 'Send the code again')),
+            ),
+          ]),
+        );
+      }),
+    ).whenComplete(() { timer?.cancel(); ctrl.dispose(); });
   }
 
   /// A brand-new address gets its secure certificate within about a minute and refuses connections until then. The shop opens on that address,
@@ -216,7 +294,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return ListView(padding: const EdgeInsets.all(20), children: [
       TextField(controller: _name, autofocus: true, maxLength: 200, textInputAction: TextInputAction.next, onChanged: (_) { setState(() {}); _syncSlug(); }, decoration: InputDecoration(labelText: store ? (ar ? 'اسم المتجر' : 'Shop name') : _type == 'LAWYER' ? (ar ? 'اسمك أو اسم المكتب' : 'Your name or the office name') : (ar ? 'اسم العيادة' : 'Clinic name'), counterText: '', prefixIcon: Icon(store ? Icons.storefront_rounded : _type == 'LAWYER' ? Icons.gavel_rounded : Icons.local_hospital_rounded))),
       const SizedBox(height: 14),
-      TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, textInputAction: TextInputAction.next, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: ar ? 'رقم الموبايل' : 'Mobile number', helperText: ar ? 'رقمك لتسجيل الدخول — بدون رسائل SMS' : 'Your sign-in number. No SMS codes.', errorText: phoneBad ? (ar ? 'رقم غير صحيح' : 'Not a valid mobile number') : null, prefixIcon: const Icon(Icons.phone_rounded))),
+      TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, textInputAction: TextInputAction.next, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: ar ? 'رقم الواتساب' : 'WhatsApp number', helperText: ar ? 'هنبعتلك كود على الواتساب. وهو نفسه رقم دخولك.' : 'We send you a code on WhatsApp. It is also your sign-in number.', errorText: phoneBad ? (ar ? 'رقم غير صحيح' : 'Not a valid mobile number') : null, prefixIcon: const Icon(Icons.phone_rounded))),
       const SizedBox(height: 14),
       PasswordField(controller: _pw, label: ar ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (at least 8 characters)', textInputAction: TextInputAction.next),
       const SizedBox(height: 14),

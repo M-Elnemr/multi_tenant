@@ -87,7 +87,16 @@ public class OnboardingService {
         return !tenants.existsBySlug(slug);
     }
 
-    public Result onboard(Command c, String idempotencyKey, String ip, String userAgent) {
+    /** True when this Idempotency-Key already created a business (a double tap or a retry: nothing new is made). */
+    public boolean isReplay(String idempotencyKey) {
+        return idempotencyKey != null && !idempotencyKey.isBlank()
+                && jdbc.sql("SELECT count(*) FROM core.idempotency_keys WHERE key = :k AND scope = 'onboarding'").param("k", idempotencyKey).query(Long.class).single() > 0;
+    }
+
+    public Result onboard(Command c, String idempotencyKey, String ip, String userAgent) { return onboard(c, idempotencyKey, ip, userAgent, false); }
+
+    /** @param phoneVerified the owner just proved the WhatsApp number with a code: it is stamped on the account */
+    public Result onboard(Command c, String idempotencyKey, String ip, String userAgent, boolean phoneVerified) {
         throttle.check("onboard|" + ip, 10, Duration.ofHours(1));
         String slug = SlugPolicy.validate(c.slug());
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
@@ -103,6 +112,7 @@ public class OnboardingService {
         String email = com.platform.shared.PhoneNormalizer.cleanEmail(c.email());
         try {
             Result r = tx.execute(status -> create(c, slug, phone, email, idempotencyKey));
+            if (phoneVerified) jdbc.sql("UPDATE core.users SET phone_verified_at = now() WHERE phone = :p AND phone_verified_at IS NULL").param("p", phone).update();
             directory.invalidateAll();   // the new host must resolve immediately, not after a cached "unknown" expires
             TokenResponse tokens = null;
             // Sign the owner in on the new tenant's own host context is the client's job; return platform-level tokens.

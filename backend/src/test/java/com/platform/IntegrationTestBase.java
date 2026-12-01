@@ -44,6 +44,7 @@ public abstract class IntegrationTestBase {
         String body = """
                 {"type":"%s","name":"Test %s","slug":"%s","ownerFirstName":"Owner","phone":"%s","password":"s3cretPass!","categories":["%s"]}
                 """.formatted(type, slug, slug, phone, type.equals("STORE") ? "fashion_men" : "general_practice");
+        body = withPhoneCode(body, phone);
         String res = mvc.perform(post("/api/v1/onboarding/tenants").header("Host", "platform.test")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
@@ -51,6 +52,22 @@ public abstract class IntegrationTestBase {
                 .andReturn().getResponse().getContentAsString();
         return new Tenant(slug, JsonPath.read(res, "$.host"), phone,
                 JsonPath.read(res, "$.tokens.accessToken"), JsonPath.read(res, "$.tokens.refreshToken"));
+    }
+
+    /**
+     * Sign-up asks for a WhatsApp code while the platform's WhatsApp number is linked (a few tests link it). Then this asks for the code the way the wizard does and adds it to the
+     * request body; with the number not linked the body is returned unchanged.
+     */
+    protected String withPhoneCode(String body, String phone) throws Exception {
+        String cfg = mvc.perform(get("/api/v1/onboarding/config").header("Host", "platform.test")).andReturn().getResponse().getContentAsString();
+        if (!cfg.contains("\"phoneVerifyEnabled\":true")) return body;
+        int before = FakeEvolutionApi.CALLS.size();
+        String sent = mvc.perform(post("/api/v1/onboarding/phone/send").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"" + phone + "\"}")).andReturn().getResponse().getContentAsString();
+        if (!sent.contains("\"SENT\"")) return body;
+        var calls = FakeEvolutionApi.CALLS.subList(before, FakeEvolutionApi.CALLS.size()).stream().filter(c -> c.path().equals("/message/sendText/platform-main")).toList();
+        var m = java.util.regex.Pattern.compile("(\\d{4})(?!\\d)").matcher(calls.get(calls.size() - 1).body().get("text").toString().split("\n")[0]);
+        if (!m.find()) return body;
+        return body.replaceFirst("\\}\\s*$", ",\"code\":\"" + m.group(1) + "\"}");
     }
 
     protected ResultActions onHost(String host, String token, String method, String path, String body) throws Exception {

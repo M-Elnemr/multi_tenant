@@ -4,7 +4,8 @@
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { api, newKey } from "@/lib/client";
+import { ApiError, api, newKey } from "@/lib/client";
+import { OtpBoxes } from "@/components/otp-boxes";
 import { PhoneInput } from "@/components/inputs";
 import { useAction, useApi } from "@/components/hooks";
 import { CategoryPicker, categoriesValid, type CategoryOption } from "@/components/category-picker";
@@ -62,6 +63,13 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
   const [done, setDone] = useState<{ host: string; tenantId: string } | null>(null);
   const [opening, setOpening] = useState(false);
   const [ready, setReady] = useState(false);
+  // The WhatsApp code step exists only while the platform's WhatsApp number is linked (the server says so); otherwise sign-up is the two steps it always was.
+  const cfg = useApi<{ phoneVerifyEnabled: boolean; codeLength: number }>("onboarding/config");
+  const verifyOn = cfg.data?.phoneVerifyEnabled ?? false;
+  const codeLen = cfg.data?.codeLength ?? 4;
+  const [code, setCode] = useState("");
+  const [resendAt, setResendAt] = useState(0);
+  const [tick, setTick] = useState(() => Date.now());
 
   // Debounced live availability check; state is only written after the response arrives.
   useEffect(() => {
@@ -99,12 +107,28 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
 
   const create = useAction(async () => {
     const r = await api<{ host: string; tenant: { id: string } }>("onboarding/tenants", {
-      body: { type, name: name.trim(), slug, ownerFirstName: name.trim(), phone: owner.phone.trim(), password: owner.password, locale, categories: cats, otherCategory: cats.includes("other") ? otherCat.trim() : undefined },
+      body: { type, name: name.trim(), slug, ownerFirstName: name.trim(), phone: owner.phone.trim(), password: owner.password, locale, categories: cats, otherCategory: cats.includes("other") ? otherCat.trim() : undefined, code: step === 3 && code.length === codeLen ? code : undefined },
       idempotencyKey: key,
     });
     trackStep("/register/~done");
     setDone({ host: r.host, tenantId: r.tenant.id });   // the session stays: opening the dashboard signs in on the new site without asking again
   });
+
+  const go = (s: number) => { setDirn(s > step ? 1 : -1); setStep(s); };
+  // Step 2 sends the code and moves on to step 3; if the server cannot send it (platform number down) the account is simply created without the code.
+  const send = useAction(async () => {
+    const r = await api<{ verification: string; resendAfter: number }>("onboarding/phone/send", { body: { phone: owner.phone.trim() } });
+    if (r.verification === "SENT") { setCode(""); setResendAt(Date.now() + r.resendAfter * 1000); setTick(Date.now()); go(3); }
+    else await create.run();
+  });
+  const resend = useAction(async () => {
+    const r = await api<{ verification: string; resendAfter: number }>("onboarding/phone/send", { body: { phone: owner.phone.trim() } });
+    setCode(""); setResendAt(Date.now() + (r.resendAfter || 45) * 1000); setTick(Date.now());
+  });
+  useEffect(() => { if (step !== 3) return; const id = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(id); }, [step]);
+  const wait = Math.max(0, Math.ceil((resendAt - tick) / 1000));
+  /** A friendly message in the page language for the errors the code step can get. */
+  const codeProblem = (e: unknown) => (e instanceof ApiError ? ({ INVALID_CODE: t("reg2.codeWrong"), CODE_REQUIRED: t("reg2.codeWrong"), TOO_MANY_ATTEMPTS: t("reg2.codeLocked"), RESEND_TOO_SOON: t("reg2.resendWait") } as Record<string, string>)[e.code] : undefined);
 
   const next = type === "STORE" ? "/dashboard/welcome" : "/dashboard";
   const openDashboard = async () => {
@@ -130,7 +154,6 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
   const touched = useRef(false);
   const onStart = () => { if (!touched.current) { touched.current = true; trackStep("/register/~typing"); } };
 
-  const go = (s: number) => { setDirn(s > step ? 1 : -1); setStep(s); };
   const th = type ? THEME[type] : THEME.STORE;
   const step1ok = name.trim().length >= 2 && (cats.length === 0 || categoriesValid(cats, otherCat));
   const step2ok = validMobile(owner.phone) && owner.password.length >= 8 && avail === "ok";
@@ -191,10 +214,10 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
             {!done && (
               <div className="mb-8">
                 <div className="mb-3 flex items-center justify-between text-xs font-semibold text-slate-500">
-                  <span>{t("reg2.step", { n: step, total: 2 })}</span>
+                  <span>{t("reg2.step", { n: step, total: verifyOn ? 3 : 2 })}</span>
                   {step === 1 && !initialType && <button type="button" onClick={() => { setType(null); setCats([]); setOtherCat(""); }} className="hover:text-slate-900">{t("reg2.back")}</button>}
                 </div>
-                <div className="flex gap-1.5">{[1, 2].map((s) => <span key={s} className="h-1 flex-1 overflow-hidden rounded-full bg-black/[.06]"><motion.span className="block h-full origin-left rounded-full rtl:origin-right" style={{ background: th.accent }} initial={false} animate={{ scaleX: step >= s ? 1 : 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} /></span>)}</div>
+                <div className="flex gap-1.5">{(verifyOn ? [1, 2, 3] : [1, 2]).map((s) => <span key={s} className="h-1 flex-1 overflow-hidden rounded-full bg-black/[.06]"><motion.span className="block h-full origin-left rounded-full rtl:origin-right" style={{ background: th.accent }} initial={false} animate={{ scaleX: step >= s ? 1 : 0 }} transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }} /></span>)}</div>
               </div>
             )}
             <AnimatePresence mode="wait" custom={dirn} initial={false}>
@@ -219,14 +242,14 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                     {t("reg2.next")}<Icon name="arrow" className="h-5 w-5 flip-rtl" />
                   </button>
                 </motion.form>
-              ) : (
+              ) : step === 2 ? (
                 <motion.form key="s2" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-5"
-                  onSubmit={(e) => { e.preventDefault(); setTried(true); if (step2ok) { trackStep("/register/~submit"); void create.run(); } }}>
+                  onSubmit={(e) => { e.preventDefault(); setTried(true); if (step2ok) { trackStep("/register/~submit"); if (verifyOn) void send.run(); else void create.run(); } }}>
                   <div>
                     <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s2")}</h1>
                     <p className="mt-2 text-slate-500">{t("reg2.s2Hint")}</p>
                   </div>
-                  <Field label={t("register.phone")} hint={t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : undefined}>
+                  <Field label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : undefined}>
                     <PhoneInput value={owner.phone} onValue={(phone) => setOwner({ ...owner, phone })} required />
                   </Field>
                   <Field label={t("login.password")} hint={t("login.passwordRule")} error={tried && owner.password.length < 8 ? t("login.passwordRule") : undefined}>
@@ -262,15 +285,34 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                       {bill.map((k) => <li key={k} className="flex items-start gap-2 text-[13px] leading-relaxed text-slate-600"><Icon name="check" className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: th.accent }} />{t(k)}</li>)}
                     </ul>
                   </div>
-                  <ErrorText error={create.error} />
+                  <ErrorText error={send.error ?? create.error} />
                   <div className="flex gap-2">
                     <button type="button" onClick={() => go(1)} className="h-13 rounded-2xl border border-black/10 bg-white px-5 font-semibold text-slate-700 transition hover:bg-slate-50">{t("reg2.back")}</button>
-                    <button type="submit" disabled={create.loading} className={`flex h-13 flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-60 ${th.btn}`}>
-                      {create.loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="sparkles" className="h-5 w-5" />}
-                      {type === "SERVICE" ? t("reg2.createService") : type === "STORE" ? t("reg2.createStore") : type === "LAWYER" ? t("reg2.createLawyer") : t("reg2.createClinic")}
+                    <button type="submit" disabled={create.loading || send.loading} className={`flex h-13 flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-60 ${th.btn}`}>
+                      {create.loading || send.loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name={verifyOn ? "arrow" : "sparkles"} className={`h-5 w-5 ${verifyOn ? "flip-rtl" : ""}`} />}
+                      {verifyOn ? t("reg2.next") : type === "SERVICE" ? t("reg2.createService") : type === "STORE" ? t("reg2.createStore") : type === "LAWYER" ? t("reg2.createLawyer") : t("reg2.createClinic")}
                     </button>
                   </div>
                   <p className="text-center text-xs text-slate-500">{t("register.reassure")} · <Link href="/privacy" className="underline">{t("reg2.terms")}</Link></p>
+                </motion.form>
+              ) : (
+                <motion.form key="s3" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-6"
+                  onSubmit={(e) => { e.preventDefault(); if (code.length === codeLen) void create.run(); }}>
+                  <div>
+                    <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s3")}</h1>
+                    <p className="mt-2 text-slate-500">{t("reg2.s3Hint")} <bdi dir="ltr" className="font-semibold text-slate-800">{owner.phone.trim()}</bdi></p>
+                  </div>
+                  <OtpBoxes length={codeLen} value={code} onChange={setCode} onComplete={() => void create.run()} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />
+                  {create.error ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(create.error) ?? (create.error instanceof Error ? create.error.message : "")}</p> : null}
+                  <ErrorText error={resend.error && !codeProblem(resend.error) ? resend.error : null} />
+                  {resend.error && codeProblem(resend.error) ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(resend.error)}</p> : null}
+                  <button type="submit" disabled={create.loading || code.length !== codeLen} className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-40 ${th.btn}`}>
+                    {create.loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="sparkles" className="h-5 w-5" />}{t("reg2.confirm")}
+                  </button>
+                  <div className="flex items-center justify-between text-sm">
+                    <button type="button" onClick={() => { create.setError(null); go(2); }} className="min-h-11 font-semibold text-slate-600 hover:text-slate-900">{t("reg2.changeNumber")}</button>
+                    <button type="button" disabled={wait > 0 || resend.loading} onClick={() => { create.setError(null); void resend.run(); }} className="min-h-11 font-semibold disabled:text-slate-400" style={{ color: wait > 0 ? undefined : th.accent }}>{wait > 0 ? t("reg2.resendIn", { s: wait }) : t("reg2.resend")}</button>
+                  </div>
                 </motion.form>
               )}
             </AnimatePresence>

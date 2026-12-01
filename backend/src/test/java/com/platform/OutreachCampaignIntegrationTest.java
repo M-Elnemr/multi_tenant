@@ -9,7 +9,6 @@ import com.jayway.jsonpath.JsonPath;
 import com.platform.outreach.CampaignRunner;
 import com.platform.outreach.ImportTokenService;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +32,13 @@ class OutreachCampaignIntegrationTest extends IntegrationTestBase {
     @AfterEach void done() { runner.setClock(Clock.systemUTC()); FakeEvolutionApi.reset(); jdbc.sql("DELETE FROM outreach.settings").update(); }
 
     /** 12:00 in Cairo: outside the quiet hours whatever the machine's own time is. */
-    void noon() { runner.setClock(Clock.fixed(Instant.parse("2026-11-30T10:00:00Z"), ZoneId.of("UTC"))); }
+    void noon() { runner.setClock(cairo(12, 0)); }
+
+    /** Today's date at this time in Cairo (the daily counters use the real date, so the pinned clock must be on the same day). */
+    static Clock cairo(int hour, int minute) {
+        ZoneId z = ZoneId.of("Africa/Cairo");
+        return Clock.fixed(java.time.LocalDate.now(z).atTime(hour, minute).atZone(z).toInstant(), z);
+    }
 
     String admin() throws Exception {
         Tenant seed = onboard("STORE");
@@ -157,7 +162,7 @@ class OutreachCampaignIntegrationTest extends IntegrationTestBase {
         List<Long> ids = prospects(tag, "عيادة 1", "clinic", phone(), "عيادة 2", "clinic", phone(), "عيادة 3", "clinic", phone());
         long camp = start(admin, ch, ids, "أهلاً {name}");
 
-        runner.setClock(Clock.fixed(Instant.parse("2026-11-30T21:30:00Z"), ZoneId.of("UTC")));   // 23:30 in Cairo
+        runner.setClock(cairo(23, 30));
         runner.step(camp);
         assertThat(sends()).isZero();
         onHost("platform.test", admin, "GET", API + "/campaigns/" + camp, null).andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Quiet hours")));

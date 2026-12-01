@@ -62,7 +62,7 @@ public class CampaignRunner {
     }
 
     /** One step of one campaign: gate checks, claim a recipient, send, schedule the next. Public for tests. */
-    public void step(long campaignId) {
+    public synchronized void step(long campaignId) {   // one step at a time: the scheduler and a direct call (tests) never claim two recipients before the daily limit is counted
         Map<String, Object> c = jdbc.sql("SELECT c.id, c.channel_id, c.template, c.status, c.sent_since_break, c.break_after, c.consecutive_failures, c.last_hash FROM outreach.campaigns c WHERE c.id = :id").param("id", campaignId).query().listOfRows().stream().findFirst().orElse(null);
         if (c == null || !"RUNNING".equals(c.get("status"))) return;
         long channelId = ((Number) c.get("channel_id")).longValue();
