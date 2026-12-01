@@ -20,9 +20,14 @@ import { DoctorsWebsiteCard as DoctorsCard } from "../clinic-website";
 import { FieldsStep, type FieldDef, type StepCtx } from "./fields-step";
 import { DemoNotice, SaveBar, useL } from "./kit";
 import { ConnectStep } from "./connect-step";
+import BrandingCard from "../branding";
+import { BookingStep, CredentialsStep, GoogleStep, PostsStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
+import { SalesStep, StoreGoogleStep, StorePostsStep, StoreWhatsAppStep } from "./shop-steps";
+import { ClinicBookingStep, ClinicDirectoryStep, ClinicWebsiteStep } from "./clinic-steps";
+import ClinicSchedule from "@/app/t-clinic/dashboard/schedule/page";
 
 type Pair = [string, string];
-export type StepDef = { key: string; title: Pair; hint: Pair; icon: IconName; siteHref?: (ctx: StepCtx, state: { template?: string }) => string; render: (ctx: StepCtx) => ReactNode };
+export type StepDef = { key: string; title: Pair; hint: Pair; icon: IconName; siteHref?: string | ((ctx: StepCtx, state: { template?: string }) => string); render: (ctx: StepCtx) => ReactNode };
 
 const PROFILE: Record<BizType, string> = { STORE: "store/profile", SERVICE: "store/profile", CLINIC: "clinic/profile", LAWYER: "lawyer/profile" };
 
@@ -237,12 +242,18 @@ function storeSteps(service: boolean): StepDef[] {
     { key: "media", title: T("الشعار والغلاف", "Logo and cover"), hint: T("الصور اللي بتعرّف الناس بيك.", "The pictures that make you recognisable."), icon: "camera", render: (c) => <MediaStep ctx={c} /> },
     { key: "contact", title: T("التواصل والمواعيد", "Contact and hours"), hint: T("إزاي العميل يوصلك، وإمتى تكون فاتح.", "How customers reach you, and when you are open."), icon: "phone",
       render: (c) => <FieldsStep ctx={c} endpoint="store/profile" hours fields={[f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("addressText", "العنوان", "Address"), f("mapsUrl", "رابط الخريطة", "Map link", { ltr: true }), ...SOCIAL, f("closedMessage", "رسالة وقت الإغلاق", "Message when closed")]} /> },
+    { key: "policies", title: T("السياسات", "Policies"), hint: T(service ? "الخصوصية والشروط اللي بتظهر لعملائك." : "الشحن والاسترجاع والخصوصية والشروط اللي بتظهر لعملائك.", service ? "The privacy and terms your customers see." : "The shipping, return, privacy and terms texts your customers see."), icon: "shield", siteHref: "/",
+      render: (c) => <FieldsStep ctx={c} endpoint="store/profile" fields={service ? [f("privacyPolicy", "سياسة الخصوصية", "Privacy policy", { multiline: true }), f("termsText", "الشروط والأحكام", "Terms", { multiline: true })] : [f("shippingPolicy", "سياسة الشحن", "Shipping policy", { multiline: true }), f("returnPolicy", "سياسة الاسترجاع", "Return policy", { multiline: true }), f("privacyPolicy", "سياسة الخصوصية", "Privacy policy", { multiline: true }), f("termsText", "الشروط والأحكام", "Terms", { multiline: true })]} /> },
     service
       ? { key: "services", title: T("الخدمات", "Services"), hint: T("الخدمات اللي بتقدمها ومواعيد الحجز.", "The services you offer and the booking hours."), icon: "services", render: (c) => <ServiceBizServicesStep ctx={c} /> }
       : { key: "products", title: T("المنتجات", "Products"), hint: T("ضيف أول منتجاتك عشان المتجر يبان كامل.", "Add your first products so the shop looks complete."), icon: "box", render: (c) => <ProductsStep ctx={c} /> },
+    ...(service ? [] : [{ key: "sales", title: T("الدفع والتوصيل", "Payment and delivery"), hint: T("طرق الدفع وطرق الشحن.", "How customers pay and how you deliver."), icon: "billing" as IconName, render: (c: StepCtx) => <SalesStep ctx={c} /> }]),
     { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار شكل موقعك. بعد المنتجات عشان القوالب بتتأثر بعددها.", "Pick how your site looks. After the products, because designs depend on how many you have."), icon: "palette",
       render: (c) => <Embedded ctx={c}><TemplatePicker /></Embedded> },
-    { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط واتساب والسوشيال وحدد الرد الآلي.", "Connect WhatsApp and social media and set the auto-replies."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+    { key: "google", title: T("جوجل والتتبع", "Google and tracking"), hint: T("ظهورك في جوجل ومتابعة الزوار وملفات المنتجات.", "Being found on Google, tracking visitors and product feeds."), icon: "globe", render: (c) => <StoreGoogleStep ctx={c} /> },
+    { key: "whatsapp", title: T("واتساب والتقرير", "WhatsApp and report"), hint: T("اربط واتساب وفعّل التقرير اليومي.", "Link WhatsApp and turn on the daily report."), icon: "chat", render: (c) => <StoreWhatsAppStep ctx={c} /> },
+    { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط فيسبوك وإنستجرام وحدد الرد الآلي.", "Connect Facebook and Instagram and set the auto-replies."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+    { key: "posts", title: T("منشورات بموافقتك", "Posts with your approval"), hint: T("منشورات بتتجهز وبتنزل بعد موافقتك.", "Posts are prepared and go out after you approve them."), icon: "sparkles", render: (c) => <StorePostsStep ctx={c} /> },
   ];
 }
 
@@ -253,10 +264,14 @@ const CLINIC_STEPS: StepDef[] = [
   { key: "doctors", title: T("الأطباء", "Doctors"), hint: T("ظهور الأطباء على الموقع: الصورة والتعريف.", "How doctors appear on the site: photo and introduction."), icon: "doctor",
     render: (c) => <Embedded ctx={c}><DoctorsHint /></Embedded> },
   { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الكشف ومدتها.", "Types of visit and how long they take."), icon: "services", render: (c) => <ServicesStep ctx={c} /> },
+  { key: "booking", title: T("الحجز أونلاين", "Online booking"), hint: T("شغّل الحجز أونلاين وحدد قواعده وطرق الدفع.", "Turn online booking on and set its rules and payment ways."), icon: "calendar", siteHref: "/book", render: (c) => <ClinicBookingStep ctx={c} /> },
+  { key: "schedule", title: T("مواعيد الأطباء", "Doctors' schedule"), hint: T("الأيام والساعات اللي بيقبل فيها كل طبيب حجز.", "The days and hours each doctor takes bookings."), icon: "clock", siteHref: "/book", render: (c) => <Embedded ctx={c}><ClinicSchedule /></Embedded> },
   { key: "contact", title: T("التواصل والمواعيد", "Contact and hours"), hint: T("العنوان والمواعيد والأسئلة الشائعة.", "Address, hours and frequently asked questions."), icon: "phone",
     render: (c) => <FieldsStep ctx={c} endpoint="clinic/profile" hours faqKey="faqs" fields={[f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("mapsUrl", "رابط الخريطة", "Map link", { ltr: true }), ...SOCIAL, f("closedMessage", "رسالة وقت الإغلاق", "Message when closed")]} /> },
+  { key: "website", title: T("المعرض والفروع", "Gallery and branches"), hint: T("صور العيادة والإعلان والفروع بعناوينها ومدنها.", "Clinic photos, the announcement and each branch with its address and city."), icon: "grid", render: (c) => <ClinicWebsiteStep ctx={c} /> },
   { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار شكل موقع العيادة.", "Pick how the clinic website looks."), icon: "palette",
     render: (c) => <Embedded ctx={c}><TemplateGallery ids={CLINIC_TEMPLATE_IDS} looks={CLINIC_LOOKS} profilePath="clinic/profile" prefix="ctpl" fallback="clear" categoryKey="galcat" /></Embedded> },
+  { key: "directory", title: T("دليل الأطباء وجوجل", "Doctors directory and Google"), hint: T("خلّي عيادتك تظهر في الدليل وفي جوجل.", "Make your clinic appear in the directory and on Google."), icon: "globe", render: (c) => <ClinicDirectoryStep ctx={c} /> },
   { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط واتساب والسوشيال وحدد الرد الآلي.", "Connect WhatsApp and social media and set the auto-replies."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
 ];
 
@@ -265,13 +280,20 @@ const LAWYER_STEPS: StepDef[] = [
     render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" fields={[f("displayName", "اسمك أو اسم المكتب", "Your name or the office name", { required: true }), f("title", "اللقب", "Title", { placeholder: T("مثال: المحامي / الأستاذ", "e.g. Attorney at law") }), f("headline", "جملة تعريفية", "Headline"), f("bio", "نبذة عنك", "About you", { multiline: true })]} /> },
   { key: "media", title: T("الصورة والغلاف", "Photo and cover"), hint: T("صورتك وصورة الغلاف.", "Your photo and the cover picture."), icon: "camera", render: (c) => <MediaStep ctx={c} /> },
   { key: "areas", title: T("التخصصات", "Practice areas"), hint: T("اختار مجالات شغلك.", "Choose your fields of work."), icon: "gavel", render: (c) => <AreasStep ctx={c} /> },
-  { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الاستشارات والخدمات اللي بتقدمها.", "The kinds of consultations and services you offer."), icon: "services", render: (c) => <ServicesStep ctx={c} /> },
-  { key: "hours", title: T("مواعيد الحجز", "Booking hours"), hint: T("الأيام والساعات اللي تقبل فيها حجز.", "The days and hours you accept bookings."), icon: "clock", render: (c) => <Embedded ctx={c}><LawyerHours /></Embedded> },
-  { key: "contact", title: T("التواصل", "Contact"), hint: T("العنوان والتليفون والسوشيال والأسئلة الشائعة.", "Address, phone, social links and frequently asked questions."), icon: "phone",
-    render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" faqKey="faq" fields={[f("officeAddress", "عنوان المكتب", "Office address"), f("officeCity", "المدينة", "City"), f("mapUrl", "رابط الخريطة", "Map link", { ltr: true }), f("phone", "التليفون", "Phone", { ltr: true }), f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("email", "الإيميل", "Email", { ltr: true }),
+  { key: "credentials", title: T("المؤهلات والخبرة", "Credentials and experience"), hint: T("رقم القيد والخبرة والإنجازات والمؤهلات: بتبني الثقة.", "Bar number, experience, achievements and education: they build trust."), icon: "gavel", render: (c) => <CredentialsStep ctx={c} /> },
+  { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الاستشارات والخدمات اللي بتقدمها.", "The kinds of consultations and services you offer."), icon: "services", siteHref: "/book", render: (c) => <ServicesStep ctx={c} /> },
+  { key: "hours", title: T("مواعيد الحجز", "Booking hours"), hint: T("الأيام والساعات اللي تقبل فيها حجز.", "The days and hours you accept bookings."), icon: "clock", siteHref: "/book", render: (c) => <Embedded ctx={c}><LawyerHours /></Embedded> },
+  { key: "booking", title: T("الحجز أونلاين", "Online booking"), hint: T("شغّل الحجز أونلاين وحدد قواعده.", "Turn online booking on and set its rules."), icon: "calendar", siteHref: "/book", render: (c) => <BookingStep ctx={c} /> },
+  { key: "contact", title: T("التواصل", "Contact"), hint: T("العنوان والتليفون والسوشيال.", "Address, phone and social links."), icon: "phone",
+    render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" fields={[f("officeAddress", "عنوان المكتب", "Office address"), f("officeCity", "المدينة", "City"), f("mapUrl", "رابط الخريطة", "Map link", { ltr: true }), f("phone", "التليفون", "Phone", { ltr: true }), f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("email", "الإيميل", "Email", { ltr: true }),
       f("social.facebook", "فيسبوك", "Facebook", { ltr: true }), f("social.instagram", "إنستجرام", "Instagram", { ltr: true }), f("social.linkedin", "لينكدإن", "LinkedIn", { ltr: true }), f("social.youtube", "يوتيوب", "YouTube", { ltr: true }), f("botWelcome", "رسالة ترحيب البوت", "Bot welcome message")]} /> },
-  { key: "design", title: T("القالب", "Design"), hint: T("اختار تصميم الموقع.", "Pick the website design."), icon: "palette", siteHref: (_c, s) => (s.template ? `/?tpl=${s.template}` : "/"), render: (c) => <LawyerDesignStep ctx={c} /> },
-  { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط واتساب والسوشيال وفعّل البوت المجاني.", "Connect WhatsApp and social media and turn on the free bot."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+  { key: "proof", title: T("آراء الموكلين والأسئلة", "Testimonials and FAQ"), hint: T("آراء حقيقية وأسئلة شائعة بتزوّد ثقة الزائر وظهورك في جوجل.", "Real testimonials and common questions that raise trust and help Google."), icon: "star", render: (c) => <ProofStep ctx={c} /> },
+  { key: "google", title: T("الظهور في جوجل والدليل", "Google and the directory"), hint: T("خلّي مكتبك يظهر في جوجل وفي دليل المحامين العام.", "Make your office appear on Google and in the public lawyers' directory."), icon: "globe", render: (c) => <GoogleStep ctx={c} /> },
+  { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار تصميم الموقع وألوانه.", "Pick the website design and its colours."), icon: "palette", siteHref: (_c, s) => (s.template ? `/?tpl=${s.template}` : "/"),
+    render: (c) => <div className="space-y-6"><LawyerDesignStep ctx={c} /><BrandingCard /></div> },
+  { key: "whatsapp", title: T("واتساب والتقارير", "WhatsApp and reports"), hint: T("اربط واتساب وفعّل التقرير اليومي ورسائل الموكلين.", "Link WhatsApp and turn on the daily report and client messages."), icon: "chat", render: (c) => <WhatsAppStep ctx={c} /> },
+  { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط فيسبوك وإنستجرام وفعّل البوت المجاني.", "Connect Facebook and Instagram and turn on the free bot."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+  { key: "posts", title: T("منشورات جاهزة", "Ready-made posts"), hint: T("منشورات جاهزة بتتنشر على صفحتك بعد ما تربطها.", "Ready-made posts published on your page once it is connected."), icon: "sparkles", render: (c) => <PostsStep ctx={c} /> },
 ];
 
 function DoctorsHint() {

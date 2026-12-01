@@ -63,7 +63,7 @@ export function GetStarted() {
           <span className="shrink-0 rounded-full bg-amber-200 px-3 py-1 text-xs font-bold">{L("روح له", "Go to it")}</span>
         </button>
       ) : null}
-      <StepShell title={L(step.title[0], step.title[1])} hint={L(step.hint[0], step.hint[1])} siteHref="/">{step.render(ctx)}</StepShell>
+      <StepShell title={L(step.title[0], step.title[1])} hint={L(step.hint[0], step.hint[1])} siteHref={typeof step.siteHref === "function" ? step.siteHref(ctx, {}) : (step.siteHref ?? "/")}>{step.render(ctx)}</StepShell>
       <ErrorText error={err ?? ob.error} />
       <div className="sticky bottom-[calc(var(--tabbar-h,4rem)+0.5rem)] z-20 flex items-center justify-between gap-3 rounded-[18px] bg-surface/95 p-3 shadow-[0_10px_30px_-10px_rgba(16,18,24,.35)] ring-1 ring-line-strong backdrop-blur lg:bottom-4">
         <Button variant="secondary" size="lg" disabled={idx === 0} onClick={() => go(steps[idx - 1].key)}>{L("السابق", "Previous")}</Button>

@@ -1,0 +1,227 @@
+"use client";
+
+import { useState } from "react";
+import { api } from "@/lib/client";
+import { useFieldErrors } from "@/lib/use-field-errors";
+import { BookingRulesCard } from "@/components/lawyer/booking-rules";
+import { ClientMessagesCard } from "@/components/lawyer/client-messages";
+import { SeoCard, seoChecks, type SeoFields } from "@/components/lawyer/seo-card";
+import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
+import { Switch } from "@/components/overlay";
+import { useApi } from "../../hooks";
+import { Icon } from "../../icons";
+import { useToast } from "../../toast";
+import { Alert, Button, ErrorText, Field, Input, Loading, Select } from "../../ui";
+import { FaqEditor, type StepCtx } from "./fields-step";
+import { SaveBar, useL } from "./kit";
+import { VisibilityChecklist } from "./visibility";
+
+const link = "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface";
+
+type Row = Record<string, string>;
+type Col = { k: string; label: [string, string]; ltr?: boolean; placeholder?: [string, string]; wide?: boolean };
+
+/** Rows of small inputs with add and remove: achievements, education. Nothing is pre-filled (no invented figures). */
+function Rows({ rows, onChange, cols, addLabel }: { rows: Row[]; onChange: (r: Row[]) => void; cols: Col[]; addLabel: string }) {
+  const { L } = useL();
+  return (
+    <div className="space-y-2">
+      {rows.map((r, i) => (
+        <div key={i} className="grid gap-2 rounded-[14px] bg-surface-2 p-3 ring-1 ring-line sm:grid-cols-3">
+          {cols.map((c) => <Input key={c.k} dir={c.ltr ? "ltr" : undefined} value={r[c.k] ?? ""} placeholder={`${L(c.label[0], c.label[1])}${c.placeholder ? ` — ${L(c.placeholder[0], c.placeholder[1])}` : ""}`} onChange={(e) => onChange(rows.map((x, k) => (k === i ? { ...x, [c.k]: e.target.value } : x)))} />)}
+          <button type="button" onClick={() => onChange(rows.filter((_, k) => k !== i))} className="min-h-9 text-start text-xs font-semibold text-red-600 sm:col-span-3">{L("احذف", "Remove")}</button>
+        </div>
+      ))}
+      <Button size="sm" variant="secondary" onClick={() => onChange([...rows, Object.fromEntries(cols.map((c) => [c.k, ""]))])}>+ {addLabel}</Button>
+    </div>
+  );
+}
+
+type Profile = SeoFields & Record<string, unknown>;
+
+// ---------------------------------------------------------------------------------------------------------------------------- credentials
+/** Bar number and level, years of experience, achievements and education: what makes a visitor trust the office. Real facts only; nothing is suggested. */
+export function CredentialsStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const toast = useToast();
+  const q = useApi<Profile>("lawyer/profile");
+  const [d, setD] = useState<Record<string, unknown>>({});
+  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
+  const val = <T,>(k: string, fallback: T) => (k in d ? (d[k] as T) : ((q.data![k] as T | undefined) ?? fallback));
+  const set = (k: string, v: unknown) => { setD({ ...d, [k]: v }); setSaved(false); };
+  const years = String(val<number | string>("yearsExperience", ""));
+  const save = async () => {
+    setSaving(true); setErr(null);
+    try {
+      const body: Record<string, unknown> = { barNumber: val("barNumber", ""), barLevel: val("barLevel", ""), achievements: val<Row[]>("achievements", []).filter((x) => x.value?.trim() && x.label?.trim()), education: val<Row[]>("education", []).filter((x) => x.title?.trim()) };
+      if (years.trim() !== "") body.yearsExperience = Number(years.replace(/\D/g, "")) || 0;
+      await api("lawyer/profile", { method: "PATCH", body });
+      await ctx.markDone(); setD({}); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
+    } catch (e) { setErr(e); } finally { setSaving(false); }
+  };
+  return (
+    <div className="space-y-5">
+      <Alert tone="blue">{L("اكتب بياناتك الحقيقية بس. مفيش أمثلة هنا عشان الأرقام والمؤهلات لازم تكون صح.", "Write your real details only. There are no examples here because numbers and qualifications must be true.")}</Alert>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={L("رقم القيد بالنقابة", "Bar registration number")}><Input dir="ltr" value={val("barNumber", "")} onChange={(e) => set("barNumber", e.target.value)} /></Field>
+        <Field label={L("درجة القيد", "Bar level")}><Input value={val("barLevel", "")} onChange={(e) => set("barLevel", e.target.value)} placeholder={L("مثال: النقض", "e.g. Cassation")} /></Field>
+        <Field label={L("سنين الخبرة", "Years of experience")}><Input dir="ltr" inputMode="numeric" value={years} onChange={(e) => set("yearsExperience", e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
+      </div>
+      <Field label={L("إنجازات بالأرقام", "Achievements in numbers")} hint={L("زي: القيمة «١٢» والوصف «سنة خبرة». بتظهر في موقعك.", "Like value «12» and label «years of experience». Shown on your site.")}>
+        <Rows rows={val<Row[]>("achievements", [])} onChange={(r) => set("achievements", r)} addLabel={L("إنجاز", "Achievement")} cols={[{ k: "value", label: ["القيمة", "Value"], ltr: true }, { k: "label", label: ["الوصف", "Label"] }]} />
+      </Field>
+      <Field label={L("المؤهلات", "Education")}>
+        <Rows rows={val<Row[]>("education", [])} onChange={(r) => set("education", r)} addLabel={L("مؤهل", "Qualification")} cols={[{ k: "title", label: ["المؤهل", "Qualification"] }, { k: "place", label: ["الجهة", "Institution"] }, { k: "year", label: ["السنة", "Year"], ltr: true }]} />
+      </Field>
+      <ErrorText error={err} />
+      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- testimonials + FAQ
+type Testimonial = { name: string; text: string; rating: number };
+export function ProofStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const toast = useToast();
+  const q = useApi<Profile>("lawyer/profile");
+  const [t, setT] = useState<Testimonial[] | null>(null), [faq, setFaq] = useState<{ q: string; a: string }[] | null>(null);
+  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
+  const tn = t ?? ((q.data.testimonials as Testimonial[] | undefined) ?? []);
+  const fq = faq ?? q.data.faq ?? [];
+  const save = async () => {
+    setSaving(true); setErr(null);
+    try {
+      await api("lawyer/profile", { method: "PATCH", body: { testimonials: tn.filter((x) => x.name.trim() && x.text.trim()), faq: fq.filter((x) => x.q.trim() && x.a.trim()) } });
+      await ctx.markDone(); setT(null); setFaq(null); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
+    } catch (e) { setErr(e); } finally { setSaving(false); }
+  };
+  return (
+    <div className="space-y-5">
+      <Alert tone="amber">{L("آراء الموكلين لازم تكون حقيقية وبإذنهم. مفيش مثال جاهز لها عشان ما ننشرش آراء مش حقيقية.", "Client testimonials must be real and used with permission. There is no ready example, so fake reviews are never published.")}</Alert>
+      <Field label={L("آراء الموكلين", "Client testimonials")}>
+        <div className="space-y-2">
+          {tn.map((x, i) => (
+            <div key={i} className="space-y-2 rounded-[14px] bg-surface-2 p-3 ring-1 ring-line">
+              <div className="grid gap-2 sm:grid-cols-[1fr_8rem]">
+                <Input value={x.name} placeholder={L("اسم الموكل (أو الأول بس)", "Client name (or first name)")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, name: e.target.value } : v))); setSaved(false); }} />
+                <Select value={String(x.rating)} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, rating: Number(e.target.value) } : v))); setSaved(false); }}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</Select>
+              </div>
+              <Input value={x.text} placeholder={L("نص الرأي", "The testimonial")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, text: e.target.value } : v))); setSaved(false); }} />
+              <button type="button" onClick={() => { setT(tn.filter((_, k) => k !== i)); setSaved(false); }} className="min-h-9 text-xs font-semibold text-red-600">{L("احذف", "Remove")}</button>
+            </div>
+          ))}
+          <Button size="sm" variant="secondary" onClick={() => { setT([...tn, { name: "", text: "", rating: 5 }]); setSaved(false); }}>+ {L("رأي", "Testimonial")}</Button>
+        </div>
+      </Field>
+      <FaqEditor type="LAWYER" value={fq} onChange={(v) => { setFaq(v); setSaved(false); }} />
+      <ErrorText error={err} />
+      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- Google and the directory
+type Domain = { id: string; host: string; verified: boolean; primary: boolean };
+/** «الظهور في جوجل والدليل»: the same card as the Website screen (score, place, directory switch, Google review link) plus what the directory needs, ticked or with a link to fix it. */
+export function GoogleStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const toast = useToast();
+  const q = useApi<Profile>("lawyer/profile");
+  const domains = useApi<Domain[]>("tenant/domains");
+  const fe = useFieldErrors();
+  const [d, setD] = useState<Partial<SeoFields>>({});
+  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
+  const p = { ...q.data, ...d } as Profile;
+  const set = (x: Partial<SeoFields>) => { setD({ ...d, ...x }); setSaved(false); for (const k of Object.keys(x)) fe.clear(k); };
+  const verified = (domains.data ?? []).some((x) => x.verified);
+  const score = (() => { const c = seoChecks(p); return Math.round((c.filter((x) => x.ok).length / c.length) * 100); })();
+  const save = async () => {
+    setSaving(true); setErr(null);
+    try {
+      await api("lawyer/profile", { method: "PATCH", body: { governorate: p.governorate ?? "", listedInDirectory: p.listedInDirectory !== false, googleReviewUrl: p.googleReviewUrl ?? "" } });
+      await ctx.markDone(); setD({}); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
+    } catch (e) { if (!fe.fromError(e)) setErr(e); } finally { setSaving(false); }
+  };
+  return (
+    <div className="space-y-5">
+      <VisibilityChecklist title={L("جاهزيتك لجوجل وللدليل", "Your readiness for Google and the directory")} checks={[
+        { ok: score >= 80, label: L(`جودة صفحتك لجوجل ${score}%`, `Your page quality for Google ${score}%`), fix: { href: "/dashboard/start?tab=identity", label: L("حسّن الهوية", "Improve identity") } },
+        { ok: !!p.governorate || !!p.officeCity, label: L("اخترت مدينتك", "You chose your city") },
+        { ok: p.listedInDirectory !== false, label: L("ظاهر في دليل المحامين", "Shown in the lawyers' directory") },
+        { ok: verified, label: L("عندك عنوان موقع مفعّل (شرط للدليل)", "You have an active website address (required for the directory)"), fix: { href: "/dashboard/domains", label: L("العناوين", "Addresses") } },
+        { ok: (p.practiceAreas ?? []).length >= 3, label: L("٣ تخصصات أو أكتر", "3 or more practice areas"), fix: { href: "/dashboard/start?tab=areas", label: L("التخصصات", "Practice areas") } },
+        { ok: (p.faq ?? []).filter((x) => x.q && x.a).length >= 3, label: L("٣ أسئلة شائعة أو أكتر", "3 or more FAQs"), fix: { href: "/dashboard/start?tab=proof", label: L("الأسئلة", "FAQ") } },
+      ]} />
+      <SeoCard p={p} set={set} err={(k) => fe.err(k)} />
+      <ErrorText error={err} />
+      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- booking
+export function BookingStep({ ctx }: { ctx: StepCtx }) {
+  return <BookingRulesCard write onSaved={() => void ctx.markDone()} />;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- WhatsApp: connect, daily report, messages to clients
+export function WhatsAppStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  return (
+    <div className="space-y-5">
+      <Alert tone="blue">{L("اربط رقم واتساب مكتبك بالـ QR (مجاناً)، وبعدين فعّل التقرير اليومي ورسائل الموكلين. الرسائل ثابتة ومجانية، من رقمك أنت.", "Link your office WhatsApp number with the QR code (free), then turn on the daily report and the client messages. The messages are fixed texts, free, sent from your own number.")}</Alert>
+      <WhatsAppReportCard write />
+      <ClientMessagesCard write />
+      <Button variant="secondary" onClick={() => void ctx.markDone()}>{L("تمام، كمّل", "Done, continue")}</Button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- ready-made posts
+type Library = { connected: boolean; signature: string; items: { id: string; kind: string; seq: number; caption: string; imagePath?: string }[] };
+/** «منشورات جاهزة»: the platform posts one prepared post a day (and a reel a week) on the connected Facebook / Instagram page. Needs a connected page, so the switch waits for one. */
+export function PostsStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const toast = useToast();
+  const lib = useApi<Library>("lawyer/social/library");
+  const p = useApi<{ postLibrary: boolean }>("lawyer/profile");
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<unknown>(null);
+  if (!lib.data || !p.data) return lib.error ? <ErrorText error={lib.error} /> : <Loading variant="detail" />;
+  const on = p.data.postLibrary;
+  const flip = async (v: boolean) => {
+    setBusy(true); setErr(null);
+    try { await api("lawyer/profile", { method: "PATCH", body: { postLibrary: v } }); await Promise.all([p.reload(), lib.reload()]); await ctx.markDone(); toast(v ? L("اتفعّلت المنشورات الجاهزة", "Ready-made posts are on") : L("اتقفلت المنشورات الجاهزة", "Ready-made posts are off")); } catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-4">
+      {!lib.data.connected ? (
+        <Alert tone="amber">
+          <div className="space-y-2">
+            <p>{L("لازم تربط صفحة فيسبوك أو إنستجرام الأول، وبعدين فعّل المنشورات.", "Connect a Facebook or Instagram page first, then turn the posts on.")}</p>
+            <div className="flex flex-wrap gap-2"><a href="/dashboard/channels?tab=meta" target="_blank" rel="noopener" className={link}><Icon name="chat" className="h-4 w-4" />{L("اربط الصفحة", "Connect the page")}</a><Button variant="secondary" onClick={() => void lib.reload()}>{L("حدّث", "Refresh")}</Button></div>
+          </div>
+        </Alert>
+      ) : null}
+      <label className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-2 p-4 ring-1 ring-line">
+        <span><b className="block text-ink">{L("نشر منشورات جاهزة على صفحتك", "Publish ready-made posts on your page")}</b><span className="text-sm text-muted">{L("بوست كل يوم وريل كل أسبوع على صفحتك تلقائياً، بتوقيعك (اسمك وتليفونك ورابط الحجز). تقدر تقفلها في أي وقت.", "One post a day and a reel a week on your page, signed with your name, phone and booking link. You can turn it off any time.")}</span></span>
+        <Switch disabled={busy || !lib.data.connected} label={L("منشورات جاهزة", "Ready-made posts")} checked={on} onChange={(v) => void flip(v)} />
+      </label>
+      <p className="text-sm font-semibold text-ink">{L("توقيع المنشورات", "Post signature")}</p>
+      <pre className="whitespace-pre-wrap rounded-[12px] bg-surface-2 p-3 font-sans text-[13px] text-ink-2 ring-1 ring-line" dir="rtl">{lib.data.signature.trim()}</pre>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {lib.data.items.slice(0, 4).map((i) => (
+          <li key={i.id} className="overflow-hidden rounded-[14px] bg-surface ring-1 ring-line">
+            {/* eslint-disable-next-line @next/next/no-img-element -- a prepared post picture */}
+            {i.imagePath ? <img src={i.imagePath} alt="" loading="lazy" className="aspect-[4/5] w-full object-cover" /> : null}
+            <p className="line-clamp-2 p-2.5 text-xs text-muted">{i.caption.split("\n")[0]}</p>
+          </li>
+        ))}
+      </ul>
+      <ErrorText error={err} />
+    </div>
+  );
+}

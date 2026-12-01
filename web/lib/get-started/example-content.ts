@@ -17,12 +17,18 @@ const TEXT: Record<BizType, Record<string, (name: string) => Pair>> = {
     about: (x) => [`أهلاً بيك في ${x}. بنحرص إن كل منتج عندنا يوصلك بجودة تعجبك وبسعر عادل، وفريقنا موجود للرد على أسئلتك وتجهيز طلبك. قولنا محتاج إيه ونساعدك تختار الأنسب.`, `Welcome to ${x}. We make sure every product reaches you in a quality you will like at a fair price, and our team is here to answer your questions and prepare your order. Tell us what you need and we will help you choose.`],
     announcement: () => ["مرحباً بكم! تابعونا لأحدث المنتجات والعروض.", "Welcome! Follow us for the newest products and offers."],
     closedMessage: () => ["إحنا مقفولين دلوقتي. سيب رسالتك وهنرد عليك أول ما نفتح.", "We are closed right now. Leave your message and we will reply as soon as we open."],
+    shippingPolicy: () => ["بنجهز طلبك ونشحنه في أسرع وقت ممكن، وهنتواصل معاك لتأكيد العنوان وموعد التوصيل.", "We prepare your order and ship it as soon as we can, and we will contact you to confirm the address and delivery time."],
+    returnPolicy: () => ["لو وصلك منتج فيه مشكلة أو مختلف عن المطلوب، كلمنا وهنرتب الاستبدال أو الاسترجاع حسب حالة المنتج.", "If a product arrives with a problem or is not what you ordered, contact us and we will arrange an exchange or a return depending on the product's condition."],
+    privacyPolicy: () => ["بنستخدم بياناتك لتنفيذ طلبك والتواصل معاك فقط، ومبنشاركهاش مع أي جهة غير شركة الشحن اللازمة للتوصيل.", "We use your details only to fulfil your order and contact you, and we share them only with the delivery company needed to deliver."],
+    termsText: () => ["بإتمام الطلب بتوافق على شروط الاستخدام وسياسة الشحن والاسترجاع الموضحة في الموقع.", "By placing an order you agree to the terms of use and the shipping and return policies shown on the site."],
   },
   SERVICE: {
     shortDescription: (x) => [`${x}: خدمة احترافية وحجز مواعيد سهل. احجز موعدك دلوقتي.`, `${x}: professional service and easy booking. Book your appointment now.`],
     about: (x) => [`أهلاً بيك في ${x}. بنقدم خدمتنا بدقة واهتمام بالتفاصيل، وبنحترم وقتك ومواعيدك. احجز موعدك أونلاين أو كلمنا ونرتب لك الأنسب.`, `Welcome to ${x}. We deliver our service with care and attention to detail, and we respect your time. Book online or message us and we will arrange what suits you.`],
     announcement: () => ["احجز موعدك أونلاين بسهولة.", "Book your appointment online, easily."],
     closedMessage: () => ["إحنا مقفولين دلوقتي. سيب رسالتك وهنرد عليك أول ما نفتح.", "We are closed right now. Leave your message and we will reply as soon as we open."],
+    privacyPolicy: () => ["بنستخدم بياناتك لتنفيذ حجزك والتواصل معاك فقط، ومبنشاركهاش مع أي جهة أخرى.", "We use your details only to handle your booking and contact you, and we do not share them with anyone else."],
+    termsText: () => ["بإتمام الحجز بتوافق على شروط الخدمة وسياسة الإلغاء والتعديل الموضحة في الموقع.", "By booking you agree to the service terms and the cancellation and change policy shown on the site."],
   },
   CLINIC: {
     tagline: () => ["رعاية طبية بخبرة واهتمام", "Medical care with experience and attention"],
