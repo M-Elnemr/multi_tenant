@@ -1,4 +1,5 @@
 name: Backend - test and push image
+# Re-run 2026-12-02: a review-variant test (fake-model wording) failed once in CI and passes locally; nothing else changed.
 # Re-run 2026-12-01: LawyerIntegrationTest (booking push in the outbox) failed once in CI and passes locally 4/4; nothing else changed.
 # Re-run 2026-11-25: the image build failed transiently (bootJar in Docker) while all tests passed.
 
