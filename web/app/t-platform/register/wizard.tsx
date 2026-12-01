@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, api, newKey } from "@/lib/client";
 import { OtpBoxes } from "@/components/otp-boxes";
 import { latinDigits } from "@/components/inputs";
-import { PhoneInput } from "@/components/inputs";
+import { CountryPhone } from "@/components/country-phone";
 import { useAction, useApi } from "@/components/hooks";
 import { CategoryPicker, categoriesValid, type CategoryOption } from "@/components/category-picker";
 import { useI18n } from "@/components/i18n-provider";
@@ -23,7 +23,13 @@ function slugify(s: string) {
 }
 
 /** A mobile number is required to register: Egyptian 01x xxxxxxxx, or an international +number. */
-const validMobile = (p: string) => /^(\+\d{8,15}|01[0125]\d{8}|1[0125]\d{8})$/.test(p.trim());
+const validMobile = (p: string) => {
+  const v = p.trim();
+  if (/^\+20/.test(v)) return /^\+201[0125]\d{8}$/.test(v);        // Egypt
+  if (/^\+966/.test(v)) return /^\+9665\d{8}$/.test(v);            // Saudi Arabia: 5X XXX XXXX
+  if (/^\+971/.test(v)) return /^\+9715\d{8}$/.test(v);            // Emirates: 5X XXX XXXX
+  return /^(\+\d{8,15}|01[0125]\d{8}|1[0125]\d{8})$/.test(v);
+};
 const pwScore = (p: string) => (p.length < 8 ? 0 : (p.length >= 12 ? 1 : 0) + (/[A-Za-z]/.test(p) && /\d/.test(p) ? 1 : 0) + (/[^A-Za-z0-9]/.test(p) ? 1 : 0) >= 2 ? 2 : 1);
 
 /** Each vertical has its own look in the journey (the shop one is the AI one). */
@@ -185,6 +191,12 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
     return { form: t("reg2.err.generic") };
   };
   const p2 = problems(send.error ?? create.error);
+  // the same problems again under the Continue button: on a phone the field above may already be scrolled out of sight
+  const summary = [
+    (tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : exists ? t("reg2.err.phoneExists") : p2.phone,
+    tried && owner.password.length < 8 ? t("login.passwordRule") : p2.password,
+    p2.slug, p2.form,
+  ].filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
   /** A friendly message in the page language for the errors the code step can get. */
   const codeProblem = (e: unknown) => (e instanceof ApiError ? ({ INVALID_CODE: t("reg2.codeWrong"), CODE_REQUIRED: t("reg2.codeWrong"), TOO_MANY_ATTEMPTS: t("reg2.codeLocked"), RESEND_TOO_SOON: t("reg2.resendWait") } as Record<string, string>)[e.code] : undefined);
 
@@ -308,14 +320,8 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                     <p className="mt-2 text-slate-500">{t("reg2.s2Hint")}</p>
                   </div>
                   <Field label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : exists ? t("reg2.err.phoneExists") : p2.phone}>
-                    <PhoneInput value={owner.phone} onValue={(phone) => { setExists(false); setOwner({ ...owner, phone }); }} required />
+                    <CountryPhone invalid={!!exists || (tried && !validMobile(owner.phone))} onValue={(phone) => { setExists(false); setOwner((o) => ({ ...o, phone })); }} />
                   </Field>
-                  {exists ? (
-                    <div className="flex flex-wrap gap-2">
-                      <a href="/login" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-5 text-sm font-bold text-white">{t("reg2.err.signIn")}</a>
-                      <button type="button" disabled={create.loading || owner.password.length < 8} onClick={() => void create.run()} className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-slate-800 ring-1 ring-slate-300 transition hover:bg-slate-50 disabled:opacity-50">{t("reg2.err.addToAccount")}</button>
-                    </div>
-                  ) : null}
                   {verifyOn ? (
                     <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-3.5 ring-1 ring-emerald-300">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Icon name="chat" className="h-5 w-5" /></span>
@@ -363,6 +369,12 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                       {verifyOn ? t("reg2.next") : type === "SERVICE" ? t("reg2.createService") : type === "STORE" ? t("reg2.createStore") : type === "LAWYER" ? t("reg2.createLawyer") : t("reg2.createClinic")}
                     </button>
                   </div>
+                  {summary.length ? (
+                    <div role="alert" className="space-y-1 rounded-xl bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">
+                      {summary.map((m) => <p key={m}>{m}</p>)}
+                      {exists ? <a href="/login" className="mt-1 inline-flex min-h-10 items-center rounded-full bg-slate-900 px-4 text-sm font-bold text-white">{t("reg2.err.signIn")}</a> : null}
+                    </div>
+                  ) : null}
                   <p className="text-center text-xs text-slate-500">{t("register.reassure")} · <Link href="/privacy" className="underline">{t("reg2.terms")}</Link></p>
                 </motion.form>
               ) : (

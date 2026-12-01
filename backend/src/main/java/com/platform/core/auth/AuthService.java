@@ -42,10 +42,12 @@ public class AuthService {
     private final String dummyHash;
     private final AccountAuthService accounts;
     private final TotpService totp;
+    private final PhoneOtpService otp;
 
     public AuthService(UserRepository users, MembershipRepository memberships, RbacService rbac, PasswordEncoder encoder,
                        JwtService jwt, JwtProperties jwtProps, ActivationService activation, LoginThrottle throttle,
-                       JdbcClient jdbc, AccountAuthService accounts, TotpService totp) {
+                       JdbcClient jdbc, AccountAuthService accounts, TotpService totp, PhoneOtpService otp) {
+        this.otp = otp;
         this.accounts = accounts;
         this.totp = totp;
         this.users = users;
@@ -153,6 +155,33 @@ public class AuthService {
         jdbc.sql("UPDATE core.user_sessions SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL").param("u", user.getId()).update();
         requireTenantAccess(user);
         return issueTokens(user, ip, userAgent);
+    }
+
+    /**
+     * "Forgot password" for owners and staff: a code on WhatsApp to the phone saved on the account (found by phone or e-mail). The answer is the same whether or not the account exists.
+     * Returns the phone's last digits for the screen to show, or null when nothing was sent.
+     */
+    public String forgotPassword(String identifier, String ip, OtpMessage.Brand brand) {
+        throttle.check("forgot|" + ip, 10, Duration.ofMinutes(10));
+        User user = findByIdentifier(identifier).orElse(null);
+        if (user == null || user.getPhone() == null || user.getPhone().isBlank() || user.getStatus() != User.Status.ACTIVE) return null;
+        otp.request(user.getPhone(), "RESETSTAFF", null, ip, brand);
+        String ph = user.getPhone();
+        return ph.substring(Math.max(0, ph.length() - 3));
+    }
+
+    /** Sets the new password after the WhatsApp code. It does not sign in: two-step sign-in (if on) still applies on the next login. */
+    @Transactional(noRollbackFor = BusinessException.class)
+    public void resetWithCode(String identifier, String code, String newPassword, String ip) {
+        throttle.check("reset|" + ip + "|" + (identifier == null ? "" : identifier.toLowerCase()), 10, Duration.ofMinutes(10));
+        validatePassword(newPassword);
+        User user = findByIdentifier(identifier).orElseThrow(() -> BusinessException.badRequest("INVALID_CODE", "The code is wrong or expired"));
+        if (user.getPhone() == null) throw BusinessException.badRequest("INVALID_CODE", "The code is wrong or expired");
+        otp.verify(user.getPhone(), "RESETSTAFF", code);
+        user.setPasswordHash(encoder.encode(newPassword));
+        user.setStatus(User.Status.ACTIVE);
+        users.save(user);
+        jdbc.sql("UPDATE core.user_sessions SET revoked_at = now() WHERE user_id = :u AND revoked_at IS NULL").param("u", user.getId()).update();
     }
 
     @Transactional(noRollbackFor = BusinessException.class)

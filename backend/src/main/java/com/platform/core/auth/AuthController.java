@@ -59,6 +59,23 @@ public class AuthController {
         return auth.resetPassword(r.identifier(), r.pin(), r.newPassword(), ClientInfo.ip(req), req.getHeader("User-Agent"));
     }
 
+    public record ForgotRequest(String identifier) {}
+    public record ResetCodeRequest(String identifier, String code, String newPassword) {}
+
+    /** Owners and staff: a reset code on WhatsApp (same answer whether or not the account exists). */
+    @PostMapping("/forgot-password")
+    public Map<String, Object> forgot(@RequestBody ForgotRequest r, HttpServletRequest req) {
+        var brand = props.isLawyerHost(req.getServerName()) ? OtpMessage.Brand.LAWYERS : OtpMessage.Brand.PLATFORM;
+        auth.forgotPassword(r.identifier(), ClientInfo.ip(req), brand);
+        return Map.of("sent", true, "expiresInMinutes", 10);
+    }
+
+    @PostMapping("/forgot-password/reset")
+    public Map<String, Object> resetByCode(@RequestBody ResetCodeRequest r, HttpServletRequest req) {
+        auth.resetWithCode(r.identifier(), r.code(), r.newPassword(), ClientInfo.ip(req));
+        return Map.of("ok", true);
+    }
+
     @PostMapping("/refresh")
     public TokenResponse refresh(@Valid @RequestBody RefreshRequest r, HttpServletRequest req) {
         return auth.refresh(r.refreshToken(), ClientInfo.ip(req), req.getHeader("User-Agent"));

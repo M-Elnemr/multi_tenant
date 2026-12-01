@@ -170,6 +170,13 @@ public class OnboardingService {
             if (p.supports() == c.type()) p.provision(t, owner.getId(), new ProvisionOptions(c.categories(), c.otherCategory()));
         }
 
+        // Saudi / Emirates numbers open the business in that market: its currency, time zone and VAT (Egypt stays the default)
+        String[] market = phone.startsWith("+966") ? new String[]{"SAR", "Asia/Riyadh", "15"} : phone.startsWith("+971") ? new String[]{"AED", "Asia/Dubai", "5"} : null;
+        if (market != null) {
+            jdbc.sql("UPDATE core.tenants SET default_currency = :c, timezone = :z WHERE id = :t").param("c", market[0]).param("z", market[1]).param("t", t.getId()).update();
+            jdbc.sql("UPDATE commerce.store_profiles SET vat_percent = :v, vat_included = TRUE WHERE tenant_id = :t").param("v", Double.parseDouble(market[2])).param("t", t.getId()).update();
+        }
+
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             jdbc.sql("INSERT INTO core.idempotency_keys (key, scope, result_id) VALUES (:k, 'onboarding', :r)")
                     .param("k", idempotencyKey).param("r", t.getId()).update();

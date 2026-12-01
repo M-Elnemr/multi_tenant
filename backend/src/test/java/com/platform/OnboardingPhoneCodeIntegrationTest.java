@@ -82,6 +82,31 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void forgotPasswordSendsACodeOnWhatsAppAndTheNewPasswordWorksAfterIt() throws Exception {
+        link();
+        Tenant t = onboard("STORE");
+        int before = FakeEvolutionApi.CALLS.size();
+        // unknown account: same answer, nothing sent
+        mvc.perform(post("/api/v1/auth/forgot-password").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"+201999999991\"}")).andExpect(status().isOk());
+        assertThat(FakeEvolutionApi.CALLS.size()).isEqualTo(before);
+        mvc.perform(post("/api/v1/auth/forgot-password").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\"}")).andExpect(status().isOk());
+        var texts = FakeEvolutionApi.CALLS.subList(before, FakeEvolutionApi.CALLS.size()).stream().filter(c -> c.path().equals("/message/sendText/platform-main")).map(c -> c.body().get("text").toString()).toList();
+        assertThat(texts).hasSize(2);
+        String code = texts.get(1);
+        mvc.perform(post("/api/v1/auth/forgot-password/reset").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\",\"code\":\"" + wrongCode(code) + "\",\"newPassword\":\"brandNewPass1\"}")).andExpect(status().is4xxClientError());
+        mvc.perform(post("/api/v1/auth/forgot-password/reset").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\",\"code\":\"" + code + "\",\"newPassword\":\"brandNewPass1\"}")).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/auth/login").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\",\"password\":\"brandNewPass1\"}")).andExpect(status().isOk());
+    }
+
+    @Test
+    void aSaudiNumberOpensTheBusinessInSaudiRiyals() throws Exception {
+        String phone = "+9665" + (10000000 + (int) (Math.random() * 89999999));
+        String slug = "sa" + uniq();
+        create(phone, slug, null, null).andExpect(status().isCreated());
+        assertThat(jdbc.sql("SELECT default_currency || '/' || timezone FROM core.tenants WHERE slug = :s").param("s", slug).query(String.class).single()).isEqualTo("SAR/Asia/Riyadh");
+    }
+
+    @Test
     void withoutThePlatformNumberTheCodeStepIsSkippedAndTheAccountIsUnverified() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/onboarding/config").header("Host", "platform.test")).andExpect(jsonPath("$.phoneVerifyEnabled").value(false)).andExpect(jsonPath("$.codeLength").value(4));
         String phone = nextPhone();

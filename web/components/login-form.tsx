@@ -9,7 +9,7 @@ import { Button, ErrorText, Field, Input } from "./ui";
 import { IdentifierInput } from "@/components/inputs";
 
 type Me = { roles: string[]; permissions: string[]; mustChangePassword?: boolean };
-type Step = "login" | "activate" | "reset" | "mfa";
+type Step = "login" | "activate" | "reset" | "mfa" | "forgot" | "forgotCode";
 
 /** Phone/email + password. First-time users (and anyone who forgot their password) use the one-time PIN given by the business: no SMS. */
 export function LoginForm({ defaultIdentifier = "", staff: staffPage = false }: { defaultIdentifier?: string; staff?: boolean }) {
@@ -56,20 +56,55 @@ export function LoginForm({ defaultIdentifier = "", staff: staffPage = false }: 
     await finish();
   });
 
+  // «Forgot password»: a code on WhatsApp to the number saved on the account, then the new password
+  const [notice, setNotice] = useState("");
+  const sendCode = useAction(async () => {
+    await api("auth/forgot-password", { body: { identifier: identifier.trim() } });
+    setNotice(""); setPin(""); setPassword(""); setStep("forgotCode");
+  });
+  const resetCode = useAction(async () => {
+    await api("auth/forgot-password/reset", { body: { identifier: identifier.trim(), code: pin.trim(), newPassword: password } });
+    setNotice(t("login.forgotDone")); setPin(""); setPassword(""); setStep("login");
+  });
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (step === "forgot") { void sendCode.run(); return; }
+    if (step === "forgotCode") { void resetCode.run(); return; }
     if (step === "login" || step === "mfa") void login.run();
     else void activate.run(step === "activate" ? "auth/activate" : "auth/reset-password");
   };
-  const busy = login.loading || activate.loading;
-  const error = login.error ?? activate.error;
+  const busy = login.loading || activate.loading || sendCode.loading || resetCode.loading;
+  const error = login.error ?? activate.error ?? sendCode.error ?? resetCode.error;
 
   return (
     <form onSubmit={submit} className="space-y-4">
       <Field label={t(staffPage ? "login.identifierStaff" : "login.identifier")} hint={step === "login" ? t("login.identifierHint") : undefined}>
-        <IdentifierInput value={identifier} onValue={setIdentifier} required disabled={step !== "login"} autoFocus={step === "login"} />
+        <IdentifierInput value={identifier} onValue={setIdentifier} required disabled={step !== "login" && step !== "forgot"} autoFocus={step === "login"} />
       </Field>
+      {notice && step === "login" ? <p className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{notice}</p> : null}
+      {step === "forgot" && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t("login.forgotInfo")}</p>}
+      {step === "forgotCode" && <p className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-900">{t("login.forgotSent")}</p>}
+      {step === "forgot" ? (
+        <>
+          <ErrorText error={error} />
+          <Button type="submit" loading={busy} className="w-full">{t("login.forgotSend")}</Button>
+          <button type="button" onClick={() => setStep("login")} className="block w-full text-center text-sm text-slate-500 underline">{t("common.back")}</button>
+        </>
+      ) : null}
+      {step === "forgotCode" ? (
+        <>
+          <Field label={t("login.forgotCode")}><Input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} inputMode="numeric" dir="ltr" autoComplete="one-time-code" maxLength={6} required autoFocus /></Field>
+          <Field label={t("login.newPassword")} hint={t("login.passwordRule")}>
+            <Input type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
+          </Field>
+          <ErrorText error={error} />
+          <Button type="submit" loading={busy} className="w-full">{t("login.forgotReset")}</Button>
+          <button type="button" onClick={() => void sendCode.run()} className="block w-full text-center text-sm text-slate-500 underline">{t("login.forgotResend")}</button>
+          <button type="button" onClick={() => setStep("login")} className="block w-full text-center text-sm text-slate-500 underline">{t("common.back")}</button>
+        </>
+      ) : null}
 
+      {step === "forgot" || step === "forgotCode" ? null : <>
       {step === "activate" && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{t("login.firstTime")}</p>}
       {step === "reset" && <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{t("login.resetInfo")}</p>}
       {step !== "login" && (
@@ -91,8 +126,10 @@ export function LoginForm({ defaultIdentifier = "", staff: staffPage = false }: 
 
       <ErrorText error={error} />
       <Button type="submit" loading={busy} className="w-full">{step === "login" || step === "mfa" ? t("login.submit") : t("login.createPassword")}</Button>
-      {step === "login" && <button type="button" onClick={() => { setStep("reset"); setPassword(""); }} className="block w-full text-center text-sm text-slate-500 underline">{t("login.forgot")}</button>}
+      {step === "login" && <button type="button" onClick={() => { setStep("forgot"); setPassword(""); setNotice(""); }} className="block w-full text-center text-sm text-slate-500 underline">{t("login.forgot")}</button>}
+      {step === "login" && <button type="button" onClick={() => { setStep("reset"); setPassword(""); }} className="block w-full text-center text-xs text-slate-400 underline">{t("login.havePin")}</button>}
       {step !== "login" && <button type="button" onClick={() => { setStep("login"); setPassword(""); setPin(""); setCode(""); }} className="block w-full text-center text-sm text-slate-500 underline">{t("common.back")}</button>}
+      </>}
     </form>
   );
 }
