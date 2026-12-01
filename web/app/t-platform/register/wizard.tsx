@@ -105,9 +105,10 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
 
   const siteUrl = (host: string) => `${window.location.protocol}//${host}${window.location.port ? `:${window.location.port}` : ""}`;
 
-  const create = useAction(async () => {
+  // `typed` is the code the boxes just completed: the auto-submit fires before the new digit is in state, so it is handed over instead of read back
+  const create = useAction(async (typed?: string) => {
     const r = await api<{ host: string; tenant: { id: string } }>("onboarding/tenants", {
-      body: { type, name: name.trim(), slug, ownerFirstName: name.trim(), phone: owner.phone.trim(), password: owner.password, locale, categories: cats, otherCategory: cats.includes("other") ? otherCat.trim() : undefined, code: step === 3 && code.length === codeLen ? code : undefined },
+      body: { type, name: name.trim(), slug, ownerFirstName: name.trim(), phone: owner.phone.trim(), password: owner.password, locale, categories: cats, otherCategory: cats.includes("other") ? otherCat.trim() : undefined, code: typed ?? (step === 3 && code.length === codeLen ? code : undefined) },
       idempotencyKey: key,
     });
     trackStep("/register/~done");
@@ -297,12 +298,12 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                 </motion.form>
               ) : (
                 <motion.form key="s3" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-6"
-                  onSubmit={(e) => { e.preventDefault(); if (code.length === codeLen) void create.run(); }}>
+                  onSubmit={(e) => { e.preventDefault(); if (code.length === codeLen && !create.loading) void create.run(code); }}>
                   <div>
                     <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s3")}</h1>
                     <p className="mt-2 text-slate-500">{t("reg2.s3Hint")} <bdi dir="ltr" className="font-semibold text-slate-800">{owner.phone.trim()}</bdi></p>
                   </div>
-                  <OtpBoxes length={codeLen} value={code} onChange={setCode} onComplete={() => void create.run()} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />
+                  <OtpBoxes length={codeLen} value={create.error ? "" : code} onChange={(v) => { if (create.error) create.setError(null); setCode(v); }} onComplete={(c) => { if (!create.loading) void create.run(c); }} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />
                   {create.error ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(create.error) ?? (create.error instanceof Error ? create.error.message : "")}</p> : null}
                   <ErrorText error={resend.error && !codeProblem(resend.error) ? resend.error : null} />
                   {resend.error && codeProblem(resend.error) ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(resend.error)}</p> : null}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { latinDigits } from "./inputs";
 
 /**
@@ -12,6 +12,9 @@ export function OtpBoxes({ length = 4, value, onChange, onComplete, accent, inva
   const digits = Array.from({ length }, (_, i) => value[i] ?? "");
   const set = (v: string) => { const clean = latinDigits(v).replace(/\D/g, "").slice(0, length); onChange(clean); if (clean.length === length) onComplete?.(clean); return clean; };
   const focus = (i: number) => refs.current[Math.max(0, Math.min(length - 1, i))]?.focus();
+  // when the code is cleared from outside (a wrong code), start again from the first box
+  const had = useRef(false);
+  useEffect(() => { if (value === "" && had.current) refs.current[0]?.focus(); had.current = value !== ""; }, [value]);
 
   return (
     <div dir="ltr" role="group" aria-label={label} className="flex justify-center gap-3">
@@ -31,6 +34,8 @@ export function OtpBoxes({ length = 4, value, onChange, onComplete, accent, inva
           onChange={(e) => {
             const typed = latinDigits(e.target.value).replace(/\D/g, "");
             if (typed.length > 1) { const next = set((value.slice(0, i) + typed).slice(0, length)); focus(Math.min(next.length, length - 1)); return; }
+            // typing into a code that is already complete starts a NEW code (otherwise every digit would re-submit a half-changed code and burn the tries)
+            if (typed && value.length === length) { onChange(typed); focus(1); return; }
             const arr = digits.slice(); arr[i] = typed;
             const joined = arr.join("").slice(0, length);
             set(joined);
