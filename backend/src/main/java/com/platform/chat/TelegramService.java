@@ -103,6 +103,27 @@ public class TelegramService implements SocialChannel {
         return res.path("message_id").isMissingNode() ? null : res.path("message_id").asText();
     }
 
+    /**
+     * The reply with a custom reply keyboard (one button per row, hidden after one tap). A tap sends the button's text as an ordinary message, so it arrives like any typed
+     * message and needs no callback handling. Telegram refusing the keyboard on a Business chat sends the plain text instead (a reply is never lost for its buttons).
+     */
+    @Override
+    public String sendWithButtons(Map<String, Object> channel, String to, String text, List<ReplyButtons.Button> buttons) {
+        if (buttons == null || buttons.isEmpty() || text.length() > 3500) return send(channel, to, text, null);
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("business_connection_id", channel.get("external_id"));
+            body.put("chat_id", chatId(to));
+            body.put("text", text);
+            body.put("reply_markup", Map.of("keyboard", buttons.stream().limit(10).map(b -> List.of(Map.of("text", b.value()))).toList(), "resize_keyboard", true, "one_time_keyboard", true));
+            JsonNode res = call("sendMessage", body);
+            return res.path("message_id").isMissingNode() ? null : res.path("message_id").asText();
+        } catch (RuntimeException e) {
+            log.debug("Telegram buttons refused ({}), sending the reply as text", e.getMessage());
+            return send(channel, to, text, null);
+        }
+    }
+
     /** A plain message from the bot to a person who is talking to the bot itself (the owner linking or connecting): never to a customer. */
     private void notify(Object chat, String text) {
         try { call("sendMessage", Map.of("chat_id", chat, "text", text)); } catch (RuntimeException e) { log.info("Could not message the Telegram owner: {}", e.getMessage()); }

@@ -106,8 +106,17 @@ public class SocialBridge {
             }
         }
         try {
-            for (String message : ChatService.messages(com.platform.shared.Gender.MALE.apply(answer)))
-                for (String part : MetaChannelService.chunks(message, net.maxLength())) ReplyTrace.outbound(platform, platform.toLowerCase(), "text", () -> net.send(row, sender, part, null));
+            List<String> messages = ChatService.messages(com.platform.shared.Gender.MALE.apply(answer));
+            List<ReplyButtons.Button> buttons = answer != null && !answer.isBlank() ? ReplyButtons.pick(messages.isEmpty() ? "" : messages.get(messages.size() - 1)) : List.of();   // chosen by code, like on Meta
+            for (int mi = 0; mi < messages.size(); mi++) {
+                List<String> parts = MetaChannelService.chunks(messages.get(mi), net.maxLength());
+                for (int pi = 0; pi < parts.size(); pi++) {
+                    String part = parts.get(pi);
+                    boolean withButtons = !buttons.isEmpty() && mi == messages.size() - 1 && pi == parts.size() - 1;
+                    if (withButtons) ReplyTrace.outbound(platform, platform.toLowerCase(), "buttons", () -> net.sendWithButtons(row, sender, part, buttons));
+                    else ReplyTrace.outbound(platform, platform.toLowerCase(), "text", () -> net.send(row, sender, part, null));
+                }
+            }
         } catch (RuntimeException e) {
             log.warn("Could not send the {} reply: {}", platform, e.getMessage());
             if (convId != null) timeline.event(tenantId, convId, "DELIVERY_FAILED", null, "{\"platform\":\"" + platform + "\",\"reason\":" + quote(e.getMessage()) + "}");   // the shop sees that the customer did NOT get this reply

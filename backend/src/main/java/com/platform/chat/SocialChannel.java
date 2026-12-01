@@ -16,6 +16,12 @@ public interface SocialChannel {
      */
     String send(Map<String, Object> channel, String to, String text, String imageUrl);
 
+    /**
+     * Sends the text with quick-reply buttons where the network has them (each button's {@code value} is what the customer sends by tapping it, so it works exactly like typing it).
+     * A network without buttons, or one that refuses them, sends the plain text.
+     */
+    default String sendWithButtons(Map<String, Object> channel, String to, String text, java.util.List<ReplyButtons.Button> buttons) { return send(channel, to, text, null); }
+
     /** Shows «typing…» to the customer for a few seconds ({@link Typing}); a network without it keeps this default and {@link #typingRepeatMs()} 0. */
     default void typing(Map<String, Object> channel, String to) { }
 

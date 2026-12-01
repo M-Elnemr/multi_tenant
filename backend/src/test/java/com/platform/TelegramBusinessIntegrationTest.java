@@ -113,6 +113,28 @@ class TelegramBusinessIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void aYesOrNoQuestionComesWithQuickReplyButtonsAndAPlainAnswerDoesNot() throws Exception {
+        Tenant t = onboard("STORE");
+        String conn = connect(t, num());
+        String chat = num();
+        FakeAiProvider.SCRIPT.add(turns -> Turn.model("تحب أجهز لك الأوردر؟"));
+        FakeHttpGateway.CALLS.clear();
+        send(customer(conn, chat, chat, 20, "عايز اشتري"));
+        JsonNode asked = toCustomers().get(0);
+        assertThat(asked.path("text").asText()).contains("تحب أجهز");
+        var keys = asked.path("reply_markup").path("keyboard");
+        assertThat(keys).hasSize(2);
+        assertThat(keys.get(0).get(0).path("text").asText()).isEqualTo("أيوه");        // a tap sends this text as an ordinary message
+        assertThat(keys.get(1).get(0).path("text").asText()).isEqualTo("لا شكراً");
+        assertThat(asked.path("reply_markup").path("one_time_keyboard").asBoolean()).isTrue();
+
+        FakeAiProvider.SCRIPT.add(turns -> Turn.model("أهلاً بيك، المتجر بيفتح الساعة الصبح."));
+        FakeHttpGateway.CALLS.clear();
+        send(customer(conn, chat, chat, 21, "بتفتحوا امتى"));
+        assertThat(toCustomers().get(0).has("reply_markup")).isFalse();
+    }
+
+    @Test
     void theLinkIsOneTimeAndAConnectionOfAnUnlinkedPersonIsRefused() throws Exception {
         Tenant t = onboard("STORE");
         Tenant other = onboard("STORE");
