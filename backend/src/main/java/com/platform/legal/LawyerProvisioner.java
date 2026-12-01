@@ -68,9 +68,9 @@ public class LawyerProvisioner implements TenantProvisioner {
         String phone = jdbc.sql("SELECT coalesce(phone, '') FROM core.users WHERE id = :u").param("u", ownerUserId).query(String.class).optional().orElse("");
         jdbc.sql("""
                 INSERT INTO legal.profiles (tenant_id, display_name, title, headline, practice_areas, phone, whatsapp, achievements, faq)
-                VALUES (:t, :n, 'المحامي', 'استشارات قانونية وتمثيل أمام جميع المحاكم', CAST(:a AS jsonb), :p, :p, CAST(:ach AS jsonb), CAST(:faq AS jsonb))
+                VALUES (:t, :n, 'المحامي', 'استشارات قانونية', CAST(:a AS jsonb), :p, :p, CAST(:ach AS jsonb), CAST(:faq AS jsonb))
                 """).param("t", t.getId()).param("n", t.getName()).param("a", Json.write(areas)).param("p", phone)
-                .param("ach", Json.write(List.of(Map.of("value", "10+", "label", "سنوات خبرة"), Map.of("value", "300+", "label", "قضية"), Map.of("value", "95%", "label", "رضا العملاء"))))
+                .param("ach", Json.write(List.of()))   // no invented figures: the owner adds real achievements himself or herself
                 .param("faq", Json.write(List.of(
                         Map.of("q", "كيف أحجز استشارة؟", "a", "اختر الخدمة والموعد المناسب من صفحة الحجز، وسيتم تأكيد الموعد خلال وقت قصير."),
                         Map.of("q", "هل الاستشارة سرية؟", "a", "نعم، كل ما تشاركه معنا يخضع لسرية المهنة بالكامل."),

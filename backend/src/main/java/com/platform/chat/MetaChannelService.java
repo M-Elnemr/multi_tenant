@@ -350,7 +350,7 @@ public class MetaChannelService {
 
     private void inbound(String platform, String accountId, String sender, String mid, String text, String name, MediaRef ref, boolean ad, ReplyRef reply) {
         if (accountId.isEmpty() || sender.isEmpty() || mid.isEmpty()) return;
-        var ch = jdbc.sql("SELECT tenant_id, token_enc, status FROM chat.channels WHERE platform = :p AND external_id = :e").param("p", platform).param("e", accountId).query().listOfRows().stream().findFirst();
+        var ch = jdbc.sql("SELECT tenant_id, token_enc, status, reply_mode FROM chat.channels WHERE platform = :p AND external_id = :e").param("p", platform).param("e", accountId).query().listOfRows().stream().findFirst();
         if (ch.isEmpty() || !"ACTIVE".equals(ch.get().get("status"))) return;
         if (jdbc.sql("INSERT INTO chat.meta_events (mid) VALUES (:m) ON CONFLICT DO NOTHING").param("m", mid).update() == 0) return;   // already handled
         var row = ch.get();
@@ -400,10 +400,11 @@ public class MetaChannelService {
         UUID tenantId = (UUID) chRow.get("tenant_id");
         if (!running(tenantId)) return;   // a suspended, cancelled or archived shop does not answer customers
         String token = crypto.decrypt((String) chRow.get("token_enc"));
-        if (lawyerBot != null && lawyerBot.isLawyer(tenantId)) { lawyerRespond(tenantId, platform, accountId, sender, token, text); return; }
+        String mode = (String) chRow.get("reply_mode");   // the owner's choice for this screen; null = follow the tenant-wide settings
+        if (lawyerBot != null && lawyerBot.isLawyer(tenantId)) { if ("OFF".equals(mode)) return; lawyerRespond(tenantId, platform, accountId, sender, token, text); return; }
         if ("WHATSAPP".equals(platform)) jdbc.sql("INSERT INTO chat.wa_windows (tenant_id, number, last_inbound_at) VALUES (:t, :n, now()) ON CONFLICT (tenant_id, number) DO UPDATE SET last_inbound_at = now()")
                 .param("t", tenantId).param("n", sender.replaceAll("\\D", "")).update();
-        boolean aiOn = chat.enabled(tenantId, platform);
+        boolean aiOn = mode != null ? "AI".equals(mode) && chat.available() : chat.enabled(tenantId, platform);
         String answer;
         List<ProductShare.Card> cards = List.of();
         ChatService.Reply sentReply = null;

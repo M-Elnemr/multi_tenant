@@ -105,14 +105,29 @@ public class CommentService {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Autowired private ChannelAutomation automation;
+
     private volatile com.platform.legal.LegalBot lawyerBot;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void lawyerBot(@Lazy com.platform.legal.LegalBot lawyerBot) { this.lawyerBot = lawyerBot; }
 
     private void automate(UUID tenantId, UUID id, String token) {
-        var s = settings(tenantId);
+        var s = new LinkedHashMap<>(settings(tenantId));
         var c = row(tenantId, id);
+        var own = automation.forPlatform(tenantId, (String) c.get("platform"));   // what the owner chose for this screen; none = the tenant-wide settings above
+        if (own.isPresent()) {
+            var m = own.get();
+            String cm = m.comment() == null ? "OFF" : m.comment(), dm = m.dm() == null ? "OFF" : m.dm();
+            s.put("publicReply", "BOT".equals(cm) ? "OFF" : cm);
+            s.put("stampText", m.stamp());
+            s.put("dmEnabled", !"OFF".equals(dm) && !"STAMP".equals(dm));
+            s.put("dmOnlyQuestions", false);
+            if ("STAMP".equals(dm) && m.stamp() != null) privateReply(tenantId, c, token, m.stamp());
+        }
+        boolean chosen = own.isPresent();
+        boolean aiPublic = chosen ? "AI".equals(s.get("publicReply")) && chat.available() : chat.enabled(tenantId);
+        boolean aiDm = chosen ? "AI".equals(own.get().dm()) && chat.available() : chat.enabled(tenantId, (String) c.get("platform"));
         if (lawyerBot != null && lawyerBot.isLawyer(tenantId)) {   // a law office: a fixed public reply and the menu assistant in private, never AI, never charged
             if ("STAMP".equals(s.get("publicReply")) && s.get("stampText") != null) publicReply(tenantId, c, token, (String) s.get("stampText"), "STAMP");
             if (Boolean.TRUE.equals(s.get("dmEnabled")))
@@ -122,7 +137,7 @@ public class CommentService {
         boolean question = Boolean.TRUE.equals(c.get("question"));
         String mode = (String) s.get("publicReply");
         if ("STAMP".equals(mode) && s.get("stampText") != null) publicReply(tenantId, c, token, (String) s.get("stampText"), "STAMP");
-        else if ("AI".equals(mode) && chat.enabled(tenantId)) {
+        else if ("AI".equals(mode) && aiPublic) {
             String ref = "comment-" + id;
             if (!billing.charge(tenantId, ref, "AI comment reply")) noCredit(tenantId);
             else {
@@ -136,7 +151,7 @@ public class CommentService {
                 }
             }
         }
-        if (Boolean.TRUE.equals(s.get("dmEnabled")) && (question || !Boolean.TRUE.equals(s.get("dmOnlyQuestions"))) && chat.enabled(tenantId, (String) c.get("platform"))) {
+        if (Boolean.TRUE.equals(s.get("dmEnabled")) && (question || !Boolean.TRUE.equals(s.get("dmOnlyQuestions"))) && aiDm) {
             String ref = "comment-dm-" + id;
             if (!billing.charge(tenantId, ref, "AI private reply to a comment")) noCredit(tenantId);
             else {
