@@ -6,6 +6,8 @@ import { DashboardShell, type NavItem, type RailSection } from "@/components/das
  * the AI and WhatsApp items are never folded. Order inside a section = how often a shop uses it.
  */
 const NAV: NavItem[] = [
+  // «ابدأ موقعك»: the guided setup, first in the menu and highlighted while it is not finished
+  { href: "/dashboard/start", label: "nav.start", perm: "settings.manage", icon: "sparkles", rail: "start", quick: true, accent: true },
   { href: "/dashboard", label: "nav.overview", icon: "dashboard", quick: true, rail: "home" },
 
   // Selling: the counter and the orders of the day
@@ -98,6 +100,7 @@ const NAV: NavItem[] = [
 
 /** One icon per section on the rail; the section's items open in the panel next to it. */
 const RAILS: RailSection[] = [
+  { key: "start", label: "rail.start", icon: "sparkles" },
   { key: "home", label: "rail.home", icon: "dashboard" },
   { key: "inbox", label: "rail.inbox", icon: "inbox" },
   { key: "sell", label: "rail.sell", icon: "box" },
@@ -121,11 +124,12 @@ const SERVICE_ITEMS: NavItem[] = [
   { href: "/dashboard/bookings?tab=insights", label: "nav.svcInsights", group: "navgrp.diary", screen: "bookings", icon: "chart", rail: "diary" },
   { href: "/dashboard/bookings?tab=hours", label: "nav.svcHours", group: "navgrp.diary", screen: "bookings", icon: "clock", rail: "diary" },
 ];
-const SERVICE_NAV: NavItem[] = [NAV[0], ...SERVICE_ITEMS, ...NAV.slice(1).filter((n) => n.href !== "/dashboard/bookings")];
+const SERVICE_NAV: NavItem[] = [NAV[0], NAV[1], ...SERVICE_ITEMS, ...NAV.slice(2).filter((n) => n.href !== "/dashboard/bookings")];
 const SERVICE_RAILS: RailSection[] = [
+  { key: "start", label: "rail.start", icon: "sparkles" },
   { key: "home", label: "rail.home", icon: "dashboard" },
   { key: "diary", label: "rail.diary", icon: "calendar" },
-  ...RAILS.filter((r) => r.key !== "home"),
+  ...RAILS.filter((r) => r.key !== "home" && r.key !== "start"),
 ];
 
 export default function StoreDashboardLayout({ children }: { children: React.ReactNode }) {

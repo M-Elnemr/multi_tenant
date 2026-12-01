@@ -1,6 +1,8 @@
 import { DashboardShell, type NavItem, type RailSection } from "@/components/dashboard/shell";
 
 const NAV: NavItem[] = [
+  // «ابدأ موقعك»: the guided setup, first in the menu and highlighted while it is not finished
+  { href: "/dashboard/start", label: "nav.start", perm: "settings.manage", icon: "sparkles", rail: "start", quick: true, accent: true },
   { href: "/dashboard", label: "nav.overview", group: "navgrp.office", icon: "dashboard", rail: "home", quick: true },
   { href: "/dashboard/schedule", label: "lw.nav.schedule", group: "navgrp.office", screen: "schedule", icon: "calendar", rail: "office", quick: true },
   { href: "/dashboard/bookings", label: "lw.nav.bookings", group: "navgrp.office", screen: "bookings", icon: "clock", rail: "office" },
@@ -21,6 +23,7 @@ const NAV: NavItem[] = [
 ];
 
 const RAILS: RailSection[] = [
+  { key: "start", label: "rail.start", icon: "sparkles" },
   { key: "home", label: "rail.home", icon: "dashboard" },
   { key: "office", label: "rail.office", icon: "calendar" },
   { key: "cases", label: "rail.cases", icon: "briefcase" },

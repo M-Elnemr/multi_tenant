@@ -29,6 +29,8 @@ import { dateTime } from "@/lib/format";
 export type NavItem = {
   href: string; label: string; perm?: string | string[]; screen?: string | string[]; write?: boolean; icon?: string; group?: string; advanced?: boolean; quick?: boolean;
   rail?: string; badge?: { path: string; field: string; tone?: "red" | "brand" };
+  /** Highlighted (warm gradient) while the owner has neither finished nor dismissed «ابدأ موقعك»; used by that one item. */
+  accent?: boolean;
 };
 
 /** One icon of the rail: a section of the menu. */
@@ -121,6 +123,15 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const open_ = useCallback((n: NavItem) => (!n.screen || canSee(n.screen)) && (!n.write || !n.screen || canWrite(n.screen)) && (!n.perm || (Array.isArray(n.perm) ? n.perm.some(can) : can(n.perm))), [can, canSee, canWrite]);
   const allowed = useMemo(() => (me ? nav.filter((n) => (!disabled || n.href.startsWith("/dashboard/billing")) && open_(n)) : []), [nav, disabled, open_, me]);
   const badge = useBadges(allowed);
+  // «ابدأ موقعك»: highlighted while it is open, and the owner lands on it once per browser session until it is finished or dismissed
+  const ob = useApi<{ active: boolean }>(ready && me && can("settings.manage") ? "tenant/onboarding" : null);
+  const onboardingOpen = ob.data?.active === true;
+  useEffect(() => {
+    if (!onboardingOpen || path !== "/dashboard") return;
+    try { if (sessionStorage.getItem("gs-opened")) return; sessionStorage.setItem("gs-opened", "1"); } catch { /* storage blocked: it just opens each time */ }
+    router.replace("/dashboard/start");
+  }, [onboardingOpen, path, router]);
+  const accentOn = (n?: NavItem) => !!n?.accent && onboardingOpen;
 
   if (!ready || !me || customerOnly) return <div className="mx-auto max-w-6xl p-6 lg:p-10"><Loading /></div>;
   // The first-run setup (/dashboard/welcome) is a focused full-screen journey: signed in, but without the menu around it.
@@ -148,7 +159,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const fullName = `${me.firstName} ${me.lastName}`.trim();
   const role = tenantType === "CLINIC" ? "clinic" : tenantType === "LAWYER" ? "lawyer" : "store";
   const commandItems = allowed.map((n) => ({ href: n.href, label: t(n.label), group: rails.find((r) => r.key === railOf(n)) ? t(rails.find((r) => r.key === railOf(n))!.label) : undefined, icon: n.icon }));
-  const quickOnes = allowed.filter((n) => n.quick);
+  const quickOnes = allowed.filter((n) => n.quick && (!n.accent || accentOn(n)));   // the highlighted item takes a bottom-bar slot only while it is open
   const quick = (quickOnes.length > 0 ? quickOnes : allowed).slice(0, 4);
   const openFly = (key: string) => { if (showPanel) return; if (flyTimer.current) clearTimeout(flyTimer.current); setFlyout(key); };
   const closeFly = () => { if (flyTimer.current) clearTimeout(flyTimer.current); flyTimer.current = setTimeout(() => setFlyout(null), 180); };
@@ -222,13 +233,13 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   };
 
   const railBtn = (r: RailSection) => {
-    const on = r.key === activeRail, count = sectionBadge(r.key);
+    const on = r.key === activeRail, count = sectionBadge(r.key), hot = itemsOf(r.key).some((n) => accentOn(n));
     return (
       <Tooltip key={r.key} label={t(r.label)} disabled={showPanel ? false : flyout === r.key}>
         <button type="button" onClick={() => goSection(r.key)} onMouseEnter={() => openFly(r.key)} onMouseLeave={closeFly} onFocus={() => openFly(r.key)}
           aria-label={t(r.label)} aria-current={on ? "true" : undefined}
-          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
-          {on && <motion.span layoutId="rail-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 36 }} className="absolute inset-0 rounded-[13px]" style={{ background: "var(--rail-on)" }} />}
+          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${hot ? "bg-[linear-gradient(135deg,#f59e0b,#ef4444)] text-white shadow-[0_6px_18px_-6px_rgba(239,68,68,.8)] ring-2 ring-amber-200/60" : on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
+          {on && !hot && <motion.span layoutId="rail-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 36 }} className="absolute inset-0 rounded-[13px]" style={{ background: "var(--rail-on)" }} />}
           <span className="relative"><NavIcon icon={r.icon} className="h-[20px] w-[20px]" /></span>
           {count > 0 && <span className="absolute -end-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ring-[var(--rail-bg)]">{count > 99 ? "99+" : count}</span>}
         </button>
@@ -329,8 +340,8 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
         {quick.map((n) => {
           const on = n === current, count = badge(n) || (n.rail ? sectionBadge(n.rail) : 0);
           return (
-            <Link key={n.href} href={n.href} className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[10.5px] font-medium transition active:scale-95 ${on ? "text-ink" : "text-faint"}`}>
-              <span className="relative grid h-8 w-14 place-items-center">
+            <Link key={n.href} href={n.href} className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[10.5px] font-medium transition active:scale-95 ${accentOn(n) ? "font-bold text-amber-700" : on ? "text-ink" : "text-faint"}`}>
+              <span className={`relative grid h-8 w-14 place-items-center ${accentOn(n) ? "rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] text-white" : ""}`}>
                 {on && <motion.span layoutId="quick-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-full bg-brand-soft-2" />}
                 <span className={`relative ${on ? "text-brand" : ""}`}><NavIcon icon={n.icon} className="h-5 w-5" /></span>
                 {count > 0 && <span className="absolute end-2 top-0 h-2 w-2 rounded-full bg-red-500 ring-2 ring-surface" />}

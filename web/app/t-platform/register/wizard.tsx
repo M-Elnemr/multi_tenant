@@ -131,7 +131,7 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
   /** A friendly message in the page language for the errors the code step can get. */
   const codeProblem = (e: unknown) => (e instanceof ApiError ? ({ INVALID_CODE: t("reg2.codeWrong"), CODE_REQUIRED: t("reg2.codeWrong"), TOO_MANY_ATTEMPTS: t("reg2.codeLocked"), RESEND_TOO_SOON: t("reg2.resendWait") } as Record<string, string>)[e.code] : undefined);
 
-  const next = type === "STORE" ? "/dashboard/welcome" : "/dashboard";
+  const next = "/dashboard/start";   // every kind of business lands on «ابدأ موقعك»
   const openDashboard = async () => {
     if (!done) return;
     setOpening(true);

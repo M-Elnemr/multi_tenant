@@ -1,0 +1,290 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import LawyerHours from "@/app/t-lawyer/dashboard/hours/page";
+import LawyerServices from "@/app/t-lawyer/dashboard/services/page";
+import ClinicServices from "@/app/t-clinic/dashboard/services/page";
+import { CLINIC_LOOKS, CLINIC_TEMPLATE_IDS } from "@/components/clinic/templates";
+import { api } from "@/lib/client";
+import { LAWYER_LOOKS, LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
+import { fileUrl } from "@/lib/media";
+import { exampleServices, type BizType } from "@/lib/get-started/example-content";
+import { useApi } from "../../hooks";
+import { Icon, type IconName } from "../../icons";
+import { useToast } from "../../toast";
+import { Alert, Button, ErrorText, Field, Loading } from "../../ui";
+import { ImageUploader } from "../../uploader";
+import { TemplateGallery } from "../template-gallery";
+import TemplatePicker from "../template-picker";
+import { DoctorsWebsiteCard as DoctorsCard } from "../clinic-website";
+import { FieldsStep, type FieldDef, type StepCtx } from "./fields-step";
+import { DemoNotice, SaveBar, useL } from "./kit";
+import { ConnectStep } from "./connect-step";
+
+type Pair = [string, string];
+export type StepDef = { key: string; title: Pair; hint: Pair; icon: IconName; siteHref?: (ctx: StepCtx, state: { template?: string }) => string; render: (ctx: StepCtx) => ReactNode };
+
+const PROFILE: Record<BizType, string> = { STORE: "store/profile", SERVICE: "store/profile", CLINIC: "clinic/profile", LAWYER: "lawyer/profile" };
+
+// ---------------------------------------------------------------------------------------------------------------------------- logo / photo and cover
+function MediaStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const toast = useToast();
+  const lawyer = ctx.type === "LAWYER";
+  const branding = useApi<{ logoFileId?: string }>(lawyer ? null : "tenant/branding");
+  const profile = useApi<Record<string, unknown>>(PROFILE[ctx.type]);
+  const [err, setErr] = useState<unknown>(null);
+  const mainUrl = lawyer ? (profile.data?.photoUrl as string | null | undefined) : branding.data?.logoFileId ? fileUrl(branding.data.logoFileId, "thumb") : null;
+  const coverUrl = lawyer ? (profile.data?.coverUrl as string | null | undefined) : profile.data?.coverFileId ? fileUrl(String(profile.data.coverFileId), "thumb") : null;
+  const run = async (fn: () => Promise<unknown>, done?: boolean) => {
+    setErr(null);
+    try { await fn(); await Promise.all([branding.reload(), profile.reload()]); if (done) await ctx.markDone(); toast(L("اتحفظ", "Saved")); } catch (e) { setErr(e); }
+  };
+  if (profile.loading && !profile.data) return <Loading variant="detail" />;
+  return (
+    <div className="space-y-5">
+      <Alert tone="blue">{L("الصور ما ينفعش نعملها مثال: ارفع صورتك الحقيقية، لأنها اللي هتبني ثقة زوارك.", "Photos cannot be generated as examples: upload your real picture, it is what builds your visitors' trust.")}</Alert>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={lawyer ? L("صورتك الشخصية", "Your photo") : L("الشعار", "Logo")}>
+          <div className="space-y-2">
+            <div className="grid h-32 w-32 place-items-center overflow-hidden rounded-[16px] bg-surface-2 ring-1 ring-line">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own uploaded picture */}
+              {mainUrl ? <img src={mainUrl} alt="" className="h-full w-full object-cover" /> : <Icon name="camera" className="h-8 w-8 text-faint" />}
+            </div>
+            <ImageUploader category="LOGO" aspect={lawyer ? 4 / 5 : 1} label={lawyer ? L("ارفع صورتك", "Upload your photo") : L("ارفع الشعار", "Upload the logo")}
+              onUploaded={(id) => void run(() => (lawyer ? api("lawyer/profile", { method: "PATCH", body: { photoUrl: fileUrl(id, "medium") } }) : api("tenant/branding", { method: "PATCH", body: { logoFileId: id } })), true)} />
+          </div>
+        </Field>
+        <Field label={L("صورة الغلاف", "Cover picture")}>
+          <div className="space-y-2">
+            <div className="grid h-32 w-full place-items-center overflow-hidden rounded-[16px] bg-surface-2 ring-1 ring-line">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the owner's own uploaded picture */}
+              {coverUrl ? <img src={coverUrl} alt="" className="h-full w-full object-cover" /> : <Icon name="camera" className="h-8 w-8 text-faint" />}
+            </div>
+            <ImageUploader category={lawyer ? "LOGO" : "PRODUCT_IMAGE"} aspect={16 / 7} label={L("ارفع الغلاف", "Upload the cover")}
+              onUploaded={(id) => void run(() => (lawyer ? api("lawyer/profile", { method: "PATCH", body: { coverUrl: fileUrl(id, "original") } }) : api(PROFILE[ctx.type], { method: "PATCH", body: { coverFileId: id } })))} />
+          </div>
+        </Field>
+      </div>
+      <ErrorText error={err} />
+      {!mainUrl ? <Button variant="ghost" onClick={() => void ctx.markDone()}>{L("هكمّلها بعدين", "I will add it later")}</Button> : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- services (lawyer / clinic)
+/** The existing services screen, plus a button that adds a few example services the owner then edits (no prices are invented). */
+function ServicesStep({ ctx }: { ctx: StepCtx }) {
+  const { L, locale } = useL();
+  const toast = useToast();
+  const toggle = useApi<unknown[]>(ctx.type === "LAWYER" ? "lawyer/services" : "clinic/services");
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<unknown>(null), [key, setKey] = useState(0);
+  const demo = ctx.saved?.demo?.includes("services");
+  const addExamples = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const have = new Set(((toggle.data ?? []) as { name: string }[]).map((s) => s.name));
+      for (const ex of exampleServices(ctx.type, locale)) {
+        if (have.has(ex.name)) continue;
+        if (ctx.type === "LAWYER") await api("lawyer/services", { body: { name: ex.name, description: ex.description, durationMinutes: 30, priceMinor: null, mode: "OFFICE", active: true } });
+        else await api("clinic/services", { body: { name: ex.name, durationMinutes: 30 } });
+      }
+      await ctx.setDemo(["services"], []);
+      await toggle.reload(); setKey((k) => k + 1); toast(L("أضفنا أمثلة: عدّلها", "Examples added: edit them"));
+    } catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-4">
+      {demo ? <DemoNotice /> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void addExamples()} disabled={busy} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface disabled:opacity-60"><Icon name="sparkles" className="h-4 w-4 text-amber-600" />{L("اكتب أمثلة للخدمات", "Add example services")}</button>
+        {demo ? <Button variant="secondary" onClick={() => void ctx.setDemo([], ["services"])}>{L("عدّلت الأمثلة", "I have edited the examples")}</Button> : null}
+        <Button variant="ghost" onClick={() => void ctx.markDone()}>{L("تمام، كمّل", "Done, continue")}</Button>
+      </div>
+      <ErrorText error={err} />
+      <div key={key}>{ctx.type === "LAWYER" ? <LawyerServices /> : <ClinicServices />}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- the pages that already do the job
+function Embedded({ ctx, children, doneLabel }: { ctx: StepCtx; children: ReactNode; doneLabel?: string }) {
+  const { L } = useL();
+  return (
+    <div className="space-y-4">
+      <div>{children}</div>
+      <Button variant="secondary" onClick={() => void ctx.markDone()}>{doneLabel ?? L("تمام، كمّل", "Done, continue")}</Button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- shop: products (the complex form stays where it is)
+function ProductsStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const products = useApi<{ meta?: { total: number } }>("store/products?pageSize=1");
+  const total = products.data?.meta?.total;
+  const link = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-line transition hover:bg-surface";
+  return (
+    <div className="space-y-4">
+      <div className="rounded-[16px] bg-surface-2 p-4 ring-1 ring-line">
+        <p className="text-sm text-muted">{L("المنتجات عندك دلوقتي", "Products you have now")}</p>
+        <p className="font-display text-3xl font-semibold text-ink tnum">{total ?? "…"}</p>
+      </div>
+      <Alert tone="blue">{L("إضافة المنتج فيها صور وأسعار ومقاسات، فبتتم من شاشة المنتجات. افتحها في تبويب جديد وارجع هنا لما تخلص.", "Adding a product involves photos, prices and sizes, so it is done on the products screen. Open it in a new tab and come back here when you are done.")}</Alert>
+      <div className="flex flex-wrap gap-2">
+        <a href="/dashboard/products/new" target="_blank" rel="noopener" className={`${link} bg-brand text-white ring-0 hover:brightness-110`}><Icon name="plus" className="h-4 w-4" />{L("أضف منتج", "Add a product")}</a>
+        <a href="/dashboard/welcome" target="_blank" rel="noopener" className={`${link} bg-surface-2 text-ink`}><Icon name="sparkles" className="h-4 w-4 text-amber-600" />{L("المساعد الذكي لإضافة المنتجات (بنقاط)", "Smart assistant to add products (uses points)")}</a>
+        <a href="/dashboard/products" target="_blank" rel="noopener" className={`${link} bg-surface-2 text-ink`}>{L("كل المنتجات", "All products")}</a>
+        <Button variant="secondary" onClick={() => void products.reload()}>{L("حدّث العدد", "Refresh the count")}</Button>
+      </div>
+      <Button onClick={() => void ctx.markDone()} disabled={(total ?? 0) === 0}>{L("تمام، كمّل", "Done, continue")}</Button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- service business: services
+function ServiceBizServicesStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const list = useApi<unknown[]>("store/services");
+  const link = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold ring-1 ring-line transition hover:bg-surface";
+  return (
+    <div className="space-y-4">
+      <div className="rounded-[16px] bg-surface-2 p-4 ring-1 ring-line">
+        <p className="text-sm text-muted">{L("الخدمات عندك دلوقتي", "Services you have now")}</p>
+        <p className="font-display text-3xl font-semibold text-ink tnum">{Array.isArray(list.data) ? list.data.length : "…"}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a href="/dashboard/bookings?tab=services" target="_blank" rel="noopener" className={`${link} bg-brand text-white ring-0 hover:brightness-110`}><Icon name="plus" className="h-4 w-4" />{L("أضف وعدّل الخدمات", "Add and edit services")}</a>
+        <a href="/dashboard/bookings?tab=hours" target="_blank" rel="noopener" className={`${link} bg-surface-2 text-ink`}><Icon name="clock" className="h-4 w-4" />{L("مواعيد الحجز", "Booking hours")}</a>
+        <Button variant="secondary" onClick={() => void list.reload()}>{L("حدّث", "Refresh")}</Button>
+      </div>
+      <Button onClick={() => void ctx.markDone()}>{L("تمام، كمّل", "Done, continue")}</Button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- lawyer: practice areas and design
+type Area = { key: string; title: string; description: string; icon: string };
+function AreasStep({ ctx }: { ctx: StepCtx }) {
+  const { L, locale } = useL();
+  const toast = useToast();
+  const profile = useApi<{ practiceAreas?: Area[] }>("lawyer/profile");
+  const meta = useApi<{ practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] }>("lawyer/meta");
+  const [areas, setAreas] = useState<Area[] | null>(null), [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  const cur = areas ?? profile.data?.practiceAreas ?? [];
+  const toggle = (a: { key: string; nameAr: string; nameEn: string; icon: string }) => { setSaved(false); setAreas(cur.some((x) => x.key === a.key) ? cur.filter((x) => x.key !== a.key) : [...cur, { key: a.key, title: locale === "ar" ? a.nameAr : a.nameEn, description: "", icon: a.icon }]); };
+  const save = async () => {
+    setSaving(true); setErr(null);
+    try { await api("lawyer/profile", { method: "PATCH", body: { practiceAreas: cur } }); if (cur.length) await ctx.markDone(); setAreas(null); setSaved(true); await profile.reload(); toast(L("اتحفظ", "Saved")); } catch (e) { setErr(e); } finally { setSaving(false); }
+  };
+  if (!profile.data || !meta.data) return <Loading variant="cards" />;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">{L("اختار تخصصاتك. بتظهر في موقعك وفي دليل المحامين.", "Pick your practice areas. They show on your website and in the lawyers' directory.")}</p>
+      <div className="flex flex-wrap gap-2">
+        {meta.data.practiceAreas.map((a) => { const on = cur.some((x) => x.key === a.key); return <button key={a.key} type="button" aria-pressed={on} onClick={() => toggle(a)} className={`min-h-11 rounded-full px-4 text-sm font-semibold ring-1 transition ${on ? "bg-ink text-white ring-ink" : "bg-surface text-ink ring-line hover:bg-surface-2"}`}>{on ? "✓ " : ""}{locale === "ar" ? a.nameAr : a.nameEn}</button>; })}
+      </div>
+      <ErrorText error={err} />
+      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
+    </div>
+  );
+}
+
+const LAWYER_DESIGNS = LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-"));
+function LawyerDesignStep({ ctx }: { ctx: StepCtx }) {
+  const { L } = useL();
+  const toast = useToast();
+  const profile = useApi<{ template?: string }>("lawyer/profile");
+  const [err, setErr] = useState<unknown>(null);
+  const pick = async (id: string) => { setErr(null); try { await api("lawyer/profile", { method: "PATCH", body: { template: id } }); await profile.reload(); await ctx.markDone(); toast(L("اتغيّر التصميم", "Design changed")); } catch (e) { setErr(e); } };
+  if (!profile.data) return <Loading variant="cards" />;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted">{L("اختار تصميم موقعك وبعدين اضغط «شاهد موقعك» تشوفه.", "Pick your website design, then press «See your website».")}</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {LAWYER_DESIGNS.map((id) => {
+          const look = LAWYER_LOOKS[id], on = profile.data?.template === id;
+          return (
+            <button key={id} type="button" onClick={() => void pick(id)} className={`overflow-hidden rounded-2xl text-start ring-2 transition ${on ? "ring-amber-500" : "ring-line hover:ring-line-strong"}`}>
+              <div className="relative h-24 p-4" style={{ background: look.bg }}>
+                <div className="h-2 w-14 rounded-full" style={{ background: look.accent }} /><div className="mt-3 h-3 w-28 rounded-full bg-white/70" /><div className="mt-2 h-2 w-20 rounded-full bg-white/40" />
+                {on ? <span className="absolute start-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-[#14213d] shadow"><Icon name="check" className="h-4 w-4" /></span> : null}
+              </div>
+              <div className="bg-surface p-3 text-sm font-semibold capitalize text-ink">{id}</div>
+            </button>
+          );
+        })}
+      </div>
+      <ErrorText error={err} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------- field lists
+const T = (ar: string, en: string): Pair => [ar, en];
+const f = (key: string, ar: string, en: string, o: Partial<FieldDef> = {}): FieldDef => ({ key, label: T(ar, en), ...o });
+const SOCIAL: FieldDef[] = [
+  f("facebookUrl", "رابط فيسبوك", "Facebook link", { ltr: true, placeholder: T("https://facebook.com/...", "https://facebook.com/...") }),
+  f("instagramUrl", "رابط إنستجرام", "Instagram link", { ltr: true, placeholder: T("https://instagram.com/...", "https://instagram.com/...") }),
+  f("tiktokUrl", "رابط تيك توك", "TikTok link", { ltr: true }),
+];
+
+function storeSteps(service: boolean): StepDef[] {
+  const label = service ? T("اسم النشاط", "Business name") : T("اسم المتجر", "Shop name");
+  return [
+    { key: "identity", title: T("هويتك", "Your identity"), hint: T("اسمك ووصف قصير يظهر أول ما الزائر يفتح موقعك.", "Your name and a short description visitors see first."), icon: "home",
+      render: (c) => <FieldsStep ctx={c} endpoint="store/profile" fields={[f("storeName", label[0], label[1], { required: true }), f("shortDescription", "وصف قصير", "Short description"), f("about", "عنّا", "About us", { multiline: true }), f("announcement", "إعلان أعلى الموقع", "Announcement bar")]} /> },
+    { key: "media", title: T("الشعار والغلاف", "Logo and cover"), hint: T("الصور اللي بتعرّف الناس بيك.", "The pictures that make you recognisable."), icon: "camera", render: (c) => <MediaStep ctx={c} /> },
+    { key: "contact", title: T("التواصل والمواعيد", "Contact and hours"), hint: T("إزاي العميل يوصلك، وإمتى تكون فاتح.", "How customers reach you, and when you are open."), icon: "phone",
+      render: (c) => <FieldsStep ctx={c} endpoint="store/profile" hours fields={[f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("addressText", "العنوان", "Address"), f("mapsUrl", "رابط الخريطة", "Map link", { ltr: true }), ...SOCIAL, f("closedMessage", "رسالة وقت الإغلاق", "Message when closed")]} /> },
+    service
+      ? { key: "services", title: T("الخدمات", "Services"), hint: T("الخدمات اللي بتقدمها ومواعيد الحجز.", "The services you offer and the booking hours."), icon: "services", render: (c) => <ServiceBizServicesStep ctx={c} /> }
+      : { key: "products", title: T("المنتجات", "Products"), hint: T("ضيف أول منتجاتك عشان المتجر يبان كامل.", "Add your first products so the shop looks complete."), icon: "box", render: (c) => <ProductsStep ctx={c} /> },
+    { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار شكل موقعك. بعد المنتجات عشان القوالب بتتأثر بعددها.", "Pick how your site looks. After the products, because designs depend on how many you have."), icon: "palette",
+      render: (c) => <Embedded ctx={c}><TemplatePicker /></Embedded> },
+    { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط واتساب والسوشيال وحدد الرد الآلي.", "Connect WhatsApp and social media and set the auto-replies."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+  ];
+}
+
+const CLINIC_STEPS: StepDef[] = [
+  { key: "identity", title: T("العيادة", "Your clinic"), hint: T("جملة تعريفية وإعلان قصير.", "A tagline and a short announcement."), icon: "stethoscope",
+    render: (c) => <FieldsStep ctx={c} endpoint="clinic/profile" fields={[f("tagline", "جملة تعريفية", "Tagline"), f("announcement", "إعلان أعلى الموقع", "Announcement bar")]} /> },
+  { key: "media", title: T("الشعار والغلاف", "Logo and cover"), hint: T("الصور اللي بتعرّف الناس بيك.", "The pictures that make you recognisable."), icon: "camera", render: (c) => <MediaStep ctx={c} /> },
+  { key: "doctors", title: T("الأطباء", "Doctors"), hint: T("ظهور الأطباء على الموقع: الصورة والتعريف.", "How doctors appear on the site: photo and introduction."), icon: "doctor",
+    render: (c) => <Embedded ctx={c}><DoctorsHint /></Embedded> },
+  { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الكشف ومدتها.", "Types of visit and how long they take."), icon: "services", render: (c) => <ServicesStep ctx={c} /> },
+  { key: "contact", title: T("التواصل والمواعيد", "Contact and hours"), hint: T("العنوان والمواعيد والأسئلة الشائعة.", "Address, hours and frequently asked questions."), icon: "phone",
+    render: (c) => <FieldsStep ctx={c} endpoint="clinic/profile" hours faqKey="faqs" fields={[f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("mapsUrl", "رابط الخريطة", "Map link", { ltr: true }), ...SOCIAL, f("closedMessage", "رسالة وقت الإغلاق", "Message when closed")]} /> },
+  { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار شكل موقع العيادة.", "Pick how the clinic website looks."), icon: "palette",
+    render: (c) => <Embedded ctx={c}><TemplateGallery ids={CLINIC_TEMPLATE_IDS} looks={CLINIC_LOOKS} profilePath="clinic/profile" prefix="ctpl" fallback="clear" categoryKey="galcat" /></Embedded> },
+  { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط واتساب والسوشيال وحدد الرد الآلي.", "Connect WhatsApp and social media and set the auto-replies."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+];
+
+const LAWYER_STEPS: StepDef[] = [
+  { key: "identity", title: T("المكتب", "Your office"), hint: T("اسمك وتعريف قصير يظهر في موقعك وفي جوجل.", "Your name and a short introduction shown on your site and on Google."), icon: "scale",
+    render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" fields={[f("displayName", "اسمك أو اسم المكتب", "Your name or the office name", { required: true }), f("title", "اللقب", "Title", { placeholder: T("مثال: المحامي / الأستاذ", "e.g. Attorney at law") }), f("headline", "جملة تعريفية", "Headline"), f("bio", "نبذة عنك", "About you", { multiline: true })]} /> },
+  { key: "media", title: T("الصورة والغلاف", "Photo and cover"), hint: T("صورتك وصورة الغلاف.", "Your photo and the cover picture."), icon: "camera", render: (c) => <MediaStep ctx={c} /> },
+  { key: "areas", title: T("التخصصات", "Practice areas"), hint: T("اختار مجالات شغلك.", "Choose your fields of work."), icon: "gavel", render: (c) => <AreasStep ctx={c} /> },
+  { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الاستشارات والخدمات اللي بتقدمها.", "The kinds of consultations and services you offer."), icon: "services", render: (c) => <ServicesStep ctx={c} /> },
+  { key: "hours", title: T("مواعيد الحجز", "Booking hours"), hint: T("الأيام والساعات اللي تقبل فيها حجز.", "The days and hours you accept bookings."), icon: "clock", render: (c) => <Embedded ctx={c}><LawyerHours /></Embedded> },
+  { key: "contact", title: T("التواصل", "Contact"), hint: T("العنوان والتليفون والسوشيال والأسئلة الشائعة.", "Address, phone, social links and frequently asked questions."), icon: "phone",
+    render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" faqKey="faq" fields={[f("officeAddress", "عنوان المكتب", "Office address"), f("officeCity", "المدينة", "City"), f("mapUrl", "رابط الخريطة", "Map link", { ltr: true }), f("phone", "التليفون", "Phone", { ltr: true }), f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("email", "الإيميل", "Email", { ltr: true }),
+      f("social.facebook", "فيسبوك", "Facebook", { ltr: true }), f("social.instagram", "إنستجرام", "Instagram", { ltr: true }), f("social.linkedin", "لينكدإن", "LinkedIn", { ltr: true }), f("social.youtube", "يوتيوب", "YouTube", { ltr: true }), f("botWelcome", "رسالة ترحيب البوت", "Bot welcome message")]} /> },
+  { key: "design", title: T("القالب", "Design"), hint: T("اختار تصميم الموقع.", "Pick the website design."), icon: "palette", siteHref: (_c, s) => (s.template ? `/?tpl=${s.template}` : "/"), render: (c) => <LawyerDesignStep ctx={c} /> },
+  { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط واتساب والسوشيال وفعّل البوت المجاني.", "Connect WhatsApp and social media and turn on the free bot."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
+];
+
+function DoctorsHint() {
+  const { L } = useL();
+  return (
+    <div className="space-y-3">
+      <Alert tone="blue">{L("الأطباء بيتضافوا من «الفريق»، وهنا بتظبط ظهورهم على الموقع (الصورة والنبذة).", "Doctors are added from «Team»; here you set how they show on the site (photo and introduction).")}</Alert>
+      <a href="/dashboard/staff" target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line hover:bg-surface"><Icon name="users" className="h-4 w-4" />{L("إضافة طبيب", "Add a doctor")}</a>
+      <DoctorsCard />
+    </div>
+  );
+}
+
+export function stepsFor(type: BizType): StepDef[] {
+  return type === "CLINIC" ? CLINIC_STEPS : type === "LAWYER" ? LAWYER_STEPS : storeSteps(type === "SERVICE");
+}
