@@ -23,6 +23,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
 function AdminShellInner({ children }: { children: React.ReactNode }) {
   useWorkspaceTheme();
+  // The console is a full-screen layer over the normal site page. That page's header is wider than a phone, so the document scrolled sideways and the phone zoomed its layout out
+  // (cropped left side and bottom bar): while the console is open the page behind it does not scroll at all.
+  useEffect(() => {
+    const el = document.documentElement;
+    el.classList.add("admin-open");
+    return () => el.classList.remove("admin-open");
+  }, []);
   const { t, locale } = useI18n();
   const path = usePathname();
   const { me } = useMe();
@@ -124,7 +131,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const quick = items.slice(0, 3);
 
   return (
-    <div className="fixed inset-0 z-[60] flex overflow-hidden bg-canvas text-ink">
+    <div className="fixed inset-x-0 top-0 z-[60] flex h-dvh max-w-full overflow-hidden bg-canvas text-ink">
       {/* desktop sidebar */}
       <aside className="sidebar-bg hidden w-60 shrink-0 flex-col gap-4 border-e border-line p-3.5 lg:flex">
         <div className="px-1 pt-1">{brand}</div>
@@ -159,7 +166,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto p-3.5 pb-6 sm:p-5 sm:pb-6 lg:p-8 lg:pb-8">
+        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3.5 pb-6 sm:p-5 sm:pb-6 lg:p-8 lg:pb-8">
           <div className="mx-auto max-w-[1360px]">{children}</div>
         </main>
         {/* phone bottom bar */}

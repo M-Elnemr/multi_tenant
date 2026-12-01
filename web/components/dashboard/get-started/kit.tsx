@@ -25,13 +25,13 @@ export function SiteButton({ href = "/", label, className }: { href?: string; la
 /** Shown while any text on the step is still example text. */
 export function DemoNotice() {
   const { L } = useL();
-  return <Alert tone="amber">{L("ده محتوى تجريبي (مثال). لازم تعدله بكلامك قبل ما تعتمد عليه، لأنه ظاهر لزوارك على الموقع.", "This is example (demo) content. Change it to your own words before you rely on it: your visitors can see it on your website.")}</Alert>;
+  return <div data-demo-anchor><Alert tone="amber">{L("ده محتوى تجريبي (مثال). لازم تعدله بكلامك قبل ما تعتمد عليه، لأنه ظاهر لزوارك على الموقع.", "This is example (demo) content. Change it to your own words before you rely on it: your visitors can see it on your website.")}</Alert></div>;
 }
 
 /** The little «مثال» badge on a field that still holds the example text. */
 export function DemoChip() {
   const { L } = useL();
-  return <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{L("مثال: عدّله", "Example: edit it")}</span>;
+  return <span data-demo-anchor className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">{L("مثال: عدّله", "Example: edit it")}</span>;
 }
 
 /**

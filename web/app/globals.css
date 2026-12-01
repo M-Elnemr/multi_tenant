@@ -364,3 +364,6 @@ img { -webkit-user-drag: none; }
 @media (pointer: coarse) {
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; }
 }
+
+/* the admin console covers the page: nothing behind it may scroll or widen the layout viewport */
+html.admin-open, html.admin-open body { overflow: hidden; overscroll-behavior: none; }

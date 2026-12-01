@@ -238,7 +238,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <Tooltip key={r.key} label={t(r.label)} disabled={showPanel ? false : flyout === r.key}>
         <button type="button" onClick={() => goSection(r.key)} onMouseEnter={() => openFly(r.key)} onMouseLeave={closeFly} onFocus={() => openFly(r.key)}
           aria-label={t(r.label)} aria-current={on ? "true" : undefined}
-          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${hot ? "bg-[linear-gradient(135deg,#f59e0b,#ef4444)] text-white shadow-[0_6px_18px_-6px_rgba(239,68,68,.8)] ring-2 ring-amber-200/60" : on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
+          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${hot ? "bg-[linear-gradient(135deg,#f59e0b,#ef4444)] text-white border-2 border-amber-200 shadow-[0_6px_18px_-6px_rgba(239,68,68,.8)]" : on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
           {on && !hot && <motion.span layoutId="rail-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 36 }} className="absolute inset-0 rounded-[13px]" style={{ background: "var(--rail-on)" }} />}
           <span className="relative"><NavIcon icon={r.icon} className="h-[20px] w-[20px]" /></span>
           {count > 0 && <span className="absolute -end-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ring-[var(--rail-bg)]">{count > 99 ? "99+" : count}</span>}

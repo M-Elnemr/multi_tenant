@@ -42,22 +42,34 @@ export function GetStarted() {
   const leave = () => void run(async () => { await ob.dismiss(true); router.push("/dashboard"); });
   const finish = () => void run(async () => { await ob.complete(true); router.push("/dashboard"); });
   const skip = () => void run(async () => { if (saved[step.key]?.state !== "done") await ob.setState(step.key, "skipped"); if (!last) go(steps[idx + 1].key); });
+  const toDemo = () => (document.querySelector("span[data-demo-anchor]") ?? document.querySelector("[data-demo-anchor]"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const showDemo = () => {
+    const first = steps.find((x) => (saved[x.key]?.demo?.length ?? 0) > 0);
+    if (!first) return;
+    if (first.key !== step.key) go(first.key);
+    setTimeout(toDemo, 450);   // after the step has rendered and loaded its saved values
+  };
   const demoLeft = Object.values(saved).reduce((n, s) => n + (s.demo?.length ?? 0), 0);
 
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={<span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 py-1 text-[11px] font-bold text-white">{L("الأهم دلوقتي", "Most important right now")}</span>} title={L("ابدأ موقعك", "Get your website started")}
         subtitle={L("خطوات بسيطة تخلّي موقعك جاهز يستقبل زوارك. تقدر تتخطى أي خطوة وترجع لها في أي وقت.", "A few simple steps to get your website ready for visitors. Skip any step and come back to it any time.")}
-        actions={<div className="flex flex-wrap gap-2"><SiteButton /><Button variant="secondary" onClick={leave}>{L("ادخل للرئيسية", "Go to home")}</Button></div>} />
+        actions={<div className="flex flex-wrap gap-2"><SiteButton /><Button variant="ink" size="lg" onClick={leave}>{L("ادخل للرئيسية", "Go to home")}</Button></div>} />
       <Stepper steps={pills} current={step.key} onPick={(k) => go(k)} />
-      {demoLeft > 0 ? <Alert tone="amber">{L(`لسه فيه ${demoLeft} نص تجريبي على موقعك. افتح الخطوات اللي فيها «مثال» وعدّلها بكلامك.`, `${demoLeft} example text(s) are still on your website. Open the steps marked «Example» and rewrite them in your own words.`)}</Alert> : null}
+      {demoLeft > 0 ? (
+        <button type="button" onClick={showDemo} className="flex w-full items-center justify-between gap-3 rounded-[14px] bg-amber-50 px-4 py-3 text-start text-sm font-semibold text-amber-900 ring-1 ring-amber-300 transition hover:bg-amber-100">
+          <span>{L(`لسه فيه ${demoLeft} نص تجريبي على موقعك. اضغط هنا وهوديك لأول نص تجريبي تعدله بكلامك.`, `${demoLeft} example text(s) are still on your website. Tap here and I will take you to the first one to rewrite.`)}</span>
+          <span className="shrink-0 rounded-full bg-amber-200 px-3 py-1 text-xs font-bold">{L("روح له", "Go to it")}</span>
+        </button>
+      ) : null}
       <StepShell title={L(step.title[0], step.title[1])} hint={L(step.hint[0], step.hint[1])} siteHref="/">{step.render(ctx)}</StepShell>
       <ErrorText error={err ?? ob.error} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button variant="secondary" disabled={idx === 0} onClick={() => go(steps[idx - 1].key)}>{L("السابق", "Previous")}</Button>
-        <div className="flex flex-wrap gap-2">
-          {!last ? <Button variant="ghost" onClick={skip}>{L("تخطي", "Skip")}</Button> : null}
-          {last ? <Button onClick={finish}>{L("إنهاء والذهاب للرئيسية", "Finish and go home")}</Button> : <Button onClick={() => go(steps[idx + 1].key)}>{L("التالي", "Next")}</Button>}
+      <div className="sticky bottom-[calc(var(--tabbar-h,4rem)+0.5rem)] z-20 flex items-center justify-between gap-3 rounded-[18px] bg-surface/95 p-3 shadow-[0_10px_30px_-10px_rgba(16,18,24,.35)] ring-1 ring-line-strong backdrop-blur lg:bottom-4">
+        <Button variant="secondary" size="lg" disabled={idx === 0} onClick={() => go(steps[idx - 1].key)}>{L("السابق", "Previous")}</Button>
+        <div className="flex items-center gap-2">
+          {!last ? <Button variant="secondary" size="lg" onClick={skip}>{L("تخطي", "Skip")}</Button> : null}
+          {last ? <Button size="lg" onClick={finish}>{L("إنهاء والذهاب للرئيسية", "Finish and go home")}</Button> : <Button size="lg" onClick={() => go(steps[idx + 1].key)}>{L("التالي", "Next")}</Button>}
         </div>
       </div>
     </div>
