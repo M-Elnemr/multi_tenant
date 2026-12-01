@@ -39,7 +39,7 @@ const THEME: Record<Type, { pane: string; accent: string; btn: string; ring: str
  * Creates the business with the same onboarding call as before; the site is live on its own subdomain when it finishes, then the owner is signed in on it:
  * a shop lands on /dashboard/welcome (AI seller setup), a clinic or office on its dashboard.
  */
-export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string; initialType: Type | null }) {
+export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initialType }: { rootDomain: string; lawyerDomain?: string; initialType: Type | null }) {
   const { t, locale } = useI18n();
   const reduce = useReducedMotion();
   const [type, setType] = useState<Type | null>(initialType);
@@ -47,9 +47,11 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
   const [dirn, setDirn] = useState(1);
   const [name, setName] = useState("");
   const [manualSlug, setManualSlug] = useState<string | null>(null);
+  const [exists, setExists] = useState(false);   // the number already has an account: no code is sent, the owner signs in or adds a business with the account's password
   // The address is made for the owner: from the name when it has latin letters, else a short random one (an Arabic name has none).
   const [rand] = useState(() => Math.random().toString(36).slice(2, 6));
   const [suffix, setSuffix] = useState("");
+  const rootDomain = type === "LAWYER" && lawyerDomain ? lawyerDomain : platformDomain;   // a law office's site is name.<lawyers' domain>, not name.<platform domain>
   const base = slugify(name);
   const auto = (base.length >= 3 ? base : `${type === "CLINIC" ? "clinic" : type === "LAWYER" ? "law" : type === "SERVICE" ? "service" : "shop"}-${rand}`) + (suffix ? `-${suffix}` : "");
   const slug = manualSlug ?? auto;
@@ -106,20 +108,30 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
 
   const siteUrl = (host: string) => `${window.location.protocol}//${host}${window.location.port ? `:${window.location.port}` : ""}`;
 
-  // `typed` is the code the boxes just completed: the auto-submit fires before the new digit is in state, so it is handed over instead of read back
-  const create = useAction(async (typed?: string) => {
-    const r = await api<{ host: string; tenant: { id: string } }>("onboarding/tenants", {
+  const go = (s: number) => { setDirn(s > step ? 1 : -1); setStep(s); };
+  const createCall = async (typed?: string) => {
+    return await api<{ host: string; tenant: { id: string } }>("onboarding/tenants", {
       body: { type, name: name.trim(), slug, ownerFirstName: name.trim(), phone: owner.phone.trim(), password: owner.password, locale, categories: cats, otherCategory: cats.includes("other") ? otherCat.trim() : undefined, code: typed ?? (step === 3 && code.length === codeLen ? code : undefined) },
       idempotencyKey: key,
     });
+  };
+
+  // `typed` is the code the boxes just completed: the auto-submit fires before the new digit is in state, so it is handed over instead of read back
+  const create = useAction(async (typed?: string) => {
+    let r: { host: string; tenant: { id: string } };
+    try { r = await createCall(typed); } catch (e) {
+      // an address / account / field problem belongs to step 2, so show it there under its input
+      if (step === 3 && e instanceof ApiError && ["SLUG_TAKEN", "ACCOUNT_EXISTS", "VALIDATION_ERROR"].includes(e.code)) go(2);
+      throw e;
+    }
     trackStep("/register/~done");
-    setDone({ host: r.host, tenantId: r.tenant.id });   // the session stays: opening the dashboard signs in on the new site without asking again
+    setDone({ host: r.host, tenantId: r.tenant.id });
   });
 
-  const go = (s: number) => { setDirn(s > step ? 1 : -1); setStep(s); };
   // Step 2 sends the code and moves on to step 3; if the server cannot send it (platform number down) the account is simply created without the code.
   const send = useAction(async () => {
     const r = await api<{ verification: string; resendAfter: number }>("onboarding/phone/send", { body: { phone: owner.phone.trim() } });
+    if (r.verification === "EXISTS") { setExists(true); return; }   // already registered: no code, the message under the number says what to do
     if (r.verification === "SENT") { setCode(""); setResendAt(Date.now() + r.resendAfter * 1000); setTick(Date.now()); go(3); }
     else await create.run();
   });
@@ -141,6 +153,38 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
       if (!create.loading) void create.run(m[0]);
     } catch { setPasteMsg(t("reg2.pasteEmpty")); }
   };
+  /**
+   * What went wrong, in the page language and next to the input it belongs to. The server's own sentences are English, so none of them is shown: every code and field maps to a
+   * message of ours; anything unknown becomes a plain «something went wrong» (never raw English or a technical word).
+   */
+  type Problems = { phone?: string; password?: string; slug?: string; form?: string };
+  const problems = (e: unknown): Problems => {
+    if (!e) return {};
+    if (!(e instanceof ApiError)) return { form: typeof navigator !== "undefined" && !navigator.onLine ? t("reg2.err.offline") : t("reg2.err.generic") };
+    const byCode: Record<string, Problems> = {
+      SLUG_TAKEN: { slug: t("register.taken") },
+      ACCOUNT_EXISTS: { password: t("reg2.err.passwordMismatch") },
+      CODE_REQUIRED: { phone: t("reg2.err.codeRequired") },
+      OTP_NOT_AVAILABLE: { phone: t("reg2.err.notAvailable") },
+      TOO_MANY_ATTEMPTS: { phone: t("reg2.codeLocked") },
+      RESEND_TOO_SOON: { phone: t("reg2.resendWait") },
+    };
+    if (byCode[e.code]) return byCode[e.code];
+    if (e.code === "VALIDATION_ERROR" || e.status === 400) {
+      const out: Problems = {};
+      for (const k of Object.keys(e.fields ?? {})) {
+        if (k === "phone" || k === "ownerPhone") out.phone = t("register.phoneInvalid");
+        else if (k === "password") out.password = t("reg2.err.password");
+        else if (k === "slug") out.slug = t("register.invalidSlug");
+        else if (k === "name" || k === "ownerFirstName") out.form = t("reg2.err.name");
+        else out.form = t("reg2.err.generic");
+      }
+      return Object.keys(out).length ? out : { form: t("reg2.err.generic") };
+    }
+    if (e.status === 429) return { form: t("reg2.err.tooMany") };
+    return { form: t("reg2.err.generic") };
+  };
+  const p2 = problems(send.error ?? create.error);
   /** A friendly message in the page language for the errors the code step can get. */
   const codeProblem = (e: unknown) => (e instanceof ApiError ? ({ INVALID_CODE: t("reg2.codeWrong"), CODE_REQUIRED: t("reg2.codeWrong"), TOO_MANY_ATTEMPTS: t("reg2.codeLocked"), RESEND_TOO_SOON: t("reg2.resendWait") } as Record<string, string>)[e.code] : undefined);
 
@@ -219,7 +263,7 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
   const bill = type === "STORE" || type === "SERVICE" ? ["reg2.billStore1", "reg2.billStore2", "reg2.billStore3", "reg2.billStore4"] : ["reg2.billHosting1", "reg2.billHosting2", "reg2.billHosting3"];
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
+    <div className="grid min-h-dvh grid-cols-[minmax(0,1fr)] overflow-x-clip lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
       {/* ---------- form side ---------- */}
       <div className="flex min-h-dvh flex-col bg-[#fbfbf9]">
         {topBar}
@@ -263,16 +307,22 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                     <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s2")}</h1>
                     <p className="mt-2 text-slate-500">{t("reg2.s2Hint")}</p>
                   </div>
-                  <Field label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : undefined}>
-                    <PhoneInput value={owner.phone} onValue={(phone) => setOwner({ ...owner, phone })} required />
+                  <Field label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : exists ? t("reg2.err.phoneExists") : p2.phone}>
+                    <PhoneInput value={owner.phone} onValue={(phone) => { setExists(false); setOwner({ ...owner, phone }); }} required />
                   </Field>
+                  {exists ? (
+                    <div className="flex flex-wrap gap-2">
+                      <a href="/login" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-5 text-sm font-bold text-white">{t("reg2.err.signIn")}</a>
+                      <button type="button" disabled={create.loading || owner.password.length < 8} onClick={() => void create.run()} className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-bold text-slate-800 ring-1 ring-slate-300 transition hover:bg-slate-50 disabled:opacity-50">{t("reg2.err.addToAccount")}</button>
+                    </div>
+                  ) : null}
                   {verifyOn ? (
                     <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-3.5 ring-1 ring-emerald-300">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Icon name="chat" className="h-5 w-5" /></span>
                       <div className="min-w-0"><p className="text-sm font-bold text-emerald-900">{t("reg2.waNote")}</p><p className="mt-0.5 text-xs text-emerald-800">{t("reg2.waNoteSub")}</p></div>
                     </div>
                   ) : null}
-                  <Field label={t("login.password")} hint={t("login.passwordRule")} error={tried && owner.password.length < 8 ? t("login.passwordRule") : undefined}>
+                  <Field label={t("login.password")} hint={t("login.passwordRule")} error={tried && owner.password.length < 8 ? t("login.passwordRule") : p2.password}>
                     <div className="relative">
                       <Input type={showPw ? "text" : "password"} value={owner.password} onChange={(e) => setOwner({ ...owner, password: e.target.value })} required minLength={8} autoComplete="new-password" className="pe-16" />
                       <button type="button" onClick={() => setShowPw(!showPw)} className="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold" style={{ color: th.accent }}>{showPw ? t("register.hidePw") : t("register.showPw")}</button>
@@ -295,7 +345,7 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                         <span className="shrink-0 whitespace-nowrap border-s border-black/[.06] bg-slate-50 px-3 py-3.5 font-mono text-sm text-slate-500">.{rootDomain}</span>
                       </div>
                       <p className={`mt-1.5 text-xs ${avail === "ok" ? "text-emerald-600" : avail === "checking" || avail === "idle" ? "text-slate-500" : "text-red-600"}`}>
-                        {avail === "checking" ? t("register.checking") : avail === "ok" ? `✓ ${t("register.available")}` : avail === "taken" ? t("register.taken") : avail === "invalid" ? t("register.invalidSlug") : " "}
+                        {p2.slug ? p2.slug : avail === "checking" ? t("register.checking") : avail === "ok" ? `✓ ${t("register.available")}` : avail === "taken" ? t("register.taken") : avail === "invalid" ? t("register.invalidSlug") : " "}
                       </p>
                     </div>
                   </div>
@@ -305,7 +355,7 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                       {bill.map((k) => <li key={k} className="flex items-start gap-2 text-[13px] leading-relaxed text-slate-600"><Icon name="check" className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: th.accent }} />{t(k)}</li>)}
                     </ul>
                   </div>
-                  <ErrorText error={send.error ?? create.error} />
+                  {p2.form ? <p role="alert" className="rounded-xl bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">{p2.form}</p> : null}
                   <div className="flex gap-2">
                     <button type="button" onClick={() => go(1)} className="h-13 rounded-2xl border border-black/10 bg-white px-5 font-semibold text-slate-700 transition hover:bg-slate-50">{t("reg2.back")}</button>
                     <button type="submit" disabled={create.loading || send.loading} className={`flex h-13 flex-1 items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-60 ${th.btn}`}>
@@ -335,8 +385,8 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                     {pasteMsg ? <p role="status" className="text-xs font-medium text-amber-800">{pasteMsg}</p> : null}
                   </div>
                   <OtpBoxes length={codeLen} value={create.error ? "" : code} onChange={(v) => { if (create.error) create.setError(null); setCode(v); }} onComplete={(c) => { if (!create.loading) void create.run(c); }} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />
-                  {create.error ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(create.error) ?? (create.error instanceof Error ? create.error.message : "")}</p> : null}
-                  <ErrorText error={resend.error && !codeProblem(resend.error) ? resend.error : null} />
+                  {create.error ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(create.error) ?? Object.values(problems(create.error))[0]}</p> : null}
+                  {resend.error && !codeProblem(resend.error) ? <p role="alert" className="text-center text-sm font-medium text-red-600">{Object.values(problems(resend.error))[0]}</p> : null}
                   {resend.error && codeProblem(resend.error) ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(resend.error)}</p> : null}
                   <button type="submit" disabled={create.loading || code.length !== codeLen} className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-40 ${th.btn}`}>
                     {create.loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="sparkles" className="h-5 w-5" />}{t("reg2.confirm")}

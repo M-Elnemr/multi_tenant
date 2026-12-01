@@ -45,6 +45,8 @@ public class OnboardingVerification {
     public SendResult send(String rawPhone, String ip, boolean lawyers) {
         String phone = PhoneNormalizer.normalize(rawPhone);
         throttle.check("onboard-otp-ip|" + ip, 8, Duration.ofHours(1));
+        // a number that already has an account gets no code: the owner signs in, or adds another business with the account's password (which proves it is theirs)
+        if (phoneExists(phone)) return new SendResult("EXISTS", LENGTH, 0);
         if (!otp.available()) { platformDown("not connected"); return new SendResult("UNAVAILABLE", LENGTH, 0); }
         try {
             otp.request(phone, PhoneOtpService.ONBOARD, null, ip, lawyers ? OtpMessage.Brand.LAWYERS : OtpMessage.Brand.PLATFORM);
@@ -53,6 +55,11 @@ public class OnboardingVerification {
             throw e;
         }
         return new SendResult("SENT", LENGTH, RESEND_SECONDS);
+    }
+
+    /** True when an account with this (normalized) number exists. */
+    public boolean phoneExists(String phone) {
+        return jdbc.sql("SELECT count(*) FROM core.users WHERE phone = :p").param("p", phone).query(Long.class).single() > 0;
     }
 
     /** Checks the code the owner typed. Returns the code's id (give it back with {@link #release} if the registration then fails). */

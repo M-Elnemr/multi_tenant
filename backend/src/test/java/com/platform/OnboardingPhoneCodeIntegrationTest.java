@@ -66,6 +66,22 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void aNumberThatAlreadyHasAnAccountGetsNoCodeAndAddsABusinessWithItsPassword() throws Exception {
+        link();
+        Tenant first = onboard("STORE");   // makes an account with a known password (s3cretPass!)
+        int before = FakeEvolutionApi.CALLS.size();
+        send(first.phone()).andExpect(status().isOk()).andExpect(jsonPath("$.verification").value("EXISTS"));
+        assertThat(FakeEvolutionApi.CALLS.size()).isEqualTo(before);   // no WhatsApp message went out
+        // the same person adds a second business: the password proves the number, no code is asked
+        create(first.phone(), "lw" + uniq(), null, null).andExpect(status().isCreated());   // the helper signs up with s3cretPass!, the password onboard() used
+        // someone else's number with a wrong password is refused
+        String slug = "lw" + uniq();
+        mvc.perform(post("/api/v1/onboarding/tenants").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"LAWYER\",\"name\":\"Test x\",\"slug\":\"%s\",\"ownerFirstName\":\"Owner\",\"phone\":\"%s\",\"password\":\"wrong-password-1\",\"categories\":[]}".formatted(slug, first.phone())))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ACCOUNT_EXISTS"));
+    }
+
+    @Test
     void withoutThePlatformNumberTheCodeStepIsSkippedAndTheAccountIsUnverified() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/onboarding/config").header("Host", "platform.test")).andExpect(jsonPath("$.phoneVerifyEnabled").value(false)).andExpect(jsonPath("$.codeLength").value(4));
         String phone = nextPhone();
@@ -91,7 +107,13 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
     void aFailedSendAlsoLetsThemIn() throws Exception {
         link();
         FakeEvolutionApi.FAIL_SEND = true;
-        send(nextPhone()).andExpect(status().isOk()).andExpect(jsonPath("$.verification").value("UNAVAILABLE"));
+        String phone = nextPhone();
+        send(phone).andExpect(status().isOk()).andExpect(jsonPath("$.verification").value("UNAVAILABLE"));
+        // the dead session is retried once after a reconnect request, and from then on sign-up no longer asks for a code it cannot send
+        assertThat(FakeEvolutionApi.CALLS.stream().filter(c -> c.path().equals("/instance/restart/platform-main")).count()).isEqualTo(1);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/onboarding/config").header("Host", "platform.test")).andExpect(jsonPath("$.phoneVerifyEnabled").value(false));
+        create(phone, "lw" + uniq(), null, null).andExpect(status().isCreated());
+        assertThat(verifiedAt(phone)).isEqualTo("no");
     }
 
     @Test
@@ -105,8 +127,8 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
         create(phone, slug, wrongCode(code), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_CODE"));
         create(phone, slug, code, null).andExpect(status().isCreated());
         assertThat(verifiedAt(phone)).isNotEqualTo("no");
-        // the code works once
-        create(phone, "lw" + uniq(), code, null).andExpect(status().isBadRequest());
+        // the code works once: it is spent (the number now has an account, so a new business on it needs the password instead)
+        assertThat(jdbc.sql("SELECT count(*) FROM core.phone_otps WHERE phone = :p AND purpose = 'ONBOARD' AND used_at IS NOT NULL").param("p", com.platform.shared.PhoneNormalizer.normalize(phone)).query(Long.class).single()).isEqualTo(1L);
     }
 
     @Test

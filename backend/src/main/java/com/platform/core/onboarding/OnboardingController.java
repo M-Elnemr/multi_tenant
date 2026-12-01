@@ -73,7 +73,7 @@ public class OnboardingController {
                                       HttpServletRequest req) {
         // while the platform WhatsApp number is linked the owner must give the code; a retry with the same Idempotency-Key (double tap) needs none
         java.util.UUID otpId = null;
-        if (!service.isReplay(key) && verification.enabled()) otpId = verification.verify(r.phone(), r.code());
+        if (!service.isReplay(key) && verification.enabled() && !verification.phoneExists(com.platform.shared.PhoneNormalizer.normalize(r.phone()))) otpId = verification.verify(r.phone(), r.code());   // an existing account proves the number with its password instead
         OnboardingService.Result res;
         try {
             res = service.onboard(new OnboardingService.Command(r.type(), r.name(), r.slug(), r.ownerFirstName(),
