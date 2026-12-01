@@ -46,7 +46,10 @@ public class PhoneOtpService {
     public boolean available() { return whatsapp.connected(); }
 
     /** Sends a new code for {@code phone} (E.164, already normalized). {@code payload} is kept with the code and handed back when it is verified. */
-    public void request(String phone, String purpose, Map<String, Object> payload, String ip) {
+    public void request(String phone, String purpose, Map<String, Object> payload, String ip) { request(phone, purpose, payload, ip, OtpMessage.Brand.PLATFORM); }
+
+    /** Same, with the brand shown in the message (the lawyers' site sends it as «المستشار»). */
+    public void request(String phone, String purpose, Map<String, Object> payload, String ip, OtpMessage.Brand brand) {
         throttle.check("otp-ip|" + ip, 10, Duration.ofMinutes(10));
         if (!whatsapp.connected()) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "OTP_NOT_AVAILABLE", "Phone verification is not available right now");
         Policy pol = policy(purpose);
@@ -61,11 +64,12 @@ public class PhoneOtpService {
         try { json = payload == null ? null : JSON.writeValueAsString(payload); } catch (Exception e) { throw new IllegalStateException(e); }
         UUID id = jdbc.sql("INSERT INTO core.phone_otps (phone, purpose, code_hash, payload, expires_at) VALUES (:p, :pu, :h, CAST(:pl AS jsonb), now() + make_interval(mins => :m)) RETURNING id")
                 .param("p", phone).param("pu", purpose).param("h", hash(phone, code)).param("pl", json).param("m", MINUTES).query(UUID.class).single();
-        String text = "رمز التحقق الخاص بك: " + code + "\nصالح لمدة " + MINUTES + " دقائق. لا تشاركه مع أحد.\nYour verification code: " + code + " (valid " + MINUTES + " minutes, do not share it).";
+        String text = OtpMessage.full(code, MINUTES, brand == null ? OtpMessage.Brand.PLATFORM : brand);
         if (!whatsapp.send(phone, text)) {
             jdbc.sql("DELETE FROM core.phone_otps WHERE id = :i").param("i", id).update();
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "OTP_NOT_AVAILABLE", "The code could not be sent on WhatsApp, try again in a moment");
         }
+        whatsapp.send(phone, OtpMessage.codeOnly(code));   // the digits alone, easy to long-press and copy; the code already works if this one is lost
     }
 
     private boolean lockedToday(String phone, String purpose, Policy pol) {

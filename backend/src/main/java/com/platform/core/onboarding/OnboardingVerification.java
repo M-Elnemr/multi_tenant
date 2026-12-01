@@ -1,5 +1,6 @@
 package com.platform.core.onboarding;
 
+import com.platform.core.auth.OtpMessage;
 import com.platform.core.auth.PhoneOtpService;
 import com.platform.notifications.NotificationService;
 import com.platform.shared.BusinessException;
@@ -38,12 +39,15 @@ public class OnboardingVerification {
     public boolean enabled() { return otp.available(); }
 
     /** Sends the code. {@code UNAVAILABLE} means "skip the code step" (the platform number is down), {@code SENT} means the owner now has a code. */
-    public SendResult send(String rawPhone, String ip) {
+    public SendResult send(String rawPhone, String ip) { return send(rawPhone, ip, false); }
+
+    /** {@code lawyers}: the request came from the lawyers' site, so the message is signed «المستشار». */
+    public SendResult send(String rawPhone, String ip, boolean lawyers) {
         String phone = PhoneNormalizer.normalize(rawPhone);
         throttle.check("onboard-otp-ip|" + ip, 8, Duration.ofHours(1));
         if (!otp.available()) { platformDown("not connected"); return new SendResult("UNAVAILABLE", LENGTH, 0); }
         try {
-            otp.request(phone, PhoneOtpService.ONBOARD, null, ip);
+            otp.request(phone, PhoneOtpService.ONBOARD, null, ip, lawyers ? OtpMessage.Brand.LAWYERS : OtpMessage.Brand.PLATFORM);
         } catch (BusinessException e) {
             if ("OTP_NOT_AVAILABLE".equals(e.getCode())) { platformDown("the code could not be sent"); return new SendResult("UNAVAILABLE", LENGTH, 0); }
             throw e;

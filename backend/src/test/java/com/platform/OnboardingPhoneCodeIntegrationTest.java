@@ -53,6 +53,19 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void theCodeComesAsAProfessionalWhatsAppMessageFollowedByTheDigitsAlone() throws Exception {
+        link();
+        int before = FakeEvolutionApi.CALLS.size();
+        send(nextPhone()).andExpect(jsonPath("$.verification").value("SENT"));
+        var texts = FakeEvolutionApi.CALLS.subList(before, FakeEvolutionApi.CALLS.size()).stream().filter(c -> c.path().equals("/message/sendText/platform-main")).map(c -> c.body().get("text").toString()).toList();
+        assertThat(texts).hasSize(2);
+        String code = texts.get(1);
+        assertThat(code).matches("\\d{4}");                                        // second message: only the digits, so a long-press copies exactly the code
+        assertThat(texts.get(0)).contains("```" + code + "```").contains("رمز التحقق").contains("Verification code").contains("10").contains("المنصة");
+        assertThat(texts.get(0)).doesNotContain("المستشار");
+    }
+
+    @Test
     void withoutThePlatformNumberTheCodeStepIsSkippedAndTheAccountIsUnverified() throws Exception {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/onboarding/config").header("Host", "platform.test")).andExpect(jsonPath("$.phoneVerifyEnabled").value(false)).andExpect(jsonPath("$.codeLength").value(4));
         String phone = nextPhone();

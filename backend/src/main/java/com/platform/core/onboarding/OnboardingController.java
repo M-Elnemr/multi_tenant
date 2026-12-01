@@ -26,7 +26,9 @@ public class OnboardingController {
     private final OnboardingService service;
     private final OnboardingVerification verification;
 
-    public OnboardingController(OnboardingService service, OnboardingVerification verification) { this.service = service; this.verification = verification; }
+    private final com.platform.shared.PlatformProperties props;
+
+    public OnboardingController(OnboardingService service, OnboardingVerification verification, com.platform.shared.PlatformProperties props) { this.service = service; this.verification = verification; this.props = props; }
 
     public record CreateTenantRequest(
             @NotNull TenantType type,
@@ -50,7 +52,7 @@ public class OnboardingController {
 
     /** Sends the four-digit code to the WhatsApp number (also the login number). {@code verification: UNAVAILABLE} means: skip the code step. */
     @PostMapping("/phone/send")
-    public OnboardingVerification.SendResult sendCode(@Valid @RequestBody SendCodeRequest r, HttpServletRequest req) { return verification.send(r.phone(), ClientInfo.ip(req)); }
+    public OnboardingVerification.SendResult sendCode(@Valid @RequestBody SendCodeRequest r, HttpServletRequest req) { return verification.send(r.phone(), ClientInfo.ip(req), props.isLawyerHost(req.getServerName())); }
 
     /** Live slug check for the signup wizard. */
     @GetMapping("/slug-available")

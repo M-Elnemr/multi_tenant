@@ -179,7 +179,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Text(ar ? 'أكّد رقم الواتساب' : 'Confirm your WhatsApp number', style: Theme.of(ctx).textTheme.titleLarge, textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(ar ? 'بعتنا كود من 4 أرقام على واتساب الرقم ${_phone.text.trim()}' : 'We sent a 4-digit code on WhatsApp to ${_phone.text.trim()}', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            // highlighted: the code is a WhatsApp message, and how to copy it
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFFE8F8EF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF34C77B))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const CircleAvatar(radius: 16, backgroundColor: Color(0xFF25D366), child: Icon(Icons.chat, color: Colors.white, size: 18)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(ar ? 'الكود اتبعت كرسالة على الواتساب' : 'The code was sent as a WhatsApp message', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0B5D34)))),
+                ]),
+                const SizedBox(height: 6),
+                Text(ar ? 'افتح الواتساب، اضغط مطولاً على آخر رسالة (الـ 4 أرقام) وانسخها، وبعدين اضغط «لصق الكود».' : 'Open WhatsApp, long-press the last message (the 4 digits) and copy it, then tap «Paste code».', style: const TextStyle(fontSize: 12, color: Color(0xFF0B5D34))),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final data = await Clipboard.getData('text/plain');
+                      final m = RegExp(r'\d{4}').firstMatch(data?.text ?? '');
+                      if (m != null) setSheet(() => ctrl.text = m.group(0)!);
+                    },
+                    icon: const Icon(Icons.content_paste, size: 18),
+                    label: Text(ar ? 'لصق الكود' : 'Paste code'),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 12),
             TextField(
               controller: ctrl,
               autofocus: true,
@@ -294,7 +321,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return ListView(padding: const EdgeInsets.all(20), children: [
       TextField(controller: _name, autofocus: true, maxLength: 200, textInputAction: TextInputAction.next, onChanged: (_) { setState(() {}); _syncSlug(); }, decoration: InputDecoration(labelText: store ? (ar ? 'اسم المتجر' : 'Shop name') : _type == 'LAWYER' ? (ar ? 'اسمك أو اسم المكتب' : 'Your name or the office name') : (ar ? 'اسم العيادة' : 'Clinic name'), counterText: '', prefixIcon: Icon(store ? Icons.storefront_rounded : _type == 'LAWYER' ? Icons.gavel_rounded : Icons.local_hospital_rounded))),
       const SizedBox(height: 14),
-      TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, textInputAction: TextInputAction.next, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: ar ? 'رقم الواتساب' : 'WhatsApp number', helperText: ar ? 'هنبعتلك كود على الواتساب. وهو نفسه رقم دخولك.' : 'We send you a code on WhatsApp. It is also your sign-in number.', errorText: phoneBad ? (ar ? 'رقم غير صحيح' : 'Not a valid mobile number') : null, prefixIcon: const Icon(Icons.phone_rounded))),
+      TextField(controller: _phone, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, textInputAction: TextInputAction.next, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: ar ? 'رقم الواتساب' : 'WhatsApp number', helperText: ar ? 'هنبعتلك كود التحقق كرسالة على الواتساب. وهو نفسه رقم دخولك.' : 'We send your verification code as a WhatsApp message. It is also your sign-in number.', errorText: phoneBad ? (ar ? 'رقم غير صحيح' : 'Not a valid mobile number') : null, prefixIcon: const Icon(Icons.phone_rounded))),
       const SizedBox(height: 14),
       PasswordField(controller: _pw, label: ar ? 'كلمة المرور (8 أحرف على الأقل)' : 'Password (at least 8 characters)', textInputAction: TextInputAction.next),
       const SizedBox(height: 14),

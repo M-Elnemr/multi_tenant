@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, newKey } from "@/lib/client";
 import { OtpBoxes } from "@/components/otp-boxes";
+import { latinDigits } from "@/components/inputs";
 import { PhoneInput } from "@/components/inputs";
 import { useAction, useApi } from "@/components/hooks";
 import { CategoryPicker, categoriesValid, type CategoryOption } from "@/components/category-picker";
@@ -128,6 +129,18 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
   });
   useEffect(() => { if (step !== 3) return; const id = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(id); }, [step]);
   const wait = Math.max(0, Math.ceil((resendAt - tick) / 1000));
+  // «Paste code»: reads the 4 digits the person copied from WhatsApp (only where the browser allows reading the clipboard)
+  const [pasteMsg, setPasteMsg] = useState("");
+  const canPaste = typeof navigator !== "undefined" && !!navigator.clipboard?.readText;
+  const pasteCode = async () => {
+    setPasteMsg("");
+    try {
+      const m = latinDigits(await navigator.clipboard.readText()).match(new RegExp(`\\d{${codeLen}}`));
+      if (!m) { setPasteMsg(t("reg2.pasteEmpty")); return; }
+      setCode(m[0]);
+      if (!create.loading) void create.run(m[0]);
+    } catch { setPasteMsg(t("reg2.pasteEmpty")); }
+  };
   /** A friendly message in the page language for the errors the code step can get. */
   const codeProblem = (e: unknown) => (e instanceof ApiError ? ({ INVALID_CODE: t("reg2.codeWrong"), CODE_REQUIRED: t("reg2.codeWrong"), TOO_MANY_ATTEMPTS: t("reg2.codeLocked"), RESEND_TOO_SOON: t("reg2.resendWait") } as Record<string, string>)[e.code] : undefined);
 
@@ -253,6 +266,12 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                   <Field label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : undefined}>
                     <PhoneInput value={owner.phone} onValue={(phone) => setOwner({ ...owner, phone })} required />
                   </Field>
+                  {verifyOn ? (
+                    <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-3.5 ring-1 ring-emerald-300">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Icon name="chat" className="h-5 w-5" /></span>
+                      <div className="min-w-0"><p className="text-sm font-bold text-emerald-900">{t("reg2.waNote")}</p><p className="mt-0.5 text-xs text-emerald-800">{t("reg2.waNoteSub")}</p></div>
+                    </div>
+                  ) : null}
                   <Field label={t("login.password")} hint={t("login.passwordRule")} error={tried && owner.password.length < 8 ? t("login.passwordRule") : undefined}>
                     <div className="relative">
                       <Input type={showPw ? "text" : "password"} value={owner.password} onChange={(e) => setOwner({ ...owner, password: e.target.value })} required minLength={8} autoComplete="new-password" className="pe-16" />
@@ -302,6 +321,18 @@ export function RegisterWizard({ rootDomain, initialType }: { rootDomain: string
                   <div>
                     <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s3")}</h1>
                     <p className="mt-2 text-slate-500">{t("reg2.s3Hint")} <bdi dir="ltr" className="font-semibold text-slate-800">{owner.phone.trim()}</bdi></p>
+                  </div>
+                  <div className="space-y-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-300">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Icon name="chat" className="h-5 w-5" /></span>
+                      <p className="text-sm font-bold text-emerald-900">{t("reg2.waSent")}</p>
+                    </div>
+                    <p className="text-xs leading-relaxed text-emerald-900">{t("reg2.waCopyHint")}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <a href="https://wa.me/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-600 px-4 text-sm font-bold text-white transition hover:bg-emerald-700">{t("reg2.openWhatsApp")}</a>
+                      {canPaste ? <button type="button" onClick={() => void pasteCode()} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-emerald-800 ring-1 ring-emerald-400 transition hover:bg-emerald-100">{t("reg2.pasteCode")}</button> : null}
+                    </div>
+                    {pasteMsg ? <p role="status" className="text-xs font-medium text-amber-800">{pasteMsg}</p> : null}
                   </div>
                   <OtpBoxes length={codeLen} value={create.error ? "" : code} onChange={(v) => { if (create.error) create.setError(null); setCode(v); }} onComplete={(c) => { if (!create.loading) void create.run(c); }} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />
                   {create.error ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(create.error) ?? (create.error instanceof Error ? create.error.message : "")}</p> : null}
