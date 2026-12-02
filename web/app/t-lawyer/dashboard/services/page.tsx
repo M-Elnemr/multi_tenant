@@ -61,7 +61,7 @@ function ServiceModal({ s, onClose, onSaved }: { s: Service | null; onClose: () 
   const fe = useFieldErrors();
   const [f, setF] = useState({ name: s?.name ?? "", description: s?.description ?? "", durationMinutes: String(s?.durationMinutes ?? 30), price: s?.priceMinor == null ? "" : fromMinor(s.priceMinor), mode: s?.mode ?? "OFFICE", active: s?.isActive ?? true });
   const save = useAction(async () => {
-    if (!fe.check({ name: !f.name.trim() && t("srv.Name the service") })) return;
+    if (!fe.check({ name: !f.name.trim() && t("srv.Name the service"), durationMinutes: (Number(f.durationMinutes) < 10 || Number(f.durationMinutes) > 480) && t("lw.svc.durationRange") })) return;
     const body = { name: f.name, description: f.description, durationMinutes: Number(f.durationMinutes), priceMinor: f.price.trim() === "" ? null : toMinor(f.price), mode: f.mode, active: f.active };
     try { if (s) await api(`lawyer/services/${s.id}`, { method: "PUT", body }); else await api("lawyer/services", { body }); } catch (e) { if (!fe.fromError(e)) throw e; return; }
     onSaved();
@@ -72,7 +72,12 @@ function ServiceModal({ s, onClose, onSaved }: { s: Service | null; onClose: () 
         <Field name="name" error={fe.err("name")} label={t("lw.svc.name")}><Input value={f.name} onChange={(e) => { setF({ ...f, name: e.target.value }); fe.clear("name"); }} placeholder={t("lw.svc.namePh")} /></Field>
         <Field label={t("lw.svc.description")}><Textarea rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field name="durationMinutes" error={fe.err("durationMinutes")} label={t("lw.step.duration")}><Select value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: e.target.value })}>{["15", "30", "45", "60", "90", "120"].map((m) => <option key={m} value={m}>{t("lw.minutes", { n: m })}</option>)}</Select></Field>
+          <Field name="durationMinutes" error={fe.err("durationMinutes")} label={t("lw.svc.durationLabel")} hint={t("lw.svc.durationHint")}>
+            <div className="space-y-1.5">
+              <Input dir="ltr" inputMode="numeric" value={f.durationMinutes} onChange={(e) => { setF({ ...f, durationMinutes: e.target.value.replace(/[^0-9]/g, "") }); fe.clear("durationMinutes"); }} />
+              <div className="flex flex-wrap gap-1.5">{["15", "30", "45", "60", "90", "120"].map((m) => <button key={m} type="button" onClick={() => setF({ ...f, durationMinutes: m })} className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${f.durationMinutes === m ? "bg-ink text-white ring-ink" : "bg-surface-2 text-ink-2 ring-line"}`}>{m}</button>)}</div>
+            </div>
+          </Field>
           <Field name="priceMinor" error={fe.err("priceMinor")} label={t("lw.svc.price", { c: currency })} hint={t("lw.svc.priceHint")}><Input dir="ltr" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
           <Field label={t("lw.svc.mode")}><Select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value as Service["mode"] })}>{(["OFFICE", "ONLINE", "PHONE"] as const).map((m) => <option key={m} value={m}>{t(`lw.mode.${m}`)}</option>)}</Select></Field>
         </div>

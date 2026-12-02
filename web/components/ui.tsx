@@ -57,7 +57,7 @@ export function Field({ label, hint, error, children, name, className }: { label
       <span className="text-[13px] font-semibold text-ink-2">{label}</span>
       {children}
       {hint && !error && <span className="block text-xs text-muted">{hint}</span>}
-      {error && <span role="alert" className="flex animate-fade-in items-start gap-1 text-xs font-medium text-red-600"><Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />{error}</span>}
+      {error && <span role="alert" className="flex animate-fade-in items-start gap-1 text-xs font-semibold text-amber-700"><Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />{error}</span>}
     </label>
   );
 }

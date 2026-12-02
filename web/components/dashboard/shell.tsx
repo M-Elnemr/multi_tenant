@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { notificationHref } from "@/lib/notification-route";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { api } from "@/lib/client";
@@ -424,17 +425,26 @@ function Bell({ dark }: { dark?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const unread = useApi<{ count: number }>("notifications/unread-count");
-  const latest = useApi<{ data: { id: string; title: string; body?: string; readAt?: string; createdAt: string }[] }>(open ? "notifications?pageSize=6" : null);
+  const latest = useApi<{ data: { id: string; notificationType: string; title: string; body?: string; payload?: string | null; readAt?: string; createdAt: string }[] }>(open ? "notifications?pageSize=6" : null);
   useEffect(() => {
     const id = setInterval(() => { if (!document.hidden) void unread.reload(); }, 45_000);
     return () => clearInterval(id);
   }, [unread]);
   const count = unread.data?.count ?? 0;
+  // on opening the dashboard with unread items the list opens by itself once per session, so nothing new is missed
+  useEffect(() => {
+    if (!count || !dark) return;
+    try { if (sessionStorage.getItem("bell-shown")) return; sessionStorage.setItem("bell-shown", "1"); } catch { return; }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to the first unread count of the session
+    setOpen(true);
+  }, [count, dark]);
+  const router = useRouter();
   const close = useCallback(() => setOpen(false), []);
   const btn = (
     <button ref={ref} type="button" onClick={() => setOpen((v) => !v)} aria-label={t("nav.notifications")}
       className={dark ? "relative grid h-11 w-11 place-items-center rounded-[13px] text-[var(--rail-fg)] transition hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]" : "relative grid h-11 w-11 place-items-center rounded-[10px] text-muted"}>
       <Icon name="bell" className="h-[19px] w-[19px]" />
+      {count > 0 && <span aria-hidden className="absolute inset-0 animate-ping rounded-[13px] bg-amber-400/30" />}
       {count > 0 && <span className={`absolute end-1.5 top-1.5 flex h-4 min-w-4 animate-pop items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ${dark ? "ring-[var(--rail-bg)]" : "ring-surface"}`}>{count > 99 ? "99+" : count}</span>}
     </button>
   );
@@ -450,8 +460,10 @@ function Bell({ dark }: { dark?: boolean }) {
           {latest.data?.data.length === 0 && <p className="px-3 py-6 text-center text-[13px] text-faint">{t("notif.none")}</p>}
           {!latest.data && <div className="space-y-2 p-2">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-12 rounded-[10px]" />)}</div>}
           {latest.data?.data.map((n) => (
-            <div key={n.id} className="flex gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-[color-mix(in_srgb,var(--ink)_4%,transparent)]">
-              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.readAt ? "bg-transparent" : "bg-brand"}`} />
+            <div key={n.id} role="button" tabIndex={0} onClick={async () => { const href = notificationHref(n.notificationType, n.payload); if (!n.readAt) await api(`notifications/${n.id}/read`, { body: {} }).catch(() => undefined); void unread.reload(); close(); if (href) router.push(href); }}
+              onKeyDown={(e) => { if (e.key === "Enter") (e.currentTarget as HTMLElement).click(); }}
+              className={`flex cursor-pointer gap-2.5 rounded-[10px] px-2.5 py-2 hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] ${n.readAt ? "" : "bg-amber-50 shadow-[inset_3px_0_0_#f59e0b]"}`}>
+              <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.readAt ? "bg-transparent" : "bg-amber-500"}`} />
               <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-semibold text-ink">{n.title}</span>{n.body && <span className="line-clamp-2 block text-[12px] text-muted">{n.body}</span>}<span className="text-[11px] text-faint">{dateTime(n.createdAt, locale)}</span></span>
             </div>
           ))}

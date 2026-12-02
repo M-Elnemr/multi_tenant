@@ -23,18 +23,25 @@ export function ClientAppCard({ clientId, phone, enabled, lastLogin, write, onCh
     onChanged();
   });
   return (
-    <div className="rounded-[18px] bg-surface p-5 shadow-card">
+    <div className={`rounded-[18px] p-5 shadow-card ${enabled ? "bg-surface" : "bg-gradient-to-br from-emerald-50 to-white ring-2 ring-emerald-300"}`}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="flex items-center gap-2 text-[14.5px] font-semibold text-ink"><Icon name="phone" className="h-4 w-4" />{t("lw.app.title")}</p>
         <Badge tone={enabled ? "green" : "slate"}>{enabled ? t("lw.app.on") : t("lw.app.off")}</Badge>
       </div>
-      <p className="text-sm text-muted">{t("lw.app.what")}</p>
+      <p className="text-sm font-semibold text-ink-2">{t("lw.app.what")}</p>
+      {!enabled && (
+        <ol className="mt-3 space-y-2">
+          {(["lw.app.step1", "lw.app.step2", "lw.app.step3"] as const).map((k, i) => (
+            <li key={k} className="flex items-start gap-2.5 text-[13px] text-ink-2"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500 text-xs font-bold text-white">{i + 1}</span><span className="pt-0.5">{t(k)}</span></li>
+          ))}
+        </ol>
+      )}
       {enabled && <p className="mt-2 text-xs text-muted">{lastLogin ? t("lw.app.lastLogin", { when: dateTime(lastLogin, locale) }) : t("lw.app.never")}</p>}
       {!phone && <p className="mt-2 rounded-[12px] bg-amber-50 px-3 py-2 text-xs text-amber-900">{t("lw.app.needPhone")}</p>}
       <ErrorText error={run.error} />
       {write && phone && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {!enabled ? <Button size="sm" loading={run.loading} onClick={() => run.run("ENABLE")}>{t("lw.app.enable")}</Button> : <>
+          {!enabled ? <Button size="lg" className="!bg-emerald-600 !text-white hover:!bg-emerald-700" loading={run.loading} onClick={() => run.run("ENABLE")}><Icon name="chat" className="h-4 w-4" />{t("lw.app.enable")}</Button> : <>
             <Button size="sm" variant="secondary" loading={run.loading} onClick={() => run.run("RESET")}>{t("lw.app.reset")}</Button>
             <Button size="sm" variant="ghost" onClick={() => setOffAsk(true)}>{t("lw.app.disable")}</Button>
           </>}

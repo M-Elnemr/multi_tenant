@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatsAppWhyBanner } from "@/components/lawyer/banners";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { useFieldErrors } from "@/lib/use-field-errors";
@@ -53,8 +54,7 @@ export default function Settings() {
           {toggle("bookingEnabled", t("lw.set.bookingOn"), t("lw.set.bookingOnHint"))}
           {toggle("autoApprove", t("lw.set.auto"), t("lw.set.autoHint"))}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {num("slotMinutes", t("lw.set.slot"), undefined, [15, 20, 30, 45, 60])}
-            {num("bufferMinutes", t("lw.set.buffer"), undefined, [0, 5, 10, 15, 30])}
+            {num("bufferMinutes", t("lw.set.buffer"), t("lw.set.bufferHint"), [0, 5, 10, 15, 30])}
             {num("minNoticeHours", t("lw.set.notice"), t("lw.set.noticeHint"))}
             {num("maxDaysAhead", t("lw.set.ahead"))}
             {num("maxPerDay", t("lw.set.perDay"), t("offer.optional"))}
@@ -74,7 +74,8 @@ export default function Settings() {
           <Button className="ms-auto" loading={save.loading} disabled={!f} onClick={() => save.run()}>{t("common.save")}</Button>
         </div>
       )}
-      <Section title={t("lw.wa.title")} icon="chat"><WhatsAppReportCard write={canWrite("settings")} /></Section>
+      <WhatsAppWhyBanner />
+        <Section title={t("lw.wa.title")} icon="chat"><WhatsAppReportCard write={canWrite("settings")} /></Section>
       <Section title={t("lw.cm.title")} icon="send"><ClientMessagesCard write={canWrite("settings")} /></Section>
       <div id="password"><ChangePasswordCard /></div>
     </div>

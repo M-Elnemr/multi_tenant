@@ -133,6 +133,11 @@ public class LawyerController {
     @PreAuthorize("hasAuthority('legal.booking.manage')")
     public Map<String, Object> decide(@PathVariable UUID id, @RequestBody LegalBookingService.DecisionReq r, Authentication a) { return bookings.decide(t(), user(a), id, r); }
 
+    /** One tap: the booking's guest becomes a client (matched by phone, never duplicated) without approving the booking. */
+    @PostMapping("/bookings/{id}/convert-client")
+    @PreAuthorize("hasAuthority('legal.booking.manage') and hasAuthority('legal.client.manage')")
+    public Map<String, Object> convertClient(@PathVariable UUID id, Authentication a) { return bookings.convertToClient(t(), user(a), id); }
+
     @GetMapping("/slots")
     @PreAuthorize("hasAuthority('legal.booking.read') or hasAuthority('legal.schedule.read')")
     public List<java.time.Instant> slots(@RequestParam(required = false) UUID serviceId, @RequestParam LocalDate date) { return bookings.slots(t(), serviceId, date, false); }
@@ -339,6 +344,18 @@ public class LawyerController {
     public Map<String, Object> letterhead() { return cases.letterhead(t()); }
 
     // ---- WhatsApp to clients (fixed texts, the office's own number) ----------------------------------------------
+    public record CaseNotice(String message) {}
+
+    /** «Save and send»: the lawyer's own note about a case change goes to the case's clients (a plain save sends nothing). */
+    @PostMapping("/cases/{id}/notify-client")
+    @PreAuthorize("hasAuthority('legal.case.manage')")
+    public Map<String, Object> notifyClient(@PathVariable UUID id, @RequestBody CaseNotice r) {
+        UUID tenant = t();
+        cases.requireCase(tenant, id);
+        requireLinked(tenant);
+        return Map.of("queued", whatsapp.caseUpdate(tenant, id, r.message()));
+    }
+
     /** A friendly reminder of what is due on the case, to each client of it (once a day). */
     @PostMapping("/cases/{id}/remind-due")
     @PreAuthorize("hasAuthority('legal.finance.manage')")

@@ -6,6 +6,8 @@ import { useFieldErrors } from "@/lib/use-field-errors";
 import { BookingRulesCard } from "@/components/lawyer/booking-rules";
 import { ClientMessagesCard } from "@/components/lawyer/client-messages";
 import { SeoCard, seoChecks, type SeoFields } from "@/components/lawyer/seo-card";
+import { SocialWhyBanner, WhatsAppWhyBanner } from "@/components/lawyer/banners";
+import { StarRating } from "@/components/lawyer/star-rating";
 import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
 import { Switch } from "@/components/overlay";
 import { useApi } from "../../hooks";
@@ -101,13 +103,15 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
   return (
     <div className="space-y-5">
       <Alert tone="amber">{L("آراء الموكلين لازم تكون حقيقية وبإذنهم. مفيش مثال جاهز لها عشان ما ننشرش آراء مش حقيقية.", "Client testimonials must be real and used with permission. There is no ready example, so fake reviews are never published.")}</Alert>
-      <Field label={L("آراء الموكلين", "Client testimonials")}>
+      <Field label={L("آراء الموكلين", "Client testimonials")} hint={L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}>
         <div className="space-y-2">
+          <p className="rounded-[10px] bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">{L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}</p>
           {tn.map((x, i) => (
             <div key={i} className="space-y-2 rounded-[14px] bg-surface-2 p-3 ring-1 ring-line">
-              <div className="grid gap-2 sm:grid-cols-[1fr_8rem]">
-                <Input value={x.name} placeholder={L("اسم الموكل (أو الأول بس)", "Client name (or first name)")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, name: e.target.value } : v))); setSaved(false); }} />
-                <Select value={String(x.rating)} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, rating: Number(e.target.value) } : v))); setSaved(false); }}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</Select>
+              <Input value={x.name} placeholder={L("اسم الموكل (أو الأول بس)", "Client name (or first name)")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, name: e.target.value } : v))); setSaved(false); }} />
+              <div>
+                <p className="mb-0.5 text-xs font-semibold text-ink-2">{L("حدد عدد نجوم التقييم", "Choose the number of stars")} <span className="font-normal text-muted">({L("الافتراضي ٥ نجوم", "default 5 stars")})</span></p>
+                <StarRating value={x.rating || 5} label={L("عدد النجوم", "Stars")} onChange={(n) => { setT(tn.map((v, k) => (k === i ? { ...v, rating: n } : v))); setSaved(false); }} />
               </div>
               <Input value={x.text} placeholder={L("نص الرأي", "The testimonial")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, text: e.target.value } : v))); setSaved(false); }} />
               <button type="button" onClick={() => { setT(tn.filter((_, k) => k !== i)); setSaved(false); }} className="min-h-9 text-xs font-semibold text-red-600">{L("احذف", "Remove")}</button>
@@ -173,6 +177,7 @@ export function WhatsAppStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
   return (
     <div className="space-y-5">
+      <WhatsAppWhyBanner />
       <Alert tone="blue">{L("اربط رقم واتساب مكتبك بالـ QR (مجاناً)، وبعدين فعّل التقرير اليومي ورسائل الموكلين. الرسائل ثابتة ومجانية، من رقمك أنت.", "Link your office WhatsApp number with the QR code (free), then turn on the daily report and the client messages. The messages are fixed texts, free, sent from your own number.")}</Alert>
       <WhatsAppReportCard write />
       <ClientMessagesCard write />

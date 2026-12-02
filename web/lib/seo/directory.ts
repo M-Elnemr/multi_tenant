@@ -31,7 +31,7 @@ const SHORT: Record<string, { ar: string; en: string }> = {
   commercial: { ar: "تجاري وشركات", en: "commercial" }, labour: { ar: "عمالي", en: "labour" }, real_estate: { ar: "عقارات وإيجارات", en: "real estate" },
   administrative: { ar: "مجلس الدولة", en: "administrative" }, economic: { ar: "اقتصادي", en: "economic crimes" }, inheritance: { ar: "مواريث", en: "inheritance" },
   contracts: { ar: "عقود", en: "contracts" }, intellectual_property: { ar: "ملكية فكرية", en: "intellectual property" }, tax: { ar: "ضرائب", en: "tax" },
-  arbitration: { ar: "تحكيم", en: "arbitration" }, cassation: { ar: "نقض", en: "cassation" }, other: { ar: "", en: "" },
+  company_formation: { ar: "تأسيس شركات", en: "company formation" }, arbitration: { ar: "تحكيم", en: "arbitration" }, cassation: { ar: "نقض", en: "cassation" }, other: { ar: "", en: "" },
 };
 /** «محامي جنائي» style words for a practice-area key (empty for unknown/custom keys). */
 export const lawyerOf = (key: string | undefined, ar: boolean) => (key && SHORT[key] && SHORT[key].ar ? (ar ? `محامي ${SHORT[key].ar}` : `${SHORT[key].en} lawyer`) : ar ? "محامي" : "Lawyer");

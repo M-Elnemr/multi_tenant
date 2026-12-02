@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { StarRating } from "@/components/lawyer/star-rating";
 import { LAWYER_LOOKS, LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
 import { useState, type ReactNode } from "react";
 import { api } from "@/lib/client";
@@ -148,9 +149,9 @@ export default function Website() {
           </Section>
         </div>
 
-        <Section title={t("lw.web.testimonials")}>
+        <Section title={t("lw.web.testimonials")} subtitle={t("lw.web.testimonialsNote")}>
           <ListEditor items={p.testimonials} onChange={(v) => set({ testimonials: v })} blank={{ name: "", text: "", rating: 5 }} addLabel={t("common.add")}
-            render={(a, s) => <div className="space-y-2"><div className="grid grid-cols-[1fr_120px] gap-2"><Input value={a.name} onChange={(e) => s({ name: e.target.value })} placeholder={t("lw.web.tName")} /><Select value={String(a.rating)} onChange={(e) => s({ rating: Number(e.target.value) })}>{[5, 4, 3].map((r) => <option key={r} value={r}>{"★".repeat(r)}</option>)}</Select></div><Textarea rows={2} value={a.text} onChange={(e) => s({ text: e.target.value })} placeholder={t("lw.web.tText")} /></div>} />
+            render={(a, s) => <div className="space-y-2"><Input value={a.name} onChange={(e) => s({ name: e.target.value })} placeholder={t("lw.web.tName")} /><div><p className="mb-0.5 text-xs font-semibold text-ink-2">{t("lw.web.starsLabel")} <span className="font-normal text-muted">({t("lw.web.starsDefault")})</span></p><StarRating value={a.rating || 5} label={t("lw.web.starsLabel")} onChange={(r) => s({ rating: r })} /></div><Textarea rows={2} value={a.text} onChange={(e) => s({ text: e.target.value })} placeholder={t("lw.web.tText")} /></div>} />
         </Section>
 
         <Section title={t("lw.web.faq")}>

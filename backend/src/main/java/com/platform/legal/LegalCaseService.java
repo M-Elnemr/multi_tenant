@@ -391,7 +391,7 @@ public class LegalCaseService {
         // a moved step reminds again
         jdbc.sql("""
                 UPDATE legal.case_steps SET kind = :ki, duration_minutes = :du, description = :d, location = :l, done = :dn, result = :r,
-                  reminder_sent_at = CASE WHEN starts_at <> :s THEN NULL ELSE reminder_sent_at END, early_reminder_sent_at = CASE WHEN starts_at <> :s THEN NULL ELSE early_reminder_sent_at END,
+                  reminder_sent_at = CASE WHEN starts_at <> :s THEN NULL ELSE reminder_sent_at END, early_reminder_sent_at = CASE WHEN starts_at <> :s THEN NULL ELSE early_reminder_sent_at END, wa_reminder_sent_at = CASE WHEN starts_at <> :s THEN NULL ELSE wa_reminder_sent_at END,
                   starts_at = :s WHERE id = :i AND case_id = :k AND tenant_id = :t
                 """).param("ki", r.kind() == null ? "HEARING" : r.kind()).param("s", java.sql.Timestamp.from(r.startsAt())).param("du", r.durationMinutes() == null ? 60 : r.durationMinutes())
                 .param("d", r.description().trim()).param("l", nz(r.location())).param("dn", Boolean.TRUE.equals(r.done())).param("r", nz(r.result())).param("i", id).param("k", caseId).param("t", tenantId).update();

@@ -13,6 +13,7 @@ import { Icon } from "@/components/icons";
 import { ConfirmDialog, Menu } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { uploadFile } from "@/components/uploader";
+import { CaseNotifyCard } from "@/components/lawyer/case-notify";
 import { CaseModal } from "@/components/lawyer/case-form";
 import { StepFields } from "@/components/lawyer/step-fields";
 import { BRASS, BRASS_LIGHT, ContactButtons, DateTile, DotsButton, Eyebrow, Fact, IVORY, NAVY, PaidBar, Rise, useIntl } from "@/components/lawyer/kit";
@@ -117,6 +118,8 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
           {fin && <button type="button" onClick={() => setPaying(true)} className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink"><Icon name="plus" className="h-3.5 w-3.5" />{t("lw.pay.add")}</button>}
         </div>
       </div>
+
+      {write && <CaseNotifyCard caseId={k.id} />}
 
       <div className="overflow-x-auto"><Tabs value={tab} onChange={setTab} tabs={[
         { key: "overview", label: t("lw.tab.overview") }, { key: "timeline", label: t("lw.tab.timeline"), count: k.steps.length }, { key: "actions", label: t("lw.tab.actions"), count: k.actions.length },

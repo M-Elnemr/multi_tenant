@@ -50,7 +50,7 @@ export function CountryPhone({ onValue, invalid, id }: { onValue: (full: string)
         className="h-12 shrink-0 cursor-pointer border-e border-black/[.06] bg-slate-50 ps-2.5 pe-1 text-sm font-semibold text-slate-800 outline-none">
         {COUNTRIES.map((x) => <option key={x.iso} value={x.iso}>{locale === "ar" ? x.ar : x.en} +{x.code}</option>)}
       </select>
-      <input id={id} value={num} onChange={(e) => { const v = cleanPhone(e.target.value).replace(/\+/g, ""); setNum(v); push(c, v); }} inputMode="tel" lang="en" autoComplete="tel-national" maxLength={15} required
+      <input id={id} value={num} onChange={(e) => { const v = cleanPhone(e.target.value).replace(/\+/g, ""); setNum(v); push(c, v); }} inputMode="tel" lang="en" autoComplete="tel-national" maxLength={15}
         placeholder={iso === "EG" ? "01X XXXX XXXX" : iso === "SA" ? "5X XXX XXXX" : "5X XXX XXXX"} className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base text-slate-800 outline-none" />
     </div>
   );

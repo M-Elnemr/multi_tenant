@@ -335,8 +335,9 @@ img { -webkit-user-drag: none; }
 /* a Table nested in a Section card: drop its own card chrome */
 .section-flat > div:last-child > div { box-shadow: none; border-radius: 0 0 14px 14px; }
 
-/* a field the server (or the form) rejected: red frame + a short shake so the eye lands on it */
-.field-error :is(input, select, textarea) { border-color: rgb(239 68 68); box-shadow: 0 0 0 4px rgb(239 68 68 / 0.12); }
+/* a field that is missing or wrong: yellow frame + a short shake so the eye lands on it */
+.field-error :is(input, select, textarea) { border-color: rgb(245 158 11); background-color: rgb(254 243 199 / 0.7); box-shadow: 0 0 0 4px rgb(245 158 11 / 0.22); }
+.field-error > span:first-child { color: rgb(146 64 14); }
 .field-error { animation: field-shake .35s ease-in-out 1; }
 .cell-error { outline: 2px solid rgb(239 68 68); outline-offset: -2px; border-radius: .75rem; background: color-mix(in srgb, rgb(239 68 68) 8%, var(--surface)); }
 @keyframes field-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

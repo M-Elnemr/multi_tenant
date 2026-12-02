@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialWhyBanner } from "@/components/lawyer/banners";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { POINT_PRICES } from "@/lib/pricing";
@@ -26,6 +27,7 @@ export function ConnectStep({ ctx }: { ctx: StepCtx }) {
   const connect = lawyer ? "/dashboard/channels" : ctx.type === "CLINIC" ? "/dashboard/settings" : "/dashboard/ai?tab=channels";
   return (
     <div className="space-y-4">
+      {lawyer ? <SocialWhyBanner /> : null}
       <Alert tone="blue">{lawyer ? L("اربط واتساب وفيسبوك وإنستجرام. البوت بالأزرار مجاني للمحامين.", "Connect WhatsApp, Facebook and Instagram. The button bot is free for lawyers.") : L("اربط واتساب وفيسبوك وإنستجرام عشان الرد الآلي يشتغل. الرد بالذكاء الاصطناعي بـ ١٠ قروش للرد (أو نقطة لكل ١٠ ردود).", "Connect WhatsApp, Facebook and Instagram so auto-replies can work. AI replies cost 0.10 EGP each (1 point per 10 replies).")}</Alert>
       <p className="rounded-[12px] bg-surface-2 p-3 text-xs text-muted ring-1 ring-line">{L("أزرار الرد السريع (زي «أيوه / لا شكراً» و«تمام / تعديل الطلب») بتظهر مع الردود على واتساب الرسمي وفيسبوك وإنستجرام وتيليجرام. على واتساب برقمك الخاص (QR) الردود بتوصل كنص عادي.", "Quick-reply buttons (like «Yes / No thanks» and «Confirm / Edit order») appear with replies on official WhatsApp, Facebook, Instagram and Telegram. On WhatsApp with your own number (QR) replies arrive as plain text.")}</p>
       <div className="flex flex-wrap gap-2"><a href={connect} target="_blank" rel="noopener" className={link}><Icon name="chat" className="h-4 w-4" />{L("اربط القنوات", "Connect channels")}</a><button type="button" onClick={() => void q.reload()} className={link}>{L("حدّث القائمة", "Refresh list")}</button></div>

@@ -15,12 +15,24 @@ import org.springframework.stereotype.Component;
 /** A new lawyer gets a ready website (profile, practice areas, services, hours) so clients can book on day one. */
 @Component
 public class LawyerProvisioner implements TenantProvisioner {
+    /** Ready questions every new office starts with (the owner edits, adds and removes them). No promises of results, no invented numbers. */
+    static final List<Map<String, String>> DEFAULT_FAQ = List.of(
+            Map.of("q", "كيف أحجز استشارة؟", "a", "اختر الخدمة والموعد المناسب من صفحة الحجز، وسيتم تأكيد الموعد عليك على واتساب في أقرب وقت."),
+            Map.of("q", "هل الاستشارة سرية؟", "a", "نعم، كل ما تشاركه معنا يخضع لسرية المهنة بالكامل ولا يُفصح عنه لأي جهة."),
+            Map.of("q", "ماذا أحضر معي في الموعد؟", "a", "صورة بطاقة الرقم القومي وأي مستندات أو أحكام أو عقود متعلقة بموضوعك، ويفضّل ترتيبها زمنياً."),
+            Map.of("q", "هل يمكن أن تكون الاستشارة أونلاين أو بالهاتف؟", "a", "نعم، يمكنك اختيار استشارة هاتفية أو أونلاين عند الحجز بدل الحضور للمكتب."),
+            Map.of("q", "كيف يتم تحديد الأتعاب؟", "a", "تُحدَّد الأتعاب بعد دراسة موضوعك وتوضيح نطاق العمل، وبشكل مكتوب وواضح قبل البدء."),
+            Map.of("q", "كيف أتابع قضيتي بعد التوكيل؟", "a", "نبلغك بكل جلسة وإجراء جديد، ويمكنك التواصل معنا في أي وقت للاستفسار عن موقف قضيتك."),
+            Map.of("q", "هل تساعدون في تأسيس الشركات وصياغة العقود؟", "a", "نعم، نساعدك في اختيار الشكل القانوني المناسب وتجهيز الأوراق المطلوبة ومراجعة العقود قبل التوقيع."),
+            Map.of("q", "ماذا أفعل إذا فاتتني جلسة أو وصلني إعلان قضائي؟", "a", "تواصل معنا فوراً وأرسل صورة الإعلان أو الأوراق، لنراجع الموقف ونحدد الإجراء المناسب في أسرع وقت."));
+
     /** code, Arabic, English, icon: the practice areas offered at sign-up and shown on the website. */
     static final List<String[]> AREAS = List.of(
             new String[]{"criminal", "القضايا الجنائية", "Criminal law", "🛡️"},
             new String[]{"family", "الأحوال الشخصية والأسرة", "Family & personal status", "👪"},
             new String[]{"civil", "القضايا المدنية", "Civil litigation", "⚖️"},
             new String[]{"commercial", "القانون التجاري والشركات", "Commercial & corporate", "🏢"},
+            new String[]{"company_formation", "تأسيس الشركات", "Company formation", "🏗️"},
             new String[]{"labour", "قضايا العمل والعمال", "Labour & employment", "👷"},
             new String[]{"real_estate", "العقارات والإيجارات", "Real estate & leases", "🏠"},
             new String[]{"administrative", "القضاء الإداري ومجلس الدولة", "Administrative law", "🏛️"},
@@ -71,10 +83,7 @@ public class LawyerProvisioner implements TenantProvisioner {
                 VALUES (:t, :n, 'المحامي', 'استشارات قانونية', CAST(:a AS jsonb), :p, :p, CAST(:ach AS jsonb), CAST(:faq AS jsonb))
                 """).param("t", t.getId()).param("n", t.getName()).param("a", Json.write(areas)).param("p", phone)
                 .param("ach", Json.write(List.of()))   // no invented figures: the owner adds real achievements himself or herself
-                .param("faq", Json.write(List.of(
-                        Map.of("q", "كيف أحجز استشارة؟", "a", "اختر الخدمة والموعد المناسب من صفحة الحجز، وسيتم تأكيد الموعد خلال وقت قصير."),
-                        Map.of("q", "هل الاستشارة سرية؟", "a", "نعم، كل ما تشاركه معنا يخضع لسرية المهنة بالكامل."),
-                        Map.of("q", "ماذا أحضر معي في الموعد؟", "a", "صورة بطاقة الرقم القومي وأي مستندات أو أحكام متعلقة بالموضوع."))))
+                .param("faq", Json.write(DEFAULT_FAQ))
                 .update();
         jdbc.sql("""
                 INSERT INTO legal.services (tenant_id, name, description, duration_minutes, price_minor, mode, sort_order) VALUES

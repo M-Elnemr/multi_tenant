@@ -245,4 +245,24 @@ class LawyerIntegrationTest extends IntegrationTestBase {
         Tenant shop = onboard("STORE");
         onHost(shop.host(), shop.access(), "GET", "/api/v1/lawyer/cases", null).andExpect(status().is4xxClientError());
     }
+
+    @Test
+    void aPendingRequestBecomesAClientInOneTapAndCompanyFormationIsAnArea() throws Exception {
+        Tenant t = lawyer();
+        String h = t.host(), a = t.access();
+        assertThat(ok(onHost(h, a, "GET", "/api/v1/lawyer/meta", null).andExpect(status().isOk()))).contains("company_formation");
+        String slot = freeSlot(t);
+        String svc = JsonPath.read(ok(onHost(h, null, "GET", "/api/v1/lawyer/public/profile", null)), "$.services[0].id");
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings", "{\"serviceId\":\"%s\",\"startsAt\":\"%s\",\"name\":\"سعاد حسن\",\"phone\":\"01055556666\"}".formatted(svc, slot)).andExpect(status().isCreated());
+        String bid = JsonPath.read(ok(onHost(h, a, "GET", "/api/v1/lawyer/bookings?status=PENDING&upcoming=true", null)), "$.data[0].id");
+        String first = ok(onHost(h, a, "POST", "/api/v1/lawyer/bookings/" + bid + "/convert-client", null).andExpect(status().isOk()).andExpect(jsonPath("$.created").value(true)));
+        String cid = JsonPath.read(first, "$.clientId");
+        // twice gives the same client, still pending (not approved by converting)
+        onHost(h, a, "POST", "/api/v1/lawyer/bookings/" + bid + "/convert-client", null).andExpect(jsonPath("$.created").value(false)).andExpect(jsonPath("$.clientId").value(cid));
+        assertThat(jdbc.sql("SELECT status FROM legal.bookings WHERE id = CAST(:i AS uuid)").param("i", bid).query(String.class).single()).isEqualTo("PENDING");
+        assertThat(jdbc.sql("SELECT count(*) FROM legal.clients WHERE phone LIKE '%1055556666' AND tenant_id = (SELECT id FROM core.tenants WHERE slug = :s)").param("s", t.slug()).query(Long.class).single()).isEqualTo(1);
+        // a plain case save sends nothing; "save and send" needs the linked number
+        String c = JsonPath.read(ok(onHost(h, a, "POST", "/api/v1/lawyer/cases", "{\"title\":\"دعوى\",\"clientIds\":[\"%s\"]}".formatted(cid))), "$.id");
+        onHost(h, a, "POST", "/api/v1/lawyer/cases/" + c + "/notify-client", "{\"message\":\"تم تأجيل الجلسة\"}").andExpect(status().is4xxClientError());
+    }
 }

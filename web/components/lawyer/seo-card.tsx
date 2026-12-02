@@ -77,10 +77,16 @@ export function SeoCard({ p, set, err }: { p: SeoFields; set: (x: Partial<SeoFie
           </Field>
         </div>
       </div>
-      <div className="mt-6 flex flex-col gap-3 rounded-[14px] bg-surface-2 p-4 ring-1 ring-line sm:flex-row sm:items-center">
-        <Icon name="pin" className="h-6 w-6 shrink-0 text-brand" />
-        <div className="min-w-0 flex-1"><p className="font-semibold text-ink">{t("lw.seo.gbp")}</p><p className="text-sm text-muted">{t("lw.seo.gbpText")}</p></div>
-        <a href="https://business.google.com/create" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-brand hover:underline">{t("lw.seo.gbpOpen")}<Icon name="external" className="h-4 w-4" /></a>
+      <div className="mt-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-5 text-slate-900 shadow-[0_10px_30px_-12px_rgba(245,158,11,.8)]">
+        <div className="flex items-start gap-3">
+          <Icon name="pin" className="h-7 w-7 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-lg font-extrabold leading-snug">{t("lw.seo.gbpPitch")}</p>
+            <p className="mt-1 text-sm font-medium leading-relaxed">{t("lw.seo.gbpPitch2")}</p>
+          </div>
+        </div>
+        <a href="https://business.google.com/create" target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-6 text-base font-bold text-white shadow-lg transition hover:bg-black active:scale-[.98] sm:inline-flex sm:w-auto">{t("lw.seo.gbpOpen")}<Icon name="external" className="h-5 w-5" /></a>
+        <p className="mt-2 text-xs font-medium">{t("lw.seo.gbpText")}</p>
       </div>
     </Section>
   );

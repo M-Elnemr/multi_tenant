@@ -21,7 +21,7 @@ import { FieldsStep, type FieldDef, type StepCtx } from "./fields-step";
 import { DemoNotice, SaveBar, useL } from "./kit";
 import { ConnectStep } from "./connect-step";
 import BrandingCard from "../branding";
-import { BookingStep, CredentialsStep, GoogleStep, PostsStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
+import { BookingStep, CredentialsStep, GoogleStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
 import { SalesStep, StoreGoogleStep, StorePostsStep, StoreWhatsAppStep } from "./shop-steps";
 import { ClinicBookingStep, ClinicDirectoryStep, ClinicWebsiteStep } from "./clinic-steps";
 import ClinicSchedule from "@/app/t-clinic/dashboard/schedule/page";
@@ -285,7 +285,7 @@ const LAWYER_STEPS: StepDef[] = [
   { key: "hours", title: T("مواعيد الحجز", "Booking hours"), hint: T("الأيام والساعات اللي تقبل فيها حجز.", "The days and hours you accept bookings."), icon: "clock", siteHref: "/book", render: (c) => <Embedded ctx={c}><LawyerHours /></Embedded> },
   { key: "booking", title: T("الحجز أونلاين", "Online booking"), hint: T("شغّل الحجز أونلاين وحدد قواعده.", "Turn online booking on and set its rules."), icon: "calendar", siteHref: "/book", render: (c) => <BookingStep ctx={c} /> },
   { key: "contact", title: T("التواصل", "Contact"), hint: T("العنوان والتليفون والسوشيال.", "Address, phone and social links."), icon: "phone",
-    render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" fields={[f("officeAddress", "عنوان المكتب", "Office address"), f("officeCity", "المدينة", "City"), f("mapUrl", "رابط الخريطة", "Map link", { ltr: true }), f("phone", "التليفون", "Phone", { ltr: true }), f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("email", "الإيميل", "Email", { ltr: true }),
+    render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" fields={[f("officeAddress", "عنوان المكتب", "Office address"), f("officeCity", "المدينة", "City"), f("mapUrl", "رابط الخريطة (لسهولة وصول العميل لمكتبك)", "Map link (so clients can easily reach your office)", { ltr: true }), f("phone", "التليفون", "Phone", { ltr: true }), f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("email", "الإيميل", "Email", { ltr: true }),
       f("social.facebook", "فيسبوك", "Facebook", { ltr: true }), f("social.instagram", "إنستجرام", "Instagram", { ltr: true }), f("social.linkedin", "لينكدإن", "LinkedIn", { ltr: true }), f("social.youtube", "يوتيوب", "YouTube", { ltr: true }), f("botWelcome", "رسالة ترحيب البوت", "Bot welcome message")]} /> },
   { key: "proof", title: T("آراء الموكلين والأسئلة", "Testimonials and FAQ"), hint: T("آراء حقيقية وأسئلة شائعة بتزوّد ثقة الزائر وظهورك في جوجل.", "Real testimonials and common questions that raise trust and help Google."), icon: "star", render: (c) => <ProofStep ctx={c} /> },
   { key: "google", title: T("الظهور في جوجل والدليل", "Google and the directory"), hint: T("خلّي مكتبك يظهر في جوجل وفي دليل المحامين العام.", "Make your office appear on Google and in the public lawyers' directory."), icon: "globe", render: (c) => <GoogleStep ctx={c} /> },
@@ -293,7 +293,6 @@ const LAWYER_STEPS: StepDef[] = [
     render: (c) => <div className="space-y-6"><LawyerDesignStep ctx={c} /><BrandingCard /></div> },
   { key: "whatsapp", title: T("واتساب والتقارير", "WhatsApp and reports"), hint: T("اربط واتساب وفعّل التقرير اليومي ورسائل الموكلين.", "Link WhatsApp and turn on the daily report and client messages."), icon: "chat", render: (c) => <WhatsAppStep ctx={c} /> },
   { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط فيسبوك وإنستجرام وفعّل البوت المجاني.", "Connect Facebook and Instagram and turn on the free bot."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
-  { key: "posts", title: T("منشورات جاهزة", "Ready-made posts"), hint: T("منشورات جاهزة بتتنشر على صفحتك بعد ما تربطها.", "Ready-made posts published on your page once it is connected."), icon: "sparkles", render: (c) => <PostsStep ctx={c} /> },
 ];
 
 function DoctorsHint() {

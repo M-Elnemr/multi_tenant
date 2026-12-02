@@ -192,6 +192,20 @@ public class LegalWhatsApp {
         return n;
     }
 
+    /** The lawyer's own words about a change in a case, sent on his number to each client of it (only when he chooses «save and send»). Returns how many messages were queued. */
+    public int caseUpdate(UUID tenantId, UUID caseId, String message) {
+        if (message == null || message.isBlank()) throw BusinessException.badRequest("VALIDATION_ERROR", "Write the message").field("message");
+        Office o = office(tenantId);
+        String title = jdbc.sql("SELECT title FROM legal.cases WHERE id = :k AND tenant_id = :t").param("k", caseId).param("t", tenantId).query(String.class).optional()
+                .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Case not found"));
+        int n = 0;
+        for (var c : clients(caseId)) {
+            String text = "مرحبًا " + c.get("name") + "،\nتحديث في قضية «" + title + "»:\n" + message.trim() + "\n— " + o.name();
+            if (enqueue(tenantId, "CASE_UPDATE", caseId + ":" + c.get("id") + ":" + System.currentTimeMillis(), (String) c.get("phone"), text)) n++;
+        }
+        return n;
+    }
+
     /** The client's sign-in details for the portal and the app, the moment the lawyer turns access on (free, own number). */
     public boolean portalAccess(UUID tenantId, UUID clientId, String phone, String text) {
         return evolution.connected(tenantId) && enqueue(tenantId, "PORTAL_ACCESS", clientId + ":" + System.currentTimeMillis(), phone, text);

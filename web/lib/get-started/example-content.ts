@@ -53,11 +53,19 @@ export const hasExample = (type: BizType, field: string) => !!TEXT[type]?.[field
 /** Questions and answers for the FAQ section (no numbers, no promises). */
 export function exampleFaq(type: BizType, locale: string): { q: string; a: string }[] {
   const ar = locale === "ar";
-  if (type === "LAWYER") return [
-    { q: ar ? "كيف أحجز استشارة؟" : "How do I book a consultation?", a: ar ? "من صفحة الحجز في الموقع أو برسالة على واتساب، وهنأكد معاك الميعاد." : "From the booking page on the site or by a WhatsApp message, and we will confirm the time with you." },
-    { q: ar ? "إيه المستندات المطلوبة في أول جلسة؟" : "Which documents do I bring to the first session?", a: ar ? "صورة البطاقة وأي أوراق تخص الموضوع. هنحدد المطلوب بالظبط بعد التواصل معاك." : "Your ID and any papers about the matter. We will tell you exactly what is needed after we speak." },
-    { q: ar ? "هل الاستشارة ممكن تكون أونلاين؟" : "Can the consultation be online?", a: ar ? "أكيد، تقدر تختار مكالمة أو لقاء أونلاين عند الحجز." : "Yes, you can choose a call or an online meeting when you book." },
-  ];
+  if (type === "LAWYER") {
+    const q = (a1: string, e1: string, a2: string, e2: string) => ({ q: ar ? a1 : e1, a: ar ? a2 : e2 });
+    return [
+      q("كيف أحجز استشارة؟", "How do I book a consultation?", "اختر الخدمة والموعد المناسب من صفحة الحجز، وسيتم تأكيد الموعد عليك على واتساب في أقرب وقت.", "Choose the service and a suitable time on the booking page, and we will confirm the time with you on WhatsApp soon."),
+      q("هل الاستشارة سرية؟", "Is the consultation confidential?", "نعم، كل ما تشاركه معنا يخضع لسرية المهنة بالكامل ولا يُفصح عنه لأي جهة.", "Yes, everything you share is fully covered by professional confidentiality and is not disclosed to anyone."),
+      q("ماذا أحضر معي في الموعد؟", "What should I bring to the appointment?", "صورة بطاقة الرقم القومي وأي مستندات أو أحكام أو عقود متعلقة بموضوعك، ويفضّل ترتيبها زمنياً.", "Your national ID and any documents, judgments or contracts about your matter, ideally in date order."),
+      q("هل يمكن أن تكون الاستشارة أونلاين أو بالهاتف؟", "Can the consultation be online or by phone?", "نعم، يمكنك اختيار استشارة هاتفية أو أونلاين عند الحجز بدل الحضور للمكتب.", "Yes, you can choose a phone or online consultation when you book instead of visiting the office."),
+      q("كيف يتم تحديد الأتعاب؟", "How are fees decided?", "تُحدَّد الأتعاب بعد دراسة موضوعك وتوضيح نطاق العمل، وبشكل مكتوب وواضح قبل البدء.", "Fees are set after studying your matter and clarifying the scope of work, in writing and before we start."),
+      q("كيف أتابع قضيتي بعد التوكيل؟", "How do I follow my case after hiring you?", "نبلغك بكل جلسة وإجراء جديد، ويمكنك التواصل معنا في أي وقت للاستفسار عن موقف قضيتك.", "We tell you about every hearing and new step, and you can contact us any time to ask about your case."),
+      q("هل تساعدون في تأسيس الشركات وصياغة العقود؟", "Do you help with company formation and drafting contracts?", "نعم، نساعدك في اختيار الشكل القانوني المناسب وتجهيز الأوراق المطلوبة ومراجعة العقود قبل التوقيع.", "Yes, we help you choose the right legal form, prepare the required papers and review contracts before you sign."),
+      q("ماذا أفعل إذا فاتتني جلسة أو وصلني إعلان قضائي؟", "What if I missed a hearing or received a court notice?", "تواصل معنا فوراً وأرسل صورة الإعلان أو الأوراق، لنراجع الموقف ونحدد الإجراء المناسب في أسرع وقت.", "Contact us at once and send a photo of the notice or papers, so we can review it and decide the right step quickly."),
+    ];
+  }
   if (type === "CLINIC") return [
     { q: ar ? "كيف أحجز موعد؟" : "How do I book an appointment?", a: ar ? "تقدر تحجز من الموقع أو برسالة على واتساب وهنأكد الميعاد." : "Book from the site or by a WhatsApp message and we will confirm the time." },
     { q: ar ? "هل لازم أحضر قبل الميعاد؟" : "Should I arrive before my appointment?", a: ar ? "يفضل الحضور قبل الميعاد بربع ساعة تقريباً لإنهاء بياناتك." : "It is best to arrive a little early to complete your details." },

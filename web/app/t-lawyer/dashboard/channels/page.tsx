@@ -1,5 +1,7 @@
 "use client";
 
+import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
+import { SocialWhyBanner, WhatsAppWhyBanner } from "@/components/lawyer/banners";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
@@ -13,7 +15,7 @@ import { ConfirmDialog, Switch } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Alert, Badge, Button, Empty, ErrorText, Field, Input, Loading, PageHeader, Section, Tabs, Textarea } from "@/components/ui";
 
-type Tab = "meta" | "assistant" | "comments" | "library";
+type Tab = "meta" | "whatsapp" | "assistant" | "comments" | "library";
 type Channel = { id: string; platform: string; externalId: string; name?: string; status: string };
 type Profile = { botWhatsapp: boolean; botWhatsappAll: boolean; botMeta: boolean; botWelcome: string; postLibrary: boolean; bookingEnabled: boolean };
 type Comments = { publicReply: string; stampText?: string | null; dmEnabled: boolean };
@@ -40,8 +42,9 @@ function Channels() {
     <div className="space-y-5">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("lw.nav.channels")} subtitle={t("lw.ch.subtitle")} />
       <Tabs value={tab} onChange={(k) => { setTab(k); router.replace(`/dashboard/channels?tab=${k}`); }}
-        tabs={[{ key: "meta", label: t("lw.ch.tab.meta") }, { key: "assistant", label: t("lw.ch.tab.assistant") }, { key: "comments", label: t("lw.ch.tab.comments") }, { key: "library", label: t("lw.ch.tab.library") }]} />
+        tabs={[{ key: "meta", label: t("lw.ch.tab.meta") }, { key: "whatsapp", label: t("lw.ch.tab.whatsapp") }, { key: "assistant", label: t("lw.ch.tab.assistant") }, { key: "comments", label: t("lw.ch.tab.comments") }, { key: "library", label: t("lw.ch.tab.library") }]} />
       {tab === "meta" && <Pages write={write} pendingId={sp.get("connect")} metaError={sp.get("metaError")} />}
+      {tab === "whatsapp" && <div className="max-w-3xl space-y-5"><WhatsAppWhyBanner /><WhatsAppReportCard write={write} /></div>}
       {tab === "assistant" && <Assistant write={write} />}
       {tab === "comments" && <CommentsTab write={write} />}
       {tab === "library" && <LibraryTab write={write} />}
@@ -60,6 +63,7 @@ function Pages({ write, pendingId, metaError }: { write: boolean; pendingId: str
   const list = (data?.channels ?? []).filter((c) => c.platform === "FACEBOOK" || c.platform === "INSTAGRAM");
   return (
     <div className="max-w-3xl space-y-5">
+      <SocialWhyBanner />
       <Alert tone="amber">{t("lw.ch.review")}</Alert>
       {metaError && <Alert tone="red">{t(`ai.metaError.${metaError}`)}</Alert>}
       {write && pendingId && <Picker base="lawyer/social" pendingId={pendingId} onDone={() => { router.replace("/dashboard/channels?tab=meta"); void reload(); }} />}

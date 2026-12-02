@@ -38,6 +38,7 @@ export default function Bookings() {
   const { data, loading, error, reload } = useApi<Res>(`lawyer/bookings?${qs}`);
   const meta = useApi<{ practiceAreas: { key: string; nameAr: string; nameEn: string }[] }>("lawyer/meta");
   const areaName = (k: string) => { const a = meta.data?.practiceAreas.find((x) => x.key === k); return a ? (locale === "ar" ? a.nameAr : a.nameEn) : k; };
+  const convert = useAction(async (b: Booking) => { await api(`lawyer/bookings/${b.id}/convert-client`, { body: {} }); await reload(); toast(t("lw.bk.converted")); });
   const decide = useAction(async (b: Booking, s: string) => { await api(`lawyer/bookings/${b.id}`, { method: "PUT", body: { status: s } }); await reload(); toast(t(`lw.bkToast.${s}`)); });
   const [now] = useState(() => Date.now());
   const filtered = status.length > 0 || q.trim() !== "" || !!range.from || !!range.to;
@@ -57,7 +58,7 @@ export default function Bookings() {
         { value: "PENDING", label: t("lw.bks.PENDING"), count: data?.counts.pending, dot: "#f59e0b" }, { value: "APPROVED", label: t("lw.bks.APPROVED"), count: data?.counts.approved, dot: "#10b981" },
         { value: "DONE", label: t("lw.bks.DONE") }, { value: "DENIED", label: t("lw.bks.DENIED") }, { value: "CANCELLED", label: t("lw.bks.CANCELLED") }, { value: "NO_SHOW", label: t("lw.bks.NO_SHOW") },
       ]} value={status} onChange={(v) => { setStatus(v); setPage(1); }} />
-      <ErrorText error={error ?? decide.error} />
+      <ErrorText error={error ?? decide.error ?? convert.error} />
       {loading && !data ? <ListSkeleton /> : data && data.data.length === 0 ? (
         <Empty icon="calendar" title={t("lw.bk.none")} action={filtered ? <Button variant="secondary" onClick={() => { setStatus([]); setQ(""); setRange({}); setPage(1); }}>{t("filter.clearAll")}</Button> : undefined}>{t("lw.bk.noneHint")}</Empty>
       ) : (
@@ -89,6 +90,8 @@ export default function Bookings() {
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <ContactButtons phone={b.guestPhone} waText={t("lw.bk.waText", { name: b.guestName, code: b.code })} />
                     <span dir="ltr" className="text-xs text-muted tnum">{b.guestPhone}</span>
+                    {write && !b.clientId && (b.status === "PENDING" || b.status === "APPROVED") && <Button size="sm" variant="secondary" loading={convert.loading} onClick={() => void convert.run(b)}><Icon name="users" className="h-3.5 w-3.5" />{t("lw.bk.convert")}</Button>}
+                    {b.clientId && <a href={`/dashboard/clients/${b.clientId}`} className="text-xs font-semibold text-brand hover:underline">{t("lw.bk.isClient")}</a>}
                     {write && pend && (
                       <span className="ms-auto flex gap-1.5">
                         <Button size="sm" variant="secondary" onClick={() => setDeny(b)}>{t("lw.bk.deny")}</Button>

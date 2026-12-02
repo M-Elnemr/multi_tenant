@@ -12,6 +12,7 @@ import { useAction, useApi } from "@/components/hooks";
 import { CategoryPicker, categoriesValid, type CategoryOption } from "@/components/category-picker";
 import { useI18n } from "@/components/i18n-provider";
 import { ErrorText, Field, Input } from "@/components/ui";
+import { useFieldErrors } from "@/lib/use-field-errors";
 import { Icon, type IconName } from "@/components/icons";
 import { BrandName, LogoMark } from "@/components/brand";
 import { trackStep } from "@/components/visit-tracker";
@@ -65,6 +66,7 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
   const [owner, setOwner] = useState({ phone: "", password: "" });
   const [showPw, setShowPw] = useState(false);
   const [tried, setTried] = useState(false);
+  const fe = useFieldErrors();   // missing / wrong fields are marked yellow and scrolled into view when a button is pressed
   const [cats, setCats] = useState<string[]>([]);
   const [otherCat, setOtherCat] = useState("");
   const catOptions = useApi<CategoryOption[]>(type ? `onboarding/categories?type=${type}` : null);
@@ -191,12 +193,6 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
     return { form: t("reg2.err.generic") };
   };
   const p2 = problems(send.error ?? create.error);
-  // the same problems again under the Continue button: on a phone the field above may already be scrolled out of sight
-  const summary = [
-    (tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : exists ? t("reg2.err.phoneExists") : p2.phone,
-    tried && owner.password.length < 8 ? t("login.passwordRule") : p2.password,
-    p2.slug, p2.form,
-  ].filter((m, i, a): m is string => !!m && a.indexOf(m) === i);
   /** A friendly message in the page language for the errors the code step can get. */
   const codeProblem = (e: unknown) => (e instanceof ApiError ? ({ INVALID_CODE: t("reg2.codeWrong"), CODE_REQUIRED: t("reg2.codeWrong"), TOO_MANY_ATTEMPTS: t("reg2.codeLocked"), RESEND_TOO_SOON: t("reg2.resendWait") } as Record<string, string>)[e.code] : undefined);
 
@@ -296,41 +292,54 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                   <Activation t={t} type={type} ready={ready} opening={opening} accent={th.accent} host={done.host} onOpen={() => void openDashboard()} siteHref={siteUrl(done.host)} />
                 </motion.div>
               ) : step === 1 ? (
-                <motion.form key="s1" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" onFocus={onStart}
-                  onSubmit={(e) => { e.preventDefault(); if (step1ok) go(2); }}>
+                <motion.form noValidate key="s1" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" onFocus={onStart}
+                  onSubmit={(e) => { e.preventDefault(); if (fe.check({ name: name.trim().length < 2 && t("reg2.err.name"), cats: cats.length > 0 && !categoriesValid(cats, otherCat) && t("reg2.err.cats") })) go(2); }}>
                   <h1 className="font-display text-3xl font-bold tracking-tight">{type === "SERVICE" ? t("reg2.s1Service") : type === "STORE" ? t("reg2.s1Store") : type === "LAWYER" ? t("reg2.s1Lawyer") : t("reg2.s1Clinic")}</h1>
                   <p className="mt-2 text-slate-500">{t("reg2.s1Hint")}</p>
-                  <div className={`mt-6 rounded-2xl ring-4 ring-transparent transition ${th.ring}`}>
-                    <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} autoComplete="organization" autoFocus className="!h-14 !rounded-2xl !text-lg" aria-label={type === "SERVICE" ? t("register.serviceName") : type === "STORE" ? t("register.storeName") : type === "LAWYER" ? t("register.lawyerName") : t("register.clinicName")} />
+                  <div data-field="name" className={`mt-6 scroll-mt-24 ${fe.err("name") ? "field-error" : ""}`}>
+                  <div className={`rounded-2xl ring-4 ring-transparent transition ${th.ring}`}>
+                    <Input value={name} onChange={(e) => { setName(e.target.value); fe.clear("name"); }} maxLength={200} autoComplete="organization" autoFocus className="!h-14 !rounded-2xl !text-lg" aria-label={type === "SERVICE" ? t("register.serviceName") : type === "STORE" ? t("register.storeName") : type === "LAWYER" ? t("register.lawyerName") : t("register.clinicName")} />
                   </div>
-                  <div className="mt-8">
+                  {fe.err("name") ? <p role="alert" className="mt-1.5 text-xs font-semibold text-amber-700">{fe.err("name")}</p> : null}
+                  </div>
+                  <div data-field="cats" className={`mt-8 scroll-mt-24 ${fe.err("cats") ? "field-error" : ""}`}>
                     <p className="font-semibold">{type === "SERVICE" ? t("reg2.whatService") : type === "STORE" ? t("reg2.whatSell") : type === "LAWYER" ? t("reg2.whatPractice") : t("reg2.whatSpecialty")}</p>
                     <p className="mb-3 mt-1 text-sm text-slate-500">{type === "STORE" || type === "SERVICE" ? t("reg2.whatHint") : t("reg2.whatHintPro")}</p>
                     {catOptions.data ? <CategoryPicker key={type} options={catOptions.data} value={cats} onChange={setCats} other={otherCat} onOther={setOtherCat} /> : <div className="skeleton h-40 rounded-xl" />}
+                    {fe.err("cats") ? <p role="alert" className="mt-1.5 text-xs font-semibold text-amber-700">{fe.err("cats")}</p> : null}
                   </div>
-                  <button type="submit" disabled={!step1ok} className={`mt-8 flex h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-40 ${th.btn}`}>
+                  <button type="submit" className={`mt-8 flex h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] ${th.btn}`}>
                     {t("reg2.next")}<Icon name="arrow" className="h-5 w-5 flip-rtl" />
                   </button>
                 </motion.form>
               ) : step === 2 ? (
-                <motion.form key="s2" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-5"
-                  onSubmit={(e) => { e.preventDefault(); setTried(true); if (step2ok) { trackStep("/register/~submit"); if (verifyOn) void send.run(); else void create.run(); } }}>
+                <motion.form noValidate key="s2" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-5"
+                  onSubmit={(e) => {
+                    e.preventDefault(); setTried(true);
+                    const ok = fe.check({
+                      phone: !validMobile(owner.phone) && t("register.phoneInvalid"),
+                      password: owner.password.length < 8 && t("login.passwordRule"),
+                      slug: avail !== "ok" && (avail === "taken" ? t("register.taken") : avail === "checking" || avail === "idle" ? t("register.checking") : t("register.invalidSlug")),
+                    });
+                    if (ok) { trackStep("/register/~submit"); if (verifyOn) void send.run(); else void create.run(); }
+                  }}>
                   <div>
                     <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s2")}</h1>
                     <p className="mt-2 text-slate-500">{t("reg2.s2Hint")}</p>
                   </div>
-                  <Field label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={(tried || owner.phone.length > 10) && !validMobile(owner.phone) ? t("register.phoneInvalid") : exists ? t("reg2.err.phoneExists") : p2.phone}>
-                    <CountryPhone invalid={!!exists || (tried && !validMobile(owner.phone))} onValue={(phone) => { setExists(false); setOwner((o) => ({ ...o, phone })); }} />
+                  <Field name="phone" label={t("reg2.whatsapp")} hint={verifyOn ? t("reg2.whatsappHint") : t("register.phoneHint")} error={fe.err("phone") ?? (exists ? t("reg2.err.phoneExists") : p2.phone)}>
+                    <CountryPhone onValue={(phone) => { setExists(false); fe.clear("phone"); setOwner((o) => ({ ...o, phone })); }} />
                   </Field>
+                  {exists ? <a href="/login" className="inline-flex min-h-11 items-center rounded-full bg-slate-900 px-5 text-sm font-bold text-white">{t("reg2.err.signIn")}</a> : null}
                   {verifyOn ? (
                     <div className="flex items-start gap-3 rounded-2xl bg-emerald-50 p-3.5 ring-1 ring-emerald-300">
                       <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-500 text-white"><Icon name="chat" className="h-5 w-5" /></span>
                       <div className="min-w-0"><p className="text-sm font-bold text-emerald-900">{t("reg2.waNote")}</p><p className="mt-0.5 text-xs text-emerald-800">{t("reg2.waNoteSub")}</p></div>
                     </div>
                   ) : null}
-                  <Field label={t("login.password")} hint={t("login.passwordRule")} error={tried && owner.password.length < 8 ? t("login.passwordRule") : p2.password}>
+                  <Field name="password" label={t("login.password")} hint={t("login.passwordRule")} error={fe.err("password") ?? p2.password}>
                     <div className="relative">
-                      <Input type={showPw ? "text" : "password"} value={owner.password} onChange={(e) => setOwner({ ...owner, password: e.target.value })} required minLength={8} autoComplete="new-password" className="pe-16" />
+                      <Input type={showPw ? "text" : "password"} value={owner.password} onChange={(e) => { setOwner({ ...owner, password: e.target.value }); fe.clear("password"); }} autoComplete="new-password" className="pe-16" />
                       <button type="button" onClick={() => setShowPw(!showPw)} className="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-semibold" style={{ color: th.accent }}>{showPw ? t("register.hidePw") : t("register.showPw")}</button>
                     </div>
                     {owner.password && (
@@ -340,18 +349,18 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                       </div>
                     )}
                   </Field>
-                  <div>
+                  <div data-field="slug" className={`scroll-mt-24 ${fe.err("slug") ? "rounded-2xl bg-amber-50 p-3 ring-2 ring-amber-400" : ""}`}>
                     <label htmlFor="reg-slug" className="text-sm font-semibold">{t("reg2.yourAddress")}</label>
                     <p className="mt-0.5 text-xs text-slate-500">{t("register.addressHint")}</p>
                     <div dir="ltr" className="mt-2">
                       {/* always editable, pre-filled with the suggested address */}
                       <div className={`flex items-center overflow-hidden rounded-xl border bg-white transition focus-within:ring-4 ${avail === "taken" || avail === "invalid" ? "border-red-300 focus-within:ring-red-100" : "border-black/10 focus-within:border-black/30 focus-within:ring-black/5"}`}>
-                        <input id="reg-slug" value={slug} onChange={(e) => setManualSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} required minLength={3} maxLength={40}
+                        <input id="reg-slug" value={slug} onChange={(e) => { fe.clear("slug"); setManualSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); }} maxLength={40}
                           autoCapitalize="none" autoCorrect="off" spellCheck={false} suppressHydrationWarning className="h-12 min-w-0 flex-1 bg-transparent ps-3.5 font-mono text-sm text-slate-800 outline-none" />
                         <span className="shrink-0 whitespace-nowrap border-s border-black/[.06] bg-slate-50 px-3 py-3.5 font-mono text-sm text-slate-500">.{rootDomain}</span>
                       </div>
                       <p className={`mt-1.5 text-xs ${avail === "ok" ? "text-emerald-600" : avail === "checking" || avail === "idle" ? "text-slate-500" : "text-red-600"}`}>
-                        {p2.slug ? p2.slug : avail === "checking" ? t("register.checking") : avail === "ok" ? `✓ ${t("register.available")}` : avail === "taken" ? t("register.taken") : avail === "invalid" ? t("register.invalidSlug") : " "}
+                        {fe.err("slug") ? fe.err("slug") : p2.slug ? p2.slug : avail === "checking" ? t("register.checking") : avail === "ok" ? `✓ ${t("register.available")}` : avail === "taken" ? t("register.taken") : avail === "invalid" ? t("register.invalidSlug") : " "}
                       </p>
                     </div>
                   </div>
@@ -369,17 +378,11 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                       {verifyOn ? t("reg2.next") : type === "SERVICE" ? t("reg2.createService") : type === "STORE" ? t("reg2.createStore") : type === "LAWYER" ? t("reg2.createLawyer") : t("reg2.createClinic")}
                     </button>
                   </div>
-                  {summary.length ? (
-                    <div role="alert" className="space-y-1 rounded-xl bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200">
-                      {summary.map((m) => <p key={m}>{m}</p>)}
-                      {exists ? <a href="/login" className="mt-1 inline-flex min-h-10 items-center rounded-full bg-slate-900 px-4 text-sm font-bold text-white">{t("reg2.err.signIn")}</a> : null}
-                    </div>
-                  ) : null}
                   <p className="text-center text-xs text-slate-500">{t("register.reassure")} · <Link href="/privacy" className="underline">{t("reg2.terms")}</Link></p>
                 </motion.form>
               ) : (
-                <motion.form key="s3" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-6"
-                  onSubmit={(e) => { e.preventDefault(); if (code.length === codeLen && !create.loading) void create.run(code); }}>
+                <motion.form noValidate key="s3" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" className="space-y-6"
+                  onSubmit={(e) => { e.preventDefault(); if (create.loading) return; if (fe.check({ code: code.length !== codeLen && t("reg2.err.codeShort") })) void create.run(code); }}>
                   <div>
                     <h1 className="font-display text-3xl font-bold tracking-tight">{t("reg2.s3")}</h1>
                     <p className="mt-2 text-slate-500">{t("reg2.s3Hint")} <bdi dir="ltr" className="font-semibold text-slate-800">{owner.phone.trim()}</bdi></p>
@@ -396,11 +399,11 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                     </div>
                     {pasteMsg ? <p role="status" className="text-xs font-medium text-amber-800">{pasteMsg}</p> : null}
                   </div>
-                  <OtpBoxes length={codeLen} value={create.error ? "" : code} onChange={(v) => { if (create.error) create.setError(null); setCode(v); }} onComplete={(c) => { if (!create.loading) void create.run(c); }} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />
+                  <div data-field="code" className={`scroll-mt-24 ${fe.err("code") ? "rounded-2xl bg-amber-50 p-2 ring-2 ring-amber-400" : ""}`}><OtpBoxes length={codeLen} value={create.error ? "" : code} onChange={(v) => { if (create.error) create.setError(null); setCode(v); }} onComplete={(c) => { if (!create.loading) void create.run(c); }} accent={th.accent} invalid={!!create.error} disabled={create.loading} autoFocus label={t("reg2.code")} />{fe.err("code") ? <p role="alert" className="mt-2 text-center text-xs font-semibold text-amber-700">{fe.err("code")}</p> : null}</div>
                   {create.error ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(create.error) ?? Object.values(problems(create.error))[0]}</p> : null}
                   {resend.error && !codeProblem(resend.error) ? <p role="alert" className="text-center text-sm font-medium text-red-600">{Object.values(problems(resend.error))[0]}</p> : null}
                   {resend.error && codeProblem(resend.error) ? <p role="alert" className="text-center text-sm font-medium text-red-600">{codeProblem(resend.error)}</p> : null}
-                  <button type="submit" disabled={create.loading || code.length !== codeLen} className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-40 ${th.btn}`}>
+                  <button type="submit" disabled={create.loading} className={`flex h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-base font-bold transition active:scale-[.98] disabled:opacity-60 ${th.btn}`}>
                     {create.loading ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icon name="sparkles" className="h-5 w-5" />}{t("reg2.confirm")}
                   </button>
                   <div className="flex items-center justify-between text-sm">

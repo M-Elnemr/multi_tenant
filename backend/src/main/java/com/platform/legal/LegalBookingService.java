@@ -55,7 +55,8 @@ public class LegalBookingService {
         int duration = serviceId == null ? ((Number) p.get("slot_minutes")).intValue()
                 : jdbc.sql("SELECT duration_minutes FROM legal.services WHERE id = :s AND tenant_id = :t AND is_active").param("s", serviceId).param("t", tenantId).query(Integer.class).optional()
                 .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Service not found"));
-        int step = ((Number) p.get("slot_minutes")).intValue();
+        // start times follow the services themselves: the shortest active service (never below 15 minutes) sets the grid, so there is no general "session length"
+        int step = Math.max(15, jdbc.sql("SELECT min(duration_minutes) FROM legal.services WHERE tenant_id = :t AND is_active").param("t", tenantId).query(Integer.class).optional().orElse(((Number) p.get("slot_minutes")).intValue()));
         int buffer = ((Number) p.get("buffer_minutes")).intValue();
         ZoneId tz = profiles.zone(tenantId);
         Instant now = Instant.now();
@@ -219,7 +220,7 @@ public class LegalBookingService {
         if ("APPROVED".equals(to) && client == null) client = cases.clientForPhone(tenantId, (String) b.get("guest_name"), (String) b.get("guest_phone"));
         jdbc.sql("""
                 UPDATE legal.bookings SET status = :s, decision_note = coalesce(:n, decision_note), starts_at = :st, ends_at = :en, client_id = :c, case_id = coalesce(:k, case_id),
-                  reminder_sent_at = CASE WHEN starts_at <> :st THEN NULL ELSE reminder_sent_at END, updated_at = now() WHERE id = :i
+                  reminder_sent_at = CASE WHEN starts_at <> :st THEN NULL ELSE reminder_sent_at END, wa_reminder_sent_at = CASE WHEN starts_at <> :st THEN NULL ELSE wa_reminder_sent_at END, updated_at = now() WHERE id = :i
                 """).param("s", to).param("n", r.note() == null ? null : r.note().trim()).param("st", ts(start)).param("en", ts(end)).param("c", client).param("k", r.caseId()).param("i", id).update();
         audit.record(actor, tenantId, "LEGAL_BOOKING_" + to, "legal_booking", id, null);
         boolean moved = !start.equals(((java.sql.Timestamp) b.get("starts_at")).toInstant());
@@ -227,6 +228,22 @@ public class LegalBookingService {
         if ((moved || !to.equals(b.get("status"))) && Set.of("APPROVED", "DENIED", "CANCELLED").contains(to))
             events.publishEvent(new LegalEvents.BookingDecided(tenantId, id, client, to, start, moved, r.note()));
         return Rows.camel(jdbc.sql("SELECT b.*, s.name AS service_name FROM legal.bookings b LEFT JOIN legal.services s ON s.id = b.service_id WHERE b.id = :i").param("i", id).query().singleRow());
+    }
+
+    /** Makes the booking's guest a client now (find-or-create by phone) and links the booking; safe to call twice. */
+    @Transactional
+    public Map<String, Object> convertToClient(UUID tenantId, UUID actor, UUID id) {
+        var b = jdbc.sql("SELECT client_id, guest_name, guest_phone FROM legal.bookings WHERE id = :i AND tenant_id = :t FOR UPDATE").param("i", id).param("t", tenantId).query().listOfRows().stream().findFirst()
+                .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Booking not found"));
+        UUID client = (UUID) b.get("client_id");
+        boolean created = false;
+        if (client == null) {
+            client = cases.clientForPhone(tenantId, (String) b.get("guest_name"), (String) b.get("guest_phone"));
+            jdbc.sql("UPDATE legal.bookings SET client_id = :c, updated_at = now() WHERE id = :i").param("c", client).param("i", id).update();
+            created = true;
+            audit.record(actor, tenantId, "LEGAL_BOOKING_CONVERTED", "legal_booking", id, null);
+        }
+        return Map.of("clientId", client, "created", created);
     }
 
     /** The lawyer books someone in by phone/at the desk (no rules on notice, still no double booking). */
