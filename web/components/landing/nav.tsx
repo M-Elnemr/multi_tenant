@@ -26,9 +26,10 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
   const { me, ready } = useMe();
   const dark = tone === "shop";
   const lang = <a href={`/api/lang?l=${locale === "ar" ? "en" : "ar"}`} className="lp-nav-link inline-flex items-center gap-1.5"><Icon name="globe" className="h-4 w-4" />{locale === "ar" ? "EN" : "عربي"}</a>;
+  // a visible tab beside «ابدأ مجانًا» on every screen size (signed-in visitors see their places instead)
   const account = !ready ? null : me
-    ? <Link href="/portal" className="lp-nav-link">{locale === "ar" ? "أماكني" : "My places"}</Link>
-    : <Link href="/login" className="lp-nav-link">{login}</Link>;
+    ? <Link href="/portal" className="lp-login">{locale === "ar" ? "أماكني" : "My places"}</Link>
+    : <Link href="/login" className="lp-login">{login}</Link>;
   return (
     <>
       <ScrollBar className={dark ? "bg-[linear-gradient(90deg,#7c5cff,#22d3ee,#a3e635)]" : tone === "lawyer" ? "bg-[#b08d57]" : tone === "service" ? "bg-[#e0457b]" : "bg-[#0f5e57]"} />
@@ -51,7 +52,8 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
             {other && <Link href={other.href} className="lp-nav-link opacity-70">{other.label}</Link>}
           </nav>
           <div className="flex items-center gap-1.5">
-            <span className="hidden sm:contents">{lang}{account}</span>
+            <span className="hidden sm:contents">{lang}</span>
+            {account}
             <Link href={ctaHref} className="lp-cta lp-cta-sm">{cta}<Icon name="arrow" className="h-4 w-4 flip-rtl" /></Link>
             <button type="button" onClick={() => setOpen(!open)} className="lp-nav-link grid h-10 w-10 place-items-center lg:hidden" aria-label="Menu" aria-expanded={open}>
               <Icon name={open ? "close" : "menu"} className="h-5 w-5" />
@@ -64,7 +66,7 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
               <div className="flex flex-col gap-1 px-4 pb-5 pt-1">
                 {links.map((l) => <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="lp-nav-link py-3 text-base">{l.label}</a>)}
                 {other && <Link href={other.href} className="lp-nav-link py-3 text-base">{other.label}</Link>}
-                <div className="mt-2 flex items-center gap-2 border-t border-current/10 pt-3">{lang}{account}</div>
+                <div className="mt-2 flex items-center gap-2 border-t border-current/10 pt-3">{lang}</div>
               </div>
             </motion.nav>
           )}

@@ -3,10 +3,11 @@
 
 import { StarRating } from "@/components/lawyer/star-rating";
 import { LAWYER_LOOKS, LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
-import { useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
 import { fileUrl } from "@/lib/media";
-import { useFieldErrors } from "@/lib/use-field-errors";
+import { focusField, useFieldErrors } from "@/lib/use-field-errors";
 import { useAction, useApi, useMe } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
@@ -49,7 +50,11 @@ function ListEditor<T extends Record<string, unknown>>({ items, onChange, blank,
   );
 }
 
-export default function Website() {
+export default function WebsitePage() {
+  return <Suspense fallback={null}><Website /></Suspense>;
+}
+
+function Website() {
   const { t, locale } = useI18n();
   const toast = useToast();
   const { canWrite } = useMe();
@@ -58,7 +63,10 @@ export default function Website() {
   const [draft, setDraft] = useState<Profile | null>(null);
   const [saved, setSaved] = useState(false);
   const fe = useFieldErrors();
+  const focus = useSearchParams().get("focus");
   const p = draft ?? data;
+  // a link like ?focus=googleReviewUrl lands on that field once the profile has loaded
+  useEffect(() => { if (focus && data) setTimeout(() => focusField(focus), 300); }, [focus, data]);
   const set = (x: Partial<Profile>) => { setDraft({ ...(p as Profile), ...x }); setSaved(false); for (const k of Object.keys(x)) fe.clear(k); };
   const save = useAction(async () => {
     if (!p) return;

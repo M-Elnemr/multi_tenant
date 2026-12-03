@@ -4,6 +4,18 @@ import { useCallback, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import type { ApiError } from "./client";
 
+/** Scrolls to a field marked with data-field and puts a short yellow highlight on it (used by links like /dashboard/website?focus=googleReviewUrl). */
+export function focusField(path: string) {
+  if (typeof document === "undefined") return false;
+  const el = document.querySelector<HTMLElement>(`[data-field="${CSS.escape(path)}"]`);
+  if (!el) return false;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("field-error");
+  setTimeout(() => el.querySelector<HTMLElement>("input,select,textarea")?.focus({ preventScroll: true }), 350);
+  setTimeout(() => el.classList.remove("field-error"), 4000);
+  return true;
+}
+
 /**
  * Field-level errors for a form: the server's `fields` map (and the form's own checks) are shown under each field,
  * and the page scrolls to the first one. A field is found by `data-field="<path>"` (Field's `name` prop sets it) or by an input's `name`.

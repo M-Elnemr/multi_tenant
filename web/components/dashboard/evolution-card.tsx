@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatsAppQrPanel } from "../whatsapp-qr-panel";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { useAction, useApi } from "../hooks";
@@ -53,11 +54,7 @@ export default function EvolutionCard({ write }: { write: boolean }) {
       )}
 
       {info.data.enabled && !connected && (
-        <div className="space-y-3">
-          <ol className="list-decimal space-y-1 ps-5 text-sm"><li>{t("evo.s1")}</li><li>{t("evo.s2")}</li><li>{t("evo.s3")}</li></ol>
-          {qr?.qr ? <img src={qr.qr} alt="QR" className="h-56 w-56 rounded-xl border bg-white p-2" /> : <p className="text-sm text-slate-500">{t("evo.qrLoading")}</p>}
-          {qr?.pairingCode && <p className="text-sm">{t("evo.pairing")}: <b dir="ltr" className="font-mono">{qr.pairingCode}</b></p>}
-        </div>
+        <WhatsAppQrPanel qr={qr?.qr} pairingCode={qr?.pairingCode} />
       )}
 
       {connected && (

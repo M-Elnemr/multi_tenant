@@ -30,7 +30,7 @@ export function ClientMessagesCard({ write }: { write: boolean }) {
         {KEYS.map((k) => (
           <label key={k} className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-2 p-4 ring-1 ring-line">
             <span><b className="block text-ink">{t(`lw.cm.${k}`)}</b><span className="text-sm text-muted">{t(`lw.cm.${k}.d`)}</span>
-              {k === "waReviewRequests" && !flags.data!.googleReviewUrl && <span className="mt-1 block text-xs font-semibold text-amber-700">{t("lw.cm.needReview")}</span>}</span>
+              {k === "waReviewRequests" && !flags.data!.googleReviewUrl && <a href="/dashboard/website?focus=googleReviewUrl" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex min-h-9 items-center rounded-full bg-amber-100 px-3 text-xs font-bold text-amber-900 underline ring-1 ring-amber-300 hover:bg-amber-200">{t("lw.cm.needReview")}</a>}</span>
             <Switch disabled={!write || toggle.loading} label={t(`lw.cm.${k}`)} checked={!!flags.data![k]} onChange={(on) => void toggle.run(k, on)} />
           </label>
         ))}

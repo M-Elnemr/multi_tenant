@@ -16,7 +16,9 @@ import { useToast } from "../../toast";
 import { Alert, Button, ErrorText, Field, Input, Loading, Select } from "../../ui";
 import { FaqEditor, type StepCtx } from "./fields-step";
 import { SaveBar, useL } from "./kit";
-import { VisibilityChecklist } from "./visibility";
+import { VisibilityChecklist, type Check } from "./visibility";
+import { SeoFixDialog, type FixKey } from "@/components/lawyer/seo-fix-dialogs";
+import { useI18n } from "../../i18n-provider";
 
 const link = "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface";
 
@@ -64,7 +66,7 @@ export function CredentialsStep({ ctx }: { ctx: StepCtx }) {
   };
   return (
     <div className="space-y-5">
-      <Alert tone="blue">{L("اكتب بياناتك الحقيقية بس. مفيش أمثلة هنا عشان الأرقام والمؤهلات لازم تكون صح.", "Write your real details only. There are no examples here because numbers and qualifications must be true.")}</Alert>
+      <Alert tone="amber"><b>{L("اكتب بياناتك ومؤهلاتك وإنجازاتك بتظهر في موقعك لموكلينك", "Write your details, qualifications and achievements. They show on your website to your clients.")}</b></Alert>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={L("رقم القيد بالنقابة", "Bar registration number")}><Input dir="ltr" value={val("barNumber", "")} onChange={(e) => set("barNumber", e.target.value)} /></Field>
         <Field label={L("درجة القيد", "Bar level")}><Input value={val("barLevel", "")} onChange={(e) => set("barLevel", e.target.value)} placeholder={L("مثال: النقض", "e.g. Cassation")} /></Field>
@@ -132,16 +134,28 @@ type Domain = { id: string; host: string; verified: boolean; primary: boolean };
 /** «الظهور في جوجل والدليل»: the same card as the Website screen (score, place, directory switch, Google review link) plus what the directory needs, ticked or with a link to fix it. */
 export function GoogleStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
+  const { t } = useI18n();
   const toast = useToast();
   const q = useApi<Profile>("lawyer/profile");
   const domains = useApi<Domain[]>("tenant/domains");
   const fe = useFieldErrors();
   const [d, setD] = useState<Partial<SeoFields>>({});
+  const [fix, setFix] = useState<FixKey | null>(null);
   const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
   if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
   const p = { ...q.data, ...d } as Profile;
   const set = (x: Partial<SeoFields>) => { setD({ ...d, ...x }); setSaved(false); for (const k of Object.keys(x)) fe.clear(k); };
   const verified = (domains.data ?? []).some((x) => x.verified);
+  const weak: Partial<Record<string, boolean>> = {
+    bio: p.bio.trim().length >= 120, areas: p.practiceAreas.length > 0, areaText: p.practiceAreas.some((a) => a.description.trim().length >= 60),
+    faq: p.faq.filter((x) => x.q.trim() && x.a.trim()).length > 0, address: !!p.officeAddress.trim() || !!p.mapUrl.trim(), place: false,
+  };
+  const checks: Check[] = [
+    ...seoChecks(p).map((c): Check => ({ ok: c.ok, weak: !c.ok && !!weak[c.key], label: t(`lw.seo.c.${c.key}`), onFix: () => setFix(c.key as FixKey) })),
+    { ok: !!(p.googleReviewUrl ?? "").trim(), label: L("رابط تقييم جوجل", "Google review link"), onFix: () => setFix("review") },
+    { ok: p.listedInDirectory !== false, label: L("ظاهر في دليل المحامين", "Shown in the lawyers' directory"), onFix: () => setFix("listed") },
+    { ok: verified, label: L("عندك عنوان موقع مفعّل (شرط للدليل)", "You have an active website address (required for the directory)"), fix: { href: "/dashboard/domains", label: L("افتح العناوين", "Open addresses") } },
+  ];
   const score = (() => { const c = seoChecks(p); return Math.round((c.filter((x) => x.ok).length / c.length) * 100); })();
   const save = async () => {
     setSaving(true); setErr(null);
@@ -152,14 +166,8 @@ export function GoogleStep({ ctx }: { ctx: StepCtx }) {
   };
   return (
     <div className="space-y-5">
-      <VisibilityChecklist title={L("جاهزيتك لجوجل وللدليل", "Your readiness for Google and the directory")} checks={[
-        { ok: score >= 80, label: L(`جودة صفحتك لجوجل ${score}%`, `Your page quality for Google ${score}%`), fix: { href: "/dashboard/start?tab=identity", label: L("حسّن الهوية", "Improve identity") } },
-        { ok: !!p.governorate || !!p.officeCity, label: L("اخترت مدينتك", "You chose your city") },
-        { ok: p.listedInDirectory !== false, label: L("ظاهر في دليل المحامين", "Shown in the lawyers' directory") },
-        { ok: verified, label: L("عندك عنوان موقع مفعّل (شرط للدليل)", "You have an active website address (required for the directory)"), fix: { href: "/dashboard/domains", label: L("العناوين", "Addresses") } },
-        { ok: (p.practiceAreas ?? []).length >= 3, label: L("٣ تخصصات أو أكتر", "3 or more practice areas"), fix: { href: "/dashboard/start?tab=areas", label: L("التخصصات", "Practice areas") } },
-        { ok: (p.faq ?? []).filter((x) => x.q && x.a).length >= 3, label: L("٣ أسئلة شائعة أو أكتر", "3 or more FAQs"), fix: { href: "/dashboard/start?tab=proof", label: L("الأسئلة", "FAQ") } },
-      ]} />
+      <VisibilityChecklist title={L("جاهزيتك لجوجل وللدليل", "Your readiness for Google and the directory")} checks={checks} />
+      {fix ? <SeoFixDialog k={fix} p={p} onClose={() => setFix(null)} onSaved={() => { setFix(null); setD({}); void q.reload(); void ctx.markDone(); }} /> : null}
       <SeoCard p={p} set={set} err={(k) => fe.err(k)} />
       <ErrorText error={err} />
       <SaveBar onSave={() => void save()} saving={saving} saved={saved} />

@@ -293,7 +293,7 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                 </motion.div>
               ) : step === 1 ? (
                 <motion.form noValidate key="s1" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" onFocus={onStart}
-                  onSubmit={(e) => { e.preventDefault(); if (fe.check({ name: name.trim().length < 2 && t("reg2.err.name"), cats: cats.length > 0 && !categoriesValid(cats, otherCat) && t("reg2.err.cats") })) go(2); }}>
+                  onSubmit={(e) => { e.preventDefault(); if (fe.check({ name: name.trim().length < 2 && t("reg2.err.name"), cats: !categoriesValid(cats, otherCat) && t("reg2.err.cats") })) go(2); }}>
                   <h1 className="font-display text-3xl font-bold tracking-tight">{type === "SERVICE" ? t("reg2.s1Service") : type === "STORE" ? t("reg2.s1Store") : type === "LAWYER" ? t("reg2.s1Lawyer") : t("reg2.s1Clinic")}</h1>
                   <p className="mt-2 text-slate-500">{t("reg2.s1Hint")}</p>
                   <div data-field="name" className={`mt-6 scroll-mt-24 ${fe.err("name") ? "field-error" : ""}`}>

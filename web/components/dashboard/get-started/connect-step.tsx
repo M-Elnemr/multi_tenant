@@ -28,9 +28,11 @@ export function ConnectStep({ ctx }: { ctx: StepCtx }) {
   return (
     <div className="space-y-4">
       {lawyer ? <SocialWhyBanner /> : null}
-      <Alert tone="blue">{lawyer ? L("اربط واتساب وفيسبوك وإنستجرام. البوت بالأزرار مجاني للمحامين.", "Connect WhatsApp, Facebook and Instagram. The button bot is free for lawyers.") : L("اربط واتساب وفيسبوك وإنستجرام عشان الرد الآلي يشتغل. الرد بالذكاء الاصطناعي بـ ١٠ قروش للرد (أو نقطة لكل ١٠ ردود).", "Connect WhatsApp, Facebook and Instagram so auto-replies can work. AI replies cost 0.10 EGP each (1 point per 10 replies).")}</Alert>
-      <p className="rounded-[12px] bg-surface-2 p-3 text-xs text-muted ring-1 ring-line">{L("أزرار الرد السريع (زي «أيوه / لا شكراً» و«تمام / تعديل الطلب») بتظهر مع الردود على واتساب الرسمي وفيسبوك وإنستجرام وتيليجرام. على واتساب برقمك الخاص (QR) الردود بتوصل كنص عادي.", "Quick-reply buttons (like «Yes / No thanks» and «Confirm / Edit order») appear with replies on official WhatsApp, Facebook, Instagram and Telegram. On WhatsApp with your own number (QR) replies arrive as plain text.")}</p>
-      <div className="flex flex-wrap gap-2"><a href={connect} target="_blank" rel="noopener" className={link}><Icon name="chat" className="h-4 w-4" />{L("اربط القنوات", "Connect channels")}</a><button type="button" onClick={() => void q.reload()} className={link}>{L("حدّث القائمة", "Refresh list")}</button></div>
+      <Alert tone="blue">{lawyer ? L("اربط واتساب وفيسبوك وإنستجرام. البوت الذكي والبوستات اليومية مجانية للمحامين.", "Connect WhatsApp, Facebook and Instagram. The smart bot and the daily posts are free for lawyers.") : L("اربط واتساب وفيسبوك وإنستجرام عشان الرد الآلي يشتغل. الرد بالذكاء الاصطناعي بـ ١٠ قروش للرد (أو نقطة لكل ١٠ ردود).", "Connect WhatsApp, Facebook and Instagram so auto-replies can work. AI replies cost 0.10 EGP each (1 point per 10 replies).")}</Alert>
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={connect} target="_blank" rel="noopener" className="inline-flex min-h-14 items-center gap-2.5 rounded-full bg-emerald-600 px-7 text-base font-extrabold text-white shadow-[0_12px_32px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 transition hover:bg-emerald-700 active:scale-[.98]"><Icon name="chat" className="h-5 w-5" />{L("اربط القنوات", "Connect channels")}</a>
+        <button type="button" onClick={() => void q.reload()} className="inline-flex min-h-14 items-center gap-2 rounded-full border-2 border-emerald-600 bg-surface px-6 text-base font-bold text-emerald-700 transition hover:bg-emerald-50 active:scale-[.98]"><Icon name="check" className="h-5 w-5" />{L("حدّث القائمة", "Refresh list")}</button>
+      </div>
       {!q.data ? (q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />) : q.data.channels.length === 0
         ? <Alert tone="amber">{L("لسه مفيش قناة مربوطة. اربط قناة بالزر فوق وارجع هنا لضبط الرد الآلي.", "No channel connected yet. Connect one with the button above and come back to set up auto-replies.")}</Alert>
         : q.data.channels.map((c) => <ChannelCard key={c.id} c={c} lawyer={q.data!.lawyer} onSaved={() => { void q.reload(); void ctx.markDone(); }} />)}
@@ -74,7 +76,7 @@ function ChannelCard({ c, lawyer, onSaved }: { c: Channel; lawyer: boolean; onSa
       {comments ? row(L("رسالة خاصة لمن علّق", "Private message to people who comment"), "dmMode", true) : null}
       {needsText ? <div className="space-y-1"><div className="text-sm font-semibold text-ink">{L("نص الرد الثابت", "Fixed reply text")}</div><Input value={d.stampText} maxLength={500} onChange={(e) => set("stampText", e.target.value)} placeholder={L("مثال: شكراً لتعليقك، راسلنا على الخاص", "Example: Thanks for your comment, message us privately")} /></div> : null}
       {usesAi ? <Alert tone="amber">{L(`الذكاء الاصطناعي بيخصم ${POINT_PRICES.message ?? 0.1} جنيه عن كل رد، من رصيدك.`, `AI replies are charged to your balance: ${POINT_PRICES.message ?? 0.1} EGP each.`)}</Alert> : null}
-      {lawyer ? <Alert tone="blue">{L("البوت بالأزرار مجاني، ومفيش ذكاء اصطناعي للمحامين.", "The button bot is free; AI is not offered to law offices.")}</Alert> : null}
+      {lawyer ? <Alert tone="blue">{L("البوت الذكي والبوستات اليومية مجانية لمكتبك.", "The smart bot and the daily posts are free for your office.")}</Alert> : null}
       <ErrorText error={err} />
       <SaveBar onSave={() => void save()} saving={saving} saved={saved} disabled={needsText && !d.stampText.trim()} />
     </div>

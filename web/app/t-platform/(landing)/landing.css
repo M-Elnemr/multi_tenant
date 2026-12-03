@@ -21,6 +21,11 @@ html[lang="ar"] .lp-eyebrow { letter-spacing: 0; font-size: .9rem; }
 .lp-nav { transition: background-color .35s ease, border-color .35s ease, backdrop-filter .35s ease; border-bottom: 1px solid transparent; }
 .lp-nav-link { border-radius: 999px; padding: .45rem .85rem; font-size: .9rem; font-weight: 500; opacity: .78; transition: opacity .2s ease; }
 .lp-nav-link:hover { opacity: 1; }
+/* the login tab beside the start-free button */
+.lp-login { display: inline-flex; align-items: center; white-space: nowrap; border-radius: 999px; padding: .45rem .95rem; font-size: .875rem; font-weight: 700; border: 1.5px solid currentColor; opacity: .9; transition: opacity .2s ease, background .2s ease; }
+.lp-login:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+.lp-nav-law .lp-login { border-radius: 4px; }
+@media (max-width: 420px) { .lp-login { padding: .4rem .65rem; font-size: .8rem; } }
 .lp-nav-dark { color: #fff; }
 .lp-nav-dark[data-solid="true"] { background: rgb(8 10 14 / .72); backdrop-filter: blur(18px) saturate(1.4); border-color: rgb(255 255 255 / .07); }
 .lp-nav-dark .lp-nav-pill { background: rgb(255 255 255 / .1); }

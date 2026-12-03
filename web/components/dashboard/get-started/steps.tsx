@@ -48,7 +48,7 @@ function MediaStep({ ctx }: { ctx: StepCtx }) {
   if (profile.loading && !profile.data) return <Loading variant="detail" />;
   return (
     <div className="space-y-5">
-      <Alert tone="blue">{L("الصور ما ينفعش نعملها مثال: ارفع صورتك الحقيقية، لأنها اللي هتبني ثقة زوارك.", "Photos cannot be generated as examples: upload your real picture, it is what builds your visitors' trust.")}</Alert>
+      <Alert tone="amber"><b>{L("ارفع صورتك الحقيقية، لأنها اللي هتبني ثقة زوارك.", "Upload your real picture, because it is what builds your visitors' trust.")}</b></Alert>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={lawyer ? L("صورتك الشخصية", "Your photo") : L("الشعار", "Logo")}>
           <div className="space-y-2">
@@ -185,7 +185,7 @@ function AreasStep({ ctx }: { ctx: StepCtx }) {
   if (!profile.data || !meta.data) return <Loading variant="cards" />;
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted">{L("اختار تخصصاتك. بتظهر في موقعك وفي دليل المحامين.", "Pick your practice areas. They show on your website and in the lawyers' directory.")}</p>
+      <Alert tone="amber"><b>{L("اختار تخصصاتك. بتظهر في موقعك لموكلينك.", "Pick your practice areas. They show on your website to your clients.")}</b></Alert>
       <div className="flex flex-wrap gap-2">
         {meta.data.practiceAreas.map((a) => { const on = cur.some((x) => x.key === a.key); return <button key={a.key} type="button" aria-pressed={on} onClick={() => toggle(a)} className={`min-h-11 rounded-full px-4 text-sm font-semibold ring-1 transition ${on ? "bg-ink text-white ring-ink" : "bg-surface text-ink ring-line hover:bg-surface-2"}`}>{on ? "✓ " : ""}{locale === "ar" ? a.nameAr : a.nameEn}</button>; })}
       </div>

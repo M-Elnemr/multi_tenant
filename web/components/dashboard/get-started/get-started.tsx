@@ -69,7 +69,7 @@ export function GetStarted() {
         <Button variant="secondary" size="lg" disabled={idx === 0} onClick={() => go(steps[idx - 1].key)}>{L("السابق", "Previous")}</Button>
         <div className="flex items-center gap-2">
           {!last ? <Button variant="secondary" size="lg" onClick={skip}>{L("تخطي", "Skip")}</Button> : null}
-          {last ? <Button size="lg" onClick={finish}>{L("إنهاء والذهاب للرئيسية", "Finish and go home")}</Button> : <Button size="lg" className="!bg-emerald-600 !text-white hover:!bg-emerald-700" onClick={() => go(steps[idx + 1].key)}>{L("التالي", "Next")}</Button>}
+          {last ? <Button size="lg" onClick={finish}>{L("إنهاء والذهاب للرئيسية", "Finish and go home")}</Button> : <Button size="lg" onClick={() => go(steps[idx + 1].key)}>{L("التالي", "Next")}</Button>}
         </div>
       </div>
     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/icons";
+import { WhatsAppQrPanel } from "@/components/whatsapp-qr-panel";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { useAction, useApi } from "@/components/hooks";
@@ -47,16 +49,11 @@ export function WhatsAppReportCard({ write }: { write: boolean }) {
       {d.available && !d.enabled && write && (
         <>
           <ErrorText error={enable.error} />
-          <Button loading={enable.loading} onClick={() => void enable.run()}>{t("lw.wa.link")}</Button>
+          <Button size="lg" className="!bg-emerald-600 !text-white hover:!bg-emerald-700 shadow-[0_10px_30px_-12px_rgba(5,150,105,.8)]" loading={enable.loading} onClick={() => void enable.run()}><Icon name="chat" className="h-5 w-5" />{t("lw.wa.link")}</Button>
         </>
       )}
       {d.enabled && !connected && (
-        <div className="space-y-3">
-          <ol className="list-decimal space-y-1 ps-5 text-sm"><li>{t("evo.s1")}</li><li>{t("evo.s2")}</li><li>{t("evo.s3")}</li></ol>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {qr?.qr ? <img src={qr.qr} alt="QR" className="h-56 w-56 rounded-xl border bg-white p-2" /> : <p className="text-sm text-muted">{t("evo.qrLoading")}</p>}
-          {qr?.pairingCode && <p className="text-sm">{t("evo.pairing")}: <b dir="ltr" className="font-mono">{qr.pairingCode}</b></p>}
-        </div>
+        <WhatsAppQrPanel qr={qr?.qr} pairingCode={qr?.pairingCode} />
       )}
       {connected && (
         <div className="space-y-3">
