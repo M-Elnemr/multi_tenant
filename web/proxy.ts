@@ -31,6 +31,11 @@ export async function proxy(request: NextRequest) {
   const lawyerDomain = (process.env.LAWYER_DOMAIN ?? "").toLowerCase();
   const lawyerSite = info.kind === "PLATFORM" && !!info.lawyerSite;
   if (lawyerSite && host.toLowerCase().startsWith("www.")) return NextResponse.redirect(`https://${host.slice(4)}${pathname}${request.nextUrl.search}`, 301);
+  // /mohami and /lawyer belong to the platform site; on the lawyers' own site they were 404 pages that Search Console kept reporting, so they lead to the real page (301)
+  if (lawyerSite && (pathname === "/mohami" || pathname === "/lawyer" || pathname === "/lowyer" || pathname.startsWith("/mohami/"))) {
+    const rest = pathname.startsWith("/mohami/") ? pathname.slice("/mohami".length) : "/";
+    return NextResponse.redirect(`https://${host}${rest}${request.nextUrl.search}`, 301);
+  }
   if (info.kind === "PLATFORM" && !lawyerSite && lawyerDomain) {
     const moved = pathname === "/lawyer" || pathname === "/lowyer" || pathname === "/mohami" ? "/" : pathname.startsWith("/mohami/") ? pathname.slice("/mohami".length) : null;
     if (moved !== null) return NextResponse.redirect(`https://${lawyerDomain}${moved}${request.nextUrl.search}`, 301);
