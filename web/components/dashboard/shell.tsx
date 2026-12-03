@@ -485,6 +485,7 @@ function AccountMenu({ name, roles, onLogout }: { name: string; roles: string; o
       { label: t("theme.system"), icon: "monitor", checked: theme === "system", onSelect: () => setTheme("system") },
       "divider",
       { label: locale === "ar" ? "English" : "العربية", icon: "globe", onSelect: () => { window.location.href = `/api/lang?l=${locale === "ar" ? "en" : "ar"}`; } },
+      { label: locale === "ar" ? "ملفي" : "My profile", icon: "users", onSelect: () => { window.location.href = "/dashboard/profile"; } },
       { label: t("nav.notifications"), icon: "bell", onSelect: () => { window.location.href = "/dashboard/notifications"; } },
       "divider",
       { label: t("nav.logout"), icon: "logout", danger: true, onSelect: onLogout },

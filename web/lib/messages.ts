@@ -3,6 +3,7 @@
 export type Locale = "ar" | "en";
 
 const en: Record<string, string> = {
+  "lw.seo.noAccount": "I don't have one: sign up for Google Maps",
   "lw.app.step1": "We create an account for the client with their mobile number.",
   "lw.app.step2": "The login number and a temporary password are sent to them on WhatsApp.",
   "lw.app.step3": "They sign in and follow their cases and hearings, and can write to you.",
@@ -7067,6 +7068,7 @@ const en: Record<string, string> = {
 };
 
 const ar: Record<string, string> = {
+  "lw.seo.noAccount": "مش عندي حساب: اشترك في جوجل ماب",
   "lw.app.step1": "هننشئ حساب للموكل برقم موبايله.",
   "lw.app.step2": "رقم الدخول وكلمة مرور مؤقتة بتتبعت له على واتساب.",
   "lw.app.step3": "بيدخل ويتابع قضاياه وجلساته ويقدر يكلمك.",

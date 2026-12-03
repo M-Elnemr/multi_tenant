@@ -72,6 +72,7 @@ export function SeoCard({ p, set, err }: { p: SeoFields; set: (x: Partial<SeoFie
             <Switch checked={p.listedInDirectory !== false} onChange={(v) => set({ listedInDirectory: v })} label={t("lw.seo.listed")} />
             <span><span className="block text-sm font-semibold text-ink">{t("lw.seo.listed")}</span><span className="block text-xs text-muted">{t("lw.seo.listedHint")}</span></span>
           </label>
+          <a href="https://business.google.com/create" target="_blank" rel="noopener noreferrer" className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-400 px-4 text-sm font-extrabold text-slate-900 shadow transition hover:bg-amber-300"><Icon name="pin" className="h-4 w-4" />{t("lw.seo.noAccount")}</a>
           <Field name="googleReviewUrl" error={err("googleReviewUrl")} label={t("lw.seo.review")} hint={t("lw.seo.reviewHint")}>
             <Input dir="ltr" value={p.googleReviewUrl ?? ""} onChange={(e) => set({ googleReviewUrl: e.target.value })} placeholder="https://g.page/r/..." />
           </Field>

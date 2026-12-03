@@ -197,6 +197,7 @@ export function SeoFixDialog({ k, p, onClose, onSaved }: { k: FixKey; p: SeoFiel
         {k === "review" && (
           <>
             <Alert tone="amber">{L("التقييمات على جوجل أهم عامل في الظهور على الخريطة. الصق رابط التقييم بتاعك: من Google Business ← «اطلب تقييمات» ← انسخ الرابط.", "Google reviews are the biggest factor for appearing on the map. Paste your review link: Google Business → Ask for reviews → copy the link.")}</Alert>
+            <a href="https://business.google.com/create" target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-5 text-sm font-extrabold text-slate-900 shadow-md transition hover:brightness-105 active:scale-[.98]"><Icon name="pin" className="h-5 w-5" />{L("مش عندي حساب: اشترك في جوجل ماب", "I don't have one: sign up for Google Maps")}<Icon name="external" className="h-4 w-4" /></a>
             <Field name="googleReviewUrl" error={fe.err("googleReviewUrl")} label={L("رابط تقييم جوجل", "Google review link")}><Input dir="ltr" value={v.googleReviewUrl ?? ""} placeholder="https://g.page/r/..." onChange={(e) => set({ googleReviewUrl: e.target.value })} /></Field>
           </>
         )}

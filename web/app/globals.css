@@ -371,3 +371,8 @@ img { -webkit-user-drag: none; }
 
 /* the admin console covers the page: nothing behind it may scroll or widen the layout viewport */
 html.admin-open, html.admin-open body { overflow: hidden; overscroll-behavior: none; }
+
+/* the lawyers' own domain: sign-in / sign-up / legal pages in the law-office look */
+.lw-serif { font-family: var(--f-cormorant), var(--f-amiri), var(--font-plex-ar), serif; }
+html[lang="ar"] .lw-serif { font-family: var(--f-amiri), var(--font-plex-ar), serif; }
+.lw-auth input:focus, .lw-auth select:focus, .lw-auth textarea:focus { border-color: #b08d57; box-shadow: 0 0 0 4px rgb(176 141 87 / .18); }

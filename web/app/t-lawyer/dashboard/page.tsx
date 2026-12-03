@@ -20,13 +20,18 @@ export default function LawyerHome() {
   const intl = useIntl();
   const { me } = useMe();
   const o = useApi<Overview>("lawyer/overview");
+  const prof = useApi<{ title?: string; displayName?: string }>("lawyer/profile");
   const today = new Date();
   const d = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const agenda = useApi<CalItem[]>(`lawyer/schedule?from=${d}&to=${d}`);
   const pending = useApi<{ data: Booking[] }>("lawyer/bookings?status=PENDING&upcoming=true&pageSize=5");
   const fmt = (m: number) => money(m, currency, locale);
   const hour = today.getHours();
-  const greet = t(hour < 12 ? "lw.home.morning" : hour < 18 ? "lw.home.afternoon" : "lw.home.evening", { name: me?.firstName ?? "" });
+  // the office's own name with a title (the sign-up first name is the office name, which read oddly alone): «مساء الخير يا أستاذ …»
+  const own = (prof.data?.displayName ?? "").trim() || me?.firstName || "";
+  const rawTitle = (prof.data?.title ?? "").trim();
+  const who = locale === "ar" ? `${rawTitle && rawTitle !== "المحامي" ? rawTitle : "أستاذ"} ${own}`.trim() : own;
+  const greet = t(hour < 12 ? "lw.home.morning" : hour < 18 ? "lw.home.afternoon" : "lw.home.evening", { name: who });
   if (o.loading && !o.data) return <Loading />;
   const x = o.data;
   const totalTypes = (x?.casesByType ?? []).reduce((s, c) => s + c.n, 0) || 1;

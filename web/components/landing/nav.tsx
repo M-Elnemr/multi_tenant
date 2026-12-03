@@ -34,13 +34,13 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
     <>
       <ScrollBar className={dark ? "bg-[linear-gradient(90deg,#7c5cff,#22d3ee,#a3e635)]" : tone === "lawyer" ? "bg-[#b08d57]" : tone === "service" ? "bg-[#e0457b]" : "bg-[#0f5e57]"} />
       <header data-solid={solid || open} className={`lp-nav fixed inset-x-0 top-0 z-50 ${dark ? "lp-nav-dark" : tone === "lawyer" ? "lp-nav-law" : tone === "service" ? "lp-nav-svc" : "lp-nav-light"}`}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5" aria-label={brand}>
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+          <Link href="/" className="flex min-w-0 shrink items-center gap-2" aria-label={brand}>
             {logo
               /* eslint-disable-next-line @next/next/no-img-element */
               ? <img src={logo} alt="" width={36} height={36} className="h-9 w-9 rounded-[10px] object-cover" />
               : <LogoMark className="h-9 w-9" />}
-            <span className="font-display text-lg font-bold tracking-tight">{brand}</span>
+            <span className="min-w-0 truncate font-display text-base font-bold tracking-tight sm:text-lg">{brand}</span>
           </Link>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Sections">
             {links.map((l) => (
@@ -51,10 +51,10 @@ export function LandingNav({ tone, brand, links, other, login, cta, ctaHref, loc
             ))}
             {other && <Link href={other.href} className="lp-nav-link opacity-70">{other.label}</Link>}
           </nav>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <span className="hidden sm:contents">{lang}</span>
             {account}
-            <Link href={ctaHref} className="lp-cta lp-cta-sm">{cta}<Icon name="arrow" className="h-4 w-4 flip-rtl" /></Link>
+            <Link href={ctaHref} className="lp-cta lp-cta-sm">{cta}<Icon name="arrow" className="hidden h-4 w-4 flip-rtl sm:block" /></Link>
             <button type="button" onClick={() => setOpen(!open)} className="lp-nav-link grid h-10 w-10 place-items-center lg:hidden" aria-label="Menu" aria-expanded={open}>
               <Icon name={open ? "close" : "menu"} className="h-5 w-5" />
             </button>
