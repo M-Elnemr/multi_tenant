@@ -121,7 +121,7 @@ export function SeoFixDialog({ k, p, onClose, onSaved }: { k: FixKey; p: SeoFiel
           <>
             <Alert tone="amber">{L("اختار 3 تخصصات أو أكتر. كل تخصص بيبقى صفحة في موقعك وبيظهر في جوجل للناس اللي بتدور عليه.", "Choose 3 or more areas. Each one becomes a page on your site that Google shows to people searching for it.")}</Alert>
             <div data-field="areas" className={`flex flex-wrap gap-2 ${fe.err("areas") ? "field-error" : ""}`}>
-              {(meta.data?.practiceAreas ?? []).map((a) => {
+              {(meta.data?.practiceAreas ?? []).filter((a) => a.key !== "other" || !!area("other")).map((a) => {
                 const on = !!area(a.key);
                 return <button key={a.key} type="button" aria-pressed={on} onClick={() => set({ practiceAreas: on ? v.practiceAreas.filter((x) => x.key !== a.key) : [...v.practiceAreas, { key: a.key, title: locale === "ar" ? a.nameAr : a.nameEn, description: "", icon: a.icon } as SeoFields["practiceAreas"][number]] })}
                   className={`min-h-11 rounded-full px-4 text-sm font-semibold ring-1 transition ${on ? "bg-ink text-white ring-ink" : "bg-surface-2 text-ink ring-line"}`}>{a.icon} {locale === "ar" ? a.nameAr : a.nameEn}</button>;

@@ -5,8 +5,9 @@ import { api } from "@/lib/client";
 import { useFieldErrors } from "@/lib/use-field-errors";
 import { BookingRulesCard } from "@/components/lawyer/booking-rules";
 import { ClientMessagesCard } from "@/components/lawyer/client-messages";
-import { SeoCard, seoChecks, type SeoFields } from "@/components/lawyer/seo-card";
+import { GoogleBusinessPitch, seoChecks, type SeoFields } from "@/components/lawyer/seo-card";
 import { SocialWhyBanner, WhatsAppWhyBanner } from "@/components/lawyer/banners";
+import { AddDialog } from "@/components/lawyer/add-dialog";
 import { StarRating } from "@/components/lawyer/star-rating";
 import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
 import { Switch } from "@/components/overlay";
@@ -23,11 +24,12 @@ import { useI18n } from "../../i18n-provider";
 const link = "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface";
 
 type Row = Record<string, string>;
-type Col = { k: string; label: [string, string]; ltr?: boolean; placeholder?: [string, string]; wide?: boolean };
+type Col = { k: string; label: [string, string]; ltr?: boolean; placeholder?: [string, string]; wide?: boolean; req?: boolean };
 
 /** Rows of small inputs with add and remove: achievements, education. Nothing is pre-filled (no invented figures). */
 function Rows({ rows, onChange, cols, addLabel }: { rows: Row[]; onChange: (r: Row[]) => void; cols: Col[]; addLabel: string }) {
   const { L } = useL();
+  const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-2">
       {rows.map((r, i) => (
@@ -36,7 +38,9 @@ function Rows({ rows, onChange, cols, addLabel }: { rows: Row[]; onChange: (r: R
           <button type="button" onClick={() => onChange(rows.filter((_, k) => k !== i))} className="min-h-9 text-start text-xs font-semibold text-red-600 sm:col-span-3">{L("احذف", "Remove")}</button>
         </div>
       ))}
-      <Button size="sm" variant="secondary" onClick={() => onChange([...rows, Object.fromEntries(cols.map((c) => [c.k, ""]))])}>+ {addLabel}</Button>
+      <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => setAdding(true)}>+ {addLabel}</Button>
+      {adding ? <AddDialog title={`${L("إضافة", "Add")} ${addLabel}`} fields={cols.map((c) => ({ key: c.k, label: L(c.label[0], c.label[1]), ltr: c.ltr, required: c.req, placeholder: c.placeholder ? L(c.placeholder[0], c.placeholder[1]) : undefined }))}
+        onClose={() => setAdding(false)} onAdd={(x) => { onChange([...rows, x]); setAdding(false); }} /> : null}
     </div>
   );
 }
@@ -73,10 +77,10 @@ export function CredentialsStep({ ctx }: { ctx: StepCtx }) {
         <Field label={L("سنين الخبرة", "Years of experience")}><Input dir="ltr" inputMode="numeric" value={years} onChange={(e) => set("yearsExperience", e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
       </div>
       <Field label={L("إنجازات بالأرقام", "Achievements in numbers")} hint={L("زي: القيمة «١٢» والوصف «سنة خبرة». بتظهر في موقعك.", "Like value «12» and label «years of experience». Shown on your site.")}>
-        <Rows rows={val<Row[]>("achievements", [])} onChange={(r) => set("achievements", r)} addLabel={L("إنجاز", "Achievement")} cols={[{ k: "value", label: ["القيمة", "Value"], ltr: true }, { k: "label", label: ["الوصف", "Label"] }]} />
+        <Rows rows={val<Row[]>("achievements", [])} onChange={(r) => set("achievements", r)} addLabel={L("إنجاز", "Achievement")} cols={[{ k: "value", label: ["القيمة", "Value"], ltr: true, req: true }, { k: "label", label: ["الوصف", "Label"], req: true }]} />
       </Field>
       <Field label={L("المؤهلات", "Education")}>
-        <Rows rows={val<Row[]>("education", [])} onChange={(r) => set("education", r)} addLabel={L("مؤهل", "Qualification")} cols={[{ k: "title", label: ["المؤهل", "Qualification"] }, { k: "place", label: ["الجهة", "Institution"] }, { k: "year", label: ["السنة", "Year"], ltr: true }]} />
+        <Rows rows={val<Row[]>("education", [])} onChange={(r) => set("education", r)} addLabel={L("مؤهل", "Qualification")} cols={[{ k: "title", label: ["المؤهل", "Qualification"], req: true }, { k: "place", label: ["الجهة", "Institution"] }, { k: "year", label: ["السنة", "Year"], ltr: true }]} />
       </Field>
       <ErrorText error={err} />
       <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
@@ -90,6 +94,7 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
   const toast = useToast();
   const q = useApi<Profile>("lawyer/profile");
+  const [addReview, setAddReview] = useState(false);
   const [t, setT] = useState<Testimonial[] | null>(null), [faq, setFaq] = useState<{ q: string; a: string }[] | null>(null);
   const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
   if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
@@ -118,9 +123,17 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
               <button type="button" onClick={() => { setT(tn.filter((_, k) => k !== i)); setSaved(false); }} className="min-h-9 text-xs font-semibold text-red-600">{L("احذف", "Remove")}</button>
             </div>
           ))}
-          <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => { setT([...tn, { name: "", text: "", rating: 5 }]); setSaved(false); }}>+ {L("إضافة تقييم لنفسك يظهر لزوار موقعك", "Add a review for yourself, shown to your website visitors")}</Button>
+          <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => setAddReview(true)}>+ {L("إضافة تقييم لنفسك يظهر لزوار موقعك", "Add a review for yourself, shown to your website visitors")}</Button>
         </div>
       </Field>
+      {addReview ? <AddDialog title={L("إضافة تقييم يظهر لزوار موقعك", "Add a review shown to your website visitors")} initial={{ rating: "5" }}
+        intro={L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}
+        fields={[
+          { key: "name", label: L("اسم الموكل (أو الأول بس)", "Client name (or first name)"), required: true },
+          { key: "rating", label: L("حدد عدد نجوم التقييم", "Choose the number of stars"), hint: L("الافتراضي ٥ نجوم", "default 5 stars"), render: (v, set) => <StarRating value={Number(v) || 5} label={L("عدد النجوم", "Stars")} onChange={(n) => set(String(n))} /> },
+          { key: "text", label: L("نص الرأي", "The review"), required: true, multiline: true },
+        ]}
+        onClose={() => setAddReview(false)} onAdd={(x) => { setT([...tn, { name: x.name, text: x.text, rating: Number(x.rating) || 5 }]); setSaved(false); setAddReview(false); }} /> : null}
       <FaqEditor type="LAWYER" value={fq} onChange={(v) => { setFaq(v); setSaved(false); }} />
       <ErrorText error={err} />
       <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
@@ -134,16 +147,11 @@ type Domain = { id: string; host: string; verified: boolean; primary: boolean };
 export function GoogleStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
   const { t } = useI18n();
-  const toast = useToast();
   const q = useApi<Profile>("lawyer/profile");
   const domains = useApi<Domain[]>("tenant/domains");
-  const fe = useFieldErrors();
-  const [d, setD] = useState<Partial<SeoFields>>({});
   const [fix, setFix] = useState<FixKey | null>(null);
-  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
   if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
-  const p = { ...q.data, ...d } as Profile;
-  const set = (x: Partial<SeoFields>) => { setD({ ...d, ...x }); setSaved(false); for (const k of Object.keys(x)) fe.clear(k); };
+  const p = q.data;
   const verified = (domains.data ?? []).some((x) => x.verified);
   const weak: Partial<Record<string, boolean>> = {
     bio: p.bio.trim().length >= 120, areas: p.practiceAreas.length > 0, areaText: p.practiceAreas.some((a) => a.description.trim().length >= 60),
@@ -155,21 +163,11 @@ export function GoogleStep({ ctx }: { ctx: StepCtx }) {
     { ok: p.listedInDirectory !== false, label: L("ظاهر في دليل المحامين", "Shown in the lawyers' directory"), onFix: () => setFix("listed") },
     { ok: verified, label: L("عندك عنوان موقع مفعّل (شرط للدليل)", "You have an active website address (required for the directory)"), fix: { href: "/dashboard/domains", label: L("افتح العناوين", "Open addresses") } },
   ];
-  const score = (() => { const c = seoChecks(p); return Math.round((c.filter((x) => x.ok).length / c.length) * 100); })();
-  const save = async () => {
-    setSaving(true); setErr(null);
-    try {
-      await api("lawyer/profile", { method: "PATCH", body: { governorate: p.governorate ?? "", listedInDirectory: p.listedInDirectory !== false, googleReviewUrl: p.googleReviewUrl ?? "" } });
-      await ctx.markDone(); setD({}); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
-    } catch (e) { if (!fe.fromError(e)) setErr(e); } finally { setSaving(false); }
-  };
   return (
     <div className="space-y-5">
       <VisibilityChecklist title={L("جاهزيتك لجوجل وللدليل", "Your readiness for Google and the directory")} checks={checks} />
-      {fix ? <SeoFixDialog k={fix} p={p} onClose={() => setFix(null)} onSaved={() => { setFix(null); setD({}); void q.reload(); void ctx.markDone(); }} /> : null}
-      <SeoCard p={p} set={set} err={(k) => fe.err(k)} />
-      <ErrorText error={err} />
-      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
+      {fix ? <SeoFixDialog k={fix} p={p} onClose={() => setFix(null)} onSaved={() => { setFix(null); void q.reload(); void ctx.markDone(); }} /> : null}
+      <GoogleBusinessPitch />
     </div>
   );
 }

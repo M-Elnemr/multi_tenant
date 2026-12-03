@@ -2,7 +2,7 @@
 
 import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
 import { SocialWhyBanner, WhatsAppWhyBanner } from "@/components/lawyer/banners";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
 import { useAction, useApi, useMe } from "@/components/hooks";
@@ -38,6 +38,12 @@ function Channels() {
   const { canWrite } = useMe();
   const write = canWrite("settings");
   const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || "meta");
+  // a connect started from «ابدأ موقعك» returns there to pick the page
+  useEffect(() => {
+    const back = (() => { try { return sessionStorage.getItem("gs-meta-return"); } catch { return null; } })();
+    const connect = sp.get("connect"), err = sp.get("metaError");
+    if (back && (connect || err)) { try { sessionStorage.removeItem("gs-meta-return"); } catch { /* ignore */ } router.replace(`${back}${connect ? `&connect=${connect}` : ""}${err ? `&metaError=${err}` : ""}`); }
+  }, [sp, router]);
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("lw.nav.channels")} subtitle={t("lw.ch.subtitle")} />
@@ -64,7 +70,6 @@ function Pages({ write, pendingId, metaError }: { write: boolean; pendingId: str
   return (
     <div className="max-w-3xl space-y-5">
       <SocialWhyBanner />
-      <Alert tone="amber">{t("lw.ch.review")}</Alert>
       {metaError && <Alert tone="red">{t(`ai.metaError.${metaError}`)}</Alert>}
       {write && pendingId && <Picker base="lawyer/social" pendingId={pendingId} onDone={() => { router.replace("/dashboard/channels?tab=meta"); void reload(); }} />}
       {write && (

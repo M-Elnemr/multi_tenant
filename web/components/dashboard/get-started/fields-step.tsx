@@ -7,6 +7,7 @@ import { exampleFaq, exampleText, hasExample, type BizType } from "@/lib/get-sta
 import { useApi } from "../../hooks";
 import { useToast } from "../../toast";
 import { Alert, Button, ErrorText, Field, Input, Loading } from "../../ui";
+import { AddDialog } from "@/components/lawyer/add-dialog";
 import { HoursEditor } from "../hours-editor";
 import { DemoNotice, ExampleField, SaveBar, useL } from "./kit";
 import type { StepSaved } from "./use-onboarding";
@@ -109,6 +110,7 @@ export function FaqEditor({ type, value, onChange }: { type: BizType; value: { q
   const examples = exampleFaq(type, locale);
   const first = useRef(true);
   useEffect(() => { first.current = false; }, []);
+  const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-2">
       <div className="rounded-[14px] bg-amber-50 px-4 py-3 ring-1 ring-amber-300">
@@ -124,10 +126,14 @@ export function FaqEditor({ type, value, onChange }: { type: BizType; value: { q
           </div>
         ))}
         <div className="flex flex-wrap gap-2">
-          <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => onChange([...value, { q: "", a: "" }])}>+ {L("سؤال", "Question")}</Button>
+          <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => setAdding(true)}>+ {L("سؤال", "Question")}</Button>
           {examples.length ? <button type="button" onClick={() => onChange(examples)} className="inline-flex min-h-12 items-center rounded-full border-2 border-amber-500 bg-amber-100 px-5 text-sm font-extrabold text-amber-900 shadow-sm transition hover:bg-amber-200 active:scale-[.98]">{L("اكتب أمثلة", "Write examples")}</button> : null}
         </div>
       </div>
+      {adding ? <AddDialog title={L("إضافة سؤال", "Add a question")} fields={[
+        { key: "q", label: L("السؤال", "Question"), required: true, placeholder: L("مثال: كيف أحجز استشارة؟", "e.g. How do I book a consultation?") },
+        { key: "a", label: L("الإجابة", "Answer"), required: true, multiline: true },
+      ]} onClose={() => setAdding(false)} onAdd={(x) => { onChange([...value, { q: x.q, a: x.a }]); setAdding(false); }} /> : null}
     </div>
   );
 }

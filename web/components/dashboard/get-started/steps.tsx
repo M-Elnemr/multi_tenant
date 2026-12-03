@@ -14,6 +14,7 @@ import { Icon, type IconName } from "../../icons";
 import { useToast } from "../../toast";
 import { Alert, Button, ErrorText, Field, Loading } from "../../ui";
 import { ImageUploader } from "../../uploader";
+import { AddDialog } from "@/components/lawyer/add-dialog";
 import { TemplateGallery } from "../template-gallery";
 import TemplatePicker from "../template-picker";
 import { DoctorsWebsiteCard as DoctorsCard } from "../clinic-website";
@@ -175,10 +176,14 @@ function AreasStep({ ctx }: { ctx: StepCtx }) {
   const toast = useToast();
   const profile = useApi<{ practiceAreas?: Area[] }>("lawyer/profile");
   const meta = useApi<{ practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] }>("lawyer/meta");
+  const [otherOpen, setOtherOpen] = useState(false);
   const [areas, setAreas] = useState<Area[] | null>(null), [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
   const cur = areas ?? profile.data?.practiceAreas ?? [];
-  const toggle = (a: { key: string; nameAr: string; nameEn: string; icon: string }) => { setSaved(false); setAreas(cur.some((x) => x.key === a.key) ? cur.filter((x) => x.key !== a.key) : [...cur, { key: a.key, title: locale === "ar" ? a.nameAr : a.nameEn, description: "", icon: a.icon }]); };
+  const toggle = (a: { key: string; nameAr: string; nameEn: string; icon: string }) => {
+    if (a.key === "other" && !cur.some((x) => x.key === "other")) { setOtherOpen(true); return; }   // «other» needs the exact specialty written first
+    setSaved(false); setAreas(cur.some((x) => x.key === a.key) ? cur.filter((x) => x.key !== a.key) : [...cur, { key: a.key, title: locale === "ar" ? a.nameAr : a.nameEn, description: "", icon: a.icon }]); };
   const save = async () => {
+    if (cur.some((x) => x.key === "other" && !x.title.trim())) { setOtherOpen(true); return; }
     setSaving(true); setErr(null);
     try { await api("lawyer/profile", { method: "PATCH", body: { practiceAreas: cur } }); if (cur.length) await ctx.markDone(); setAreas(null); setSaved(true); await profile.reload(); toast(L("اتحفظ", "Saved")); } catch (e) { setErr(e); } finally { setSaving(false); }
   };
@@ -187,8 +192,12 @@ function AreasStep({ ctx }: { ctx: StepCtx }) {
     <div className="space-y-4">
       <Alert tone="amber"><b>{L("اختار تخصصاتك. بتظهر في موقعك لموكلينك.", "Pick your practice areas. They show on your website to your clients.")}</b></Alert>
       <div className="flex flex-wrap gap-2">
-        {meta.data.practiceAreas.map((a) => { const on = cur.some((x) => x.key === a.key); return <button key={a.key} type="button" aria-pressed={on} onClick={() => toggle(a)} className={`min-h-11 rounded-full px-4 text-sm font-semibold ring-1 transition ${on ? "bg-ink text-white ring-ink" : "bg-surface text-ink ring-line hover:bg-surface-2"}`}>{on ? "✓ " : ""}{locale === "ar" ? a.nameAr : a.nameEn}</button>; })}
+        {meta.data.practiceAreas.map((a) => { const on = cur.some((x) => x.key === a.key); return <button key={a.key} type="button" aria-pressed={on} onClick={() => toggle(a)} className={`min-h-11 rounded-full px-4 text-sm font-semibold ring-1 transition ${on ? "bg-ink text-white ring-ink" : "bg-surface text-ink ring-line hover:bg-surface-2"}`}>{on ? "✓ " : ""}{on && a.key === "other" ? cur.find((x) => x.key === "other")?.title : locale === "ar" ? a.nameAr : a.nameEn}</button>; })}
       </div>
+      {otherOpen ? <AddDialog title={L("اكتب تخصصك بالظبط", "Write your exact specialty")} intro={L("اختيار «أخرى» لازم يتكتب فيه التخصص، وهو اللي هيظهر في موقعك لموكلينك.", "«Other» needs your exact specialty; it is what shows on your website to your clients.")}
+        fields={[{ key: "title", label: L("التخصص", "Specialty"), required: true, placeholder: L("مثال: قانون الملاحة البحرية", "e.g. Maritime law") }]}
+        onClose={() => setOtherOpen(false)}
+        onAdd={(x) => { setSaved(false); setAreas([...cur, { key: "other", title: x.title, description: "", icon: "📁" }]); setOtherOpen(false); }} /> : null}
       <ErrorText error={err} />
       <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
     </div>

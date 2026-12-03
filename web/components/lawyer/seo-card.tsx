@@ -77,7 +77,16 @@ export function SeoCard({ p, set, err }: { p: SeoFields; set: (x: Partial<SeoFie
           </Field>
         </div>
       </div>
-      <div className="mt-6 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-5 text-slate-900 shadow-[0_10px_30px_-12px_rgba(245,158,11,.8)]">
+      <GoogleBusinessPitch className="mt-6" />
+    </Section>
+  );
+}
+
+/** The «show up on Google Maps like a big brand» pitch with the button that opens Google Business (shared by the Website screen and the Google step). */
+export function GoogleBusinessPitch({ className }: { className?: string }) {
+  const { t } = useI18n();
+  return (
+      <div className={`${className ?? ""} rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-5 text-slate-900 shadow-[0_10px_30px_-12px_rgba(245,158,11,.8)]`}>
         <div className="flex items-start gap-3">
           <Icon name="pin" className="h-7 w-7 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -88,6 +97,5 @@ export function SeoCard({ p, set, err }: { p: SeoFields; set: (x: Partial<SeoFie
         <a href="https://business.google.com/create" target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-6 text-base font-bold text-white shadow-lg transition hover:bg-black active:scale-[.98] sm:inline-flex sm:w-auto">{t("lw.seo.gbpOpen")}<Icon name="external" className="h-5 w-5" /></a>
         <p className="mt-2 text-xs font-medium">{t("lw.seo.gbpText")}</p>
       </div>
-    </Section>
   );
 }

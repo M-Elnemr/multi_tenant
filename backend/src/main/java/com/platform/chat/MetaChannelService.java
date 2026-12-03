@@ -121,13 +121,16 @@ public class MetaChannelService {
         var owner = jdbc.sql("SELECT tenant_id FROM chat.channels WHERE platform = :p AND external_id = :e").param("p", p).param("e", ext).query(UUID.class).optional();
         if (owner.isPresent() && !owner.get().equals(tenantId)) throw BusinessException.conflict("CHANNEL_TAKEN", "This account is already connected to another shop");
         UUID id = jdbc.sql("""
-                INSERT INTO chat.channels (tenant_id, platform, external_id, name, token_enc, phone, waba_id) VALUES (:t, :p, :e, :n, :k, :ph, :w)
+                INSERT INTO chat.channels (tenant_id, platform, external_id, name, token_enc, phone, waba_id, reply_mode, comment_mode, dm_mode) VALUES (:t, :p, :e, :n, :k, :ph, :w, :off, :off, :off)
                 ON CONFLICT (platform, external_id) DO UPDATE SET name = :n, token_enc = :k, phone = coalesce(:ph, chat.channels.phone), waba_id = coalesce(:w, chat.channels.waba_id), status = 'ACTIVE' RETURNING id
                 """).param("t", tenantId).param("p", p).param("e", ext).param("n", name).param("k", crypto.encrypt(token)).param("ph", phone)
-                .param("w", "WHATSAPP".equals(p) && pageId != null && pageId.trim().matches("\\d{5,40}") ? pageId.trim() : null).query(UUID.class).single();
+                .param("w", "WHATSAPP".equals(p) && pageId != null && pageId.trim().matches("\\d{5,40}") ? pageId.trim() : null).param("off", newOff ? "OFF" : null).query(UUID.class).single();
         audit.record(actor, tenantId, "AI_CHANNEL_CONNECTED", "ai_channel", id, "{\"platform\":\"" + p + "\"}");
         return channels(tenantId).stream().filter(c -> id.equals(c.get("id"))).findFirst().orElseThrow();
     }
+
+    /** A newly connected account answers nothing until the owner turns the auto-reply on (false only in the test setup that predates this rule). */
+    @org.springframework.beans.factory.annotation.Value("${app.channels.new-off:true}") private boolean newOff;
 
     public void disconnect(UUID tenantId, UUID actor, UUID id) {
         if (jdbc.sql("DELETE FROM chat.channels WHERE id = :i AND tenant_id = :t").param("i", id).param("t", tenantId).update() == 0) throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Not found");

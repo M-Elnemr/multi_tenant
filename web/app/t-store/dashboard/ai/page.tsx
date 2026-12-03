@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
 import { ChatPanel } from "@/components/shop/live-chat";
 import { AiChannels } from "@/components/dashboard/ai-channels";
@@ -34,6 +34,12 @@ function AiAssistant() {
   const params = useSearchParams();
   const pendingId = params.get("connect");
   const metaError = params.get("metaError");
+  const router = useRouter();
+  // a connect started from «ابدأ موقعك» returns there to pick the page
+  useEffect(() => {
+    const back = (() => { try { return sessionStorage.getItem("gs-meta-return"); } catch { return null; } })();
+    if (back && (pendingId || metaError)) { try { sessionStorage.removeItem("gs-meta-return"); } catch { /* ignore */ } router.replace(`${back}${pendingId ? `&connect=${pendingId}` : ""}${metaError ? `&metaError=${metaError}` : ""}`); }
+  }, [pendingId, metaError, router]);
   const me = useMe();
   const write = me.canWrite("ai");
   // each part is its own side-menu item; a Facebook/WhatsApp connect coming back lands on the channels part

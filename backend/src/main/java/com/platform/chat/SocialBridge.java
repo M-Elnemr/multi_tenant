@@ -57,7 +57,7 @@ public class SocialBridge {
 
     /** The connected account (chat.channels row) a webhook is about, or null when none is connected and active. */
     public Map<String, Object> channelRow(String platform, String accountId) {
-        return jdbc.sql("SELECT tenant_id, external_id, token_enc, owner_ref, status FROM chat.channels WHERE platform = :p AND external_id = :e").param("p", platform).param("e", accountId)
+        return jdbc.sql("SELECT tenant_id, external_id, token_enc, owner_ref, status, reply_mode FROM chat.channels WHERE platform = :p AND external_id = :e").param("p", platform).param("e", accountId)
                 .query().listOfRows().stream().findFirst().filter((r) -> "ACTIVE".equals(r.get("status"))).orElse(null);
     }
 
@@ -81,7 +81,9 @@ public class SocialBridge {
         UUID tenantId = (UUID) row.get("tenant_id");
         if (!running(tenantId)) return;   // a suspended, cancelled or archived shop does not answer customers
         SocialChannel net = networks.get(platform);
-        boolean aiOn = chat.enabled(tenantId, platform);
+        // a newly connected account answers nothing until the owner turns the auto-reply on for it (reply_mode OFF); NULL = the older tenant-wide settings
+        String mode = (String) row.get("reply_mode");
+        boolean aiOn = mode != null ? "AI".equals(mode) && chat.available() : chat.enabled(tenantId, platform);
         if (!aiOn) return;
         String answer;
         UUID convId = null;
@@ -178,12 +180,14 @@ public class SocialBridge {
     /** The decrypted secret stored with a connected account (a token); empty when none. */
     public String secret(Map<String, Object> row) { return row.get("token_enc") == null ? "" : crypto.decrypt((String) row.get("token_enc")); }
 
-    /** Stores or refreshes a connected account of a network for a shop. */
+    @org.springframework.beans.factory.annotation.Value("${app.channels.new-off:true}") private boolean newOff;
+
+    /** Stores or refreshes a connected account of a network for a shop. A new account answers nothing until the owner turns the auto-reply on. */
     public void upsertChannel(UUID tenantId, UUID actor, String platform, String accountId, String name, String secret, String ownerRef, boolean active) {
         jdbc.sql("""
-                INSERT INTO chat.channels (tenant_id, platform, external_id, name, token_enc, owner_ref, status) VALUES (:t, :p, :e, :n, :k, :o, :s)
+                INSERT INTO chat.channels (tenant_id, platform, external_id, name, token_enc, owner_ref, status, reply_mode, comment_mode, dm_mode) VALUES (:t, :p, :e, :n, :k, :o, :s, :off, :off, :off)
                 ON CONFLICT (platform, external_id) DO UPDATE SET tenant_id = :t, name = :n, token_enc = :k, owner_ref = :o, status = :s
-                """).param("t", tenantId).param("p", platform).param("e", accountId).param("n", name).param("k", crypto.encrypt(secret == null || secret.isBlank() ? "-" : secret)).param("o", ownerRef).param("s", active ? "ACTIVE" : "PAUSED").update();
+                """).param("t", tenantId).param("p", platform).param("e", accountId).param("n", name).param("k", crypto.encrypt(secret == null || secret.isBlank() ? "-" : secret)).param("o", ownerRef).param("s", active ? "ACTIVE" : "PAUSED").param("off", newOff ? "OFF" : null).update();
         // a shop that had chosen its AI channels by hand answers on the new network too: connecting it is the choice
         if (active) jdbc.sql("UPDATE chat.settings SET channels = array_append(channels, CAST(:p AS varchar)) WHERE tenant_id = :t AND NOT (CAST(:p AS varchar) = ANY(channels))").param("t", tenantId).param("p", platform).update();
     }
