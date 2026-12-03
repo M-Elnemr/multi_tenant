@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { useAction, useMe } from "../hooks";
+import { useAction, useApi, useMe } from "../hooks";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
@@ -13,12 +13,14 @@ import { Avatar, Button, ErrorText, Field, Input, Loading, PageHeader, Section }
  * (the free platform number), then the person signs in again with the new one.
  */
 export default function MyProfile() {
-  const { t, locale } = useI18n();
+  const { t, locale, tenantType } = useI18n();
   const toast = useToast();
   const { me, ready } = useMe();
   const ar = locale === "ar";
   const [stage, setStage] = useState<"idle" | "code">("idle");
   const [code, setCode] = useState(""), [pw, setPw] = useState(""), [show, setShow] = useState(false);
+  // a law office shows the lawyer's own name from the website profile (the account's first name can be a placeholder such as «Platform Owner»)
+  const prof = useApi<{ title?: string; displayName?: string }>(tenantType === "LAWYER" ? "lawyer/profile" : null);
   const who = me ? (me.phone || me.email || "") : "";
   const send = useAction(async () => { await api("auth/forgot-password", { body: { identifier: who } }); setCode(""); setPw(""); setStage("code"); });
   const reset = useAction(async () => {
@@ -29,7 +31,9 @@ export default function MyProfile() {
   });
   if (!ready) return <Loading />;
   if (!me) return null;
-  const name = `${me.firstName} ${me.lastName ?? ""}`.trim();
+  const own = (prof.data?.displayName ?? "").trim();
+  const rawTitle = (prof.data?.title ?? "").trim();
+  const name = own ? `${rawTitle && rawTitle !== "المحامي" && ar ? `${rawTitle} ` : ""}${own}` : `${me.firstName} ${me.lastName ?? ""}`.trim();
   const row = (label: string, value: string, ltr?: boolean) => (
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-0"><span className="text-sm text-muted">{label}</span><b dir={ltr ? "ltr" : undefined} className="min-w-0 truncate text-sm text-ink">{value || "—"}</b></div>
   );
