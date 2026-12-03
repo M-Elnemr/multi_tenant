@@ -104,7 +104,6 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
   };
   return (
     <div className="space-y-5">
-      <Alert tone="amber">{L("آراء الموكلين لازم تكون حقيقية وبإذنهم. مفيش مثال جاهز لها عشان ما ننشرش آراء مش حقيقية.", "Client testimonials must be real and used with permission. There is no ready example, so fake reviews are never published.")}</Alert>
       <Field label={L("آراء الموكلين", "Client testimonials")} hint={L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}>
         <div className="space-y-2">
           <p className="rounded-[10px] bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">{L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}</p>
@@ -119,7 +118,7 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
               <button type="button" onClick={() => { setT(tn.filter((_, k) => k !== i)); setSaved(false); }} className="min-h-9 text-xs font-semibold text-red-600">{L("احذف", "Remove")}</button>
             </div>
           ))}
-          <Button size="sm" variant="secondary" onClick={() => { setT([...tn, { name: "", text: "", rating: 5 }]); setSaved(false); }}>+ {L("رأي", "Testimonial")}</Button>
+          <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => { setT([...tn, { name: "", text: "", rating: 5 }]); setSaved(false); }}>+ {L("إضافة تقييم لنفسك يظهر لزوار موقعك", "Add a review for yourself, shown to your website visitors")}</Button>
         </div>
       </Field>
       <FaqEditor type="LAWYER" value={fq} onChange={(v) => { setFaq(v); setSaved(false); }} />

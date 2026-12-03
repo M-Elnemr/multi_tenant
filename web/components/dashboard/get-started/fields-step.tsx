@@ -110,7 +110,11 @@ export function FaqEditor({ type, value, onChange }: { type: BizType; value: { q
   const first = useRef(true);
   useEffect(() => { first.current = false; }, []);
   return (
-    <Field label={L("الأسئلة الشائعة", "Frequently asked questions")} hint={L("بتظهر في موقعك وبتساعد زوارك.", "Shown on your website to help visitors.")}>
+    <div className="space-y-2">
+      <div className="rounded-[14px] bg-amber-50 px-4 py-3 ring-1 ring-amber-300">
+        <p className="text-base font-extrabold text-amber-900">{L("الأسئلة الشائعة", "Frequently asked questions")}</p>
+        <p className="text-xs font-medium text-amber-800">{L("بتظهر في موقعك وبتساعد زوارك.", "Shown on your website to help visitors.")}</p>
+      </div>
       <div className="space-y-2">
         {value.map((x, i) => (
           <div key={i} className="space-y-2 rounded-[14px] bg-surface-2 p-3 ring-1 ring-line">
@@ -120,10 +124,10 @@ export function FaqEditor({ type, value, onChange }: { type: BizType; value: { q
           </div>
         ))}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => onChange([...value, { q: "", a: "" }])}>+ {L("سؤال", "Question")}</Button>
-          {examples.length ? <button type="button" onClick={() => onChange(examples)} className="inline-flex min-h-9 items-center rounded-full bg-surface-2 px-3 text-xs font-semibold text-ink ring-1 ring-line hover:bg-surface">{L("اكتب أمثلة", "Write examples")}</button> : null}
+          <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => onChange([...value, { q: "", a: "" }])}>+ {L("سؤال", "Question")}</Button>
+          {examples.length ? <button type="button" onClick={() => onChange(examples)} className="inline-flex min-h-12 items-center rounded-full border-2 border-amber-500 bg-amber-100 px-5 text-sm font-extrabold text-amber-900 shadow-sm transition hover:bg-amber-200 active:scale-[.98]">{L("اكتب أمثلة", "Write examples")}</button> : null}
         </div>
       </div>
-    </Field>
+    </div>
   );
 }
