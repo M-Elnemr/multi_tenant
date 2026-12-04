@@ -22,7 +22,7 @@ const lawyerTemplate = AppTemplate(
   controlRadius: 14,
   cardShadow: true,
   cardBorder: false,
-  darkAppBar: true,
+  darkAppBar: false,
   headingWeight: FontWeight.w800,
   headingSpacing: 0.4,
   bodyHeight: 1.45,

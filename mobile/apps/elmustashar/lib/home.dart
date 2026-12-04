@@ -192,12 +192,15 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
         appBar: AppBar(
           centerTitle: false,
           titleSpacing: 16,
-          title: Text('${b['name']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)),
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(ar ? 'مكتبك' : 'Your office', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB08D57))),
+            Text('${b['name']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, height: 1.15)),
+          ]),
           actions: [
             ValueListenableBuilder<int>(
               valueListenable: _unread,
               builder: (context, n, _) => IconButton(
-                tooltip: ar ? 'الإشعارات' : 'Notifications',
+                style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14213D), shape: const CircleBorder(side: BorderSide(color: Color(0xFFEBE4D3))), fixedSize: const Size(44, 44)), tooltip: ar ? 'الإشعارات' : 'Notifications',
                 icon: Badge(isLabelVisible: n > 0, label: Text(n > 99 ? '99+' : '$n'), child: const Icon(Icons.notifications_none_rounded)),
                 onPressed: () async {
                   final c = _ctx;
@@ -207,15 +210,15 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
                 },
               ),
             ),
-            IconButton(
-              tooltip: ar ? 'الحساب' : 'Account',
+            Padding(padding: const EdgeInsetsDirectional.only(start: 6, end: 12), child: IconButton(
+              style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14213D), shape: const CircleBorder(side: BorderSide(color: Color(0xFFEBE4D3))), fixedSize: const Size(44, 44)), tooltip: ar ? 'الحساب' : 'Account',
               icon: const Icon(Icons.person_rounded),
               onPressed: () {
                 final c = _ctx;
                 if (c == null) return;
                 Navigator.of(context).push(MaterialPageRoute(builder: (_) => LawyerProfilePage(ctx: c, officeName: '${b['name']}', canSwitch: widget.canSwitch, onSwitch: () { Navigator.of(context).pop(); widget.onSwitch(); }, onSignOut: () { Navigator.of(context).pop(); widget.onSignOut(); })));
               },
-            ),
+            )),
           ],
         ),
         body: FutureBuilder<Map<String, dynamic>>(

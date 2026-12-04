@@ -863,7 +863,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
       appBar: AppBar(
         title: Text('${c['title']}'),
         actions: [if (write) IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () async { if (await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => CaseFormPage(ctx: ctx, initial: c))) != null) await _load(); })],
-        bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: const Color(0xFFD9B97F), unselectedLabelColor: const Color(0xB3FBF8F1), indicatorColor: const Color(0xFFD9B97F), dividerColor: Colors.transparent, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
+        bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: const Color(0xFF14213D), unselectedLabelColor: const Color(0xFF8A8576), indicatorColor: const Color(0xFFB08D57), indicatorSize: TabBarIndicatorSize.label, dividerColor: Colors.transparent, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
       ),
       body: TabBarView(children: [
         RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [

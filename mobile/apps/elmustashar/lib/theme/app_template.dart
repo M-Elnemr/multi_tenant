@@ -153,9 +153,11 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        centerTitle: !isShop,
-        shape: isLawyer ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(24))) : null,
-        titleTextStyle: heading(isClinic ? 19 : 18, color: barFg),
+        centerTitle: !isShop && !isLawyer,
+        shape: null,
+        titleSpacing: isLawyer ? 4 : null,
+        toolbarHeight: isLawyer ? 64 : null,
+        titleTextStyle: heading(isClinic ? 19 : (isLawyer ? 22 : 18), color: barFg),
       ),
       cardTheme: CardThemeData(
         color: card,
@@ -260,8 +262,19 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         unselectedLabelStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? (isShop ? accent : isLawyer ? accent : ink) : null),
+        // Off must be clearly visible on the pale cards: a grey thumb on a light track with a grey outline. Disabled keeps the same shapes, just lighter.
+        thumbColor: WidgetStateProperty.resolveWith((s) {
+          final on = s.contains(WidgetState.selected), off = s.contains(WidgetState.disabled);
+          if (on) return off ? Colors.white.withValues(alpha: 0.85) : Colors.white;
+          return off ? const Color(0xFFB9B4A6) : const Color(0xFF7D7869);
+        }),
+        trackColor: WidgetStateProperty.resolveWith((s) {
+          final on = s.contains(WidgetState.selected), off = s.contains(WidgetState.disabled);
+          if (on) return (isShop ? accent : isLawyer ? accent : ink).withValues(alpha: off ? 0.45 : 1);
+          return off ? const Color(0xFFEAE6DA) : const Color(0xFFE1DCCD);
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : (s.contains(WidgetState.disabled) ? const Color(0xFFCFCABB) : const Color(0xFF9A9482))),
+        trackOutlineWidth: WidgetStateProperty.all(1.6),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: isShop ? accent : (isLawyer ? accent : ink)),
       popupMenuTheme: PopupMenuThemeData(color: card, surfaceTintColor: Colors.transparent, textStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14, color: text)),
