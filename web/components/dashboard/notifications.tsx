@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
 import { notificationHref } from "@/lib/notification-route";
@@ -7,6 +8,7 @@ import { Page, useAction, useApi } from "../hooks";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
+import { WebPushBanner } from "../web-push-banner";
 import { Button, Empty, ErrorText, Loading, PageHeader, cx } from "../ui";
 import { dateTime } from "@/lib/format";
 
@@ -16,6 +18,13 @@ export default function NotificationsPage() {
   const { t, locale } = useI18n();
   const toast = useToast();
   const { data, loading, reload, error } = useApi<Page<N>>("notifications?pageSize=50");
+  // new items appear by themselves (no refresh needed)
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) void reload(); };
+    const id = setInterval(tick, 12_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+  }, [reload]);
   const readAll = useAction(async () => { await api("notifications/read-all", { body: {} }); await reload(); toast(t("notif.markAll")); });
   const read = useAction(async (id: string) => { await api(`notifications/${id}/read`, { body: {} }); await reload(); });
   const router = useRouter();
@@ -25,6 +34,7 @@ export default function NotificationsPage() {
     <>
       <PageHeader eyebrow={t("nav.account")} title={t("nav.notifications")} subtitle={unread > 0 ? t("kit.unread", { n: unread }) : undefined}
         actions={<Button variant="secondary" loading={readAll.loading} disabled={unread === 0} onClick={() => readAll.run()}><Icon name="check" className="h-4 w-4" />{t("notif.markAll")}</Button>} />
+      <WebPushBanner />
       <ErrorText error={error ?? readAll.error ?? read.error} />
       {loading && !data ? <Loading variant="list" /> : data?.data.length === 0 ? <Empty icon="bell">{t("notif.empty")}</Empty> : (
         <ul className="max-w-3xl overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">

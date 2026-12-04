@@ -108,9 +108,12 @@ public class LegalWhatsApp {
     }
 
     /** The office approved, moved, refused or cancelled a booking. */
-    public void bookingDecided(UUID tenantId, UUID bookingId, String status, boolean moved, String note) {
+    public void bookingDecided(UUID tenantId, UUID bookingId, String status, boolean moved, String note) { bookingDecided(tenantId, bookingId, status, moved, note, null); }
+
+    /** notify = the lawyer's tick on this action (true sends even when the booking-messages switch is off, false stays silent); null follows the switch. */
+    public void bookingDecided(UUID tenantId, UUID bookingId, String status, boolean moved, String note, Boolean notify) {
         Office o = office(tenantId);
-        if (!o.booking()) return;
+        if (notify == null ? !o.booking() : !notify) return;
         var b = booking(bookingId);
         String when = when(o.tz(), ts(b.get("starts_at")));
         String text = switch (status) {
@@ -226,6 +229,9 @@ public class LegalWhatsApp {
 
     /** True when the office's own WhatsApp is linked (the screens explain why nothing would go out otherwise). */
     public boolean linked(UUID tenantId) { return evolution.connected(tenantId); }
+
+    /** Sends right now from the office's own number (free), for one-time codes that cannot wait for the queue. */
+    public boolean sendNow(UUID tenantId, String phone, String text) { return evolution.sendFreeMid(tenantId, phone, text) != null; }
 
     /** The latest messages and their state, for the settings screen. */
     public List<Map<String, Object>> recent(UUID tenantId) {

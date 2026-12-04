@@ -48,7 +48,7 @@ public class NotificationService {
     public void push(UUID principalId, UUID tenantId, String title, String body, String payloadJson) {
         jdbc.sql("""
                 INSERT INTO notifications.outbox (user_id, tenant_id, channel, to_address, subject, body, payload)
-                SELECT :u, :t, 'PUSH', token, :s, :b, CAST(:p AS jsonb) FROM notifications.device_tokens WHERE principal_id = :u
+                SELECT :u, :t, CASE WHEN platform = 'WEB' THEN 'WEBPUSH' ELSE 'PUSH' END, token, :s, :b, CAST(:p AS jsonb) FROM notifications.device_tokens WHERE principal_id = :u
                 """).param("u", principalId).param("t", tenantId).param("s", title).param("b", body).param("p", payloadJson).update();
     }
 
@@ -66,6 +66,17 @@ public class NotificationService {
                 INSERT INTO notifications.device_tokens (principal_id, token, platform) VALUES (:u, :t, :p)
                 ON CONFLICT (token) DO UPDATE SET principal_id = :u, platform = :p, last_seen_at = now()
                 """).param("u", principalId).param("t", token).param("p", platform == null || platform.isBlank() ? "ANDROID" : platform.toUpperCase()).update();
+    }
+
+    /** A browser's Web Push subscription: the endpoint is its token, with the keys the message is encrypted for. */
+    @Transactional
+    public void registerWebPush(UUID principalId, String endpoint, String p256dh, String auth) {
+        if (endpoint == null || !endpoint.startsWith("https://") || endpoint.length() > 1024 || p256dh == null || p256dh.isBlank() || p256dh.length() > 200 || auth == null || auth.isBlank() || auth.length() > 100)
+            throw BusinessException.badRequest("VALIDATION_ERROR", "Invalid browser subscription");
+        jdbc.sql("""
+                INSERT INTO notifications.device_tokens (principal_id, token, platform, p256dh, auth) VALUES (:u, :t, 'WEB', :k, :a)
+                ON CONFLICT (token) DO UPDATE SET principal_id = :u, platform = 'WEB', p256dh = :k, auth = :a, last_seen_at = now()
+                """).param("u", principalId).param("t", endpoint).param("k", p256dh).param("a", auth).update();
     }
 
     @Transactional

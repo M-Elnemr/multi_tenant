@@ -14,6 +14,8 @@ import { ConfirmDialog, Menu } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { uploadFile } from "@/components/uploader";
 import { CaseNotifyCard } from "@/components/lawyer/case-notify";
+import { StatusModal } from "@/components/lawyer/status-modal";
+import { NotifyClient, tellCaseClients, useOfficeLinked } from "@/components/lawyer/notify-client";
 import { CaseModal } from "@/components/lawyer/case-form";
 import { StepFields } from "@/components/lawyer/step-fields";
 import { BRASS, BRASS_LIGHT, ContactButtons, DateTile, DotsButton, Eyebrow, Fact, IVORY, NAVY, PaidBar, Rise, useIntl } from "@/components/lawyer/kit";
@@ -38,6 +40,8 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
   const [actionEdit, setActionEdit] = useState<Action | "new" | null>(null);
   const [paying, setPaying] = useState(false);
   const [del, setDel] = useState<Del>(null);
+  const [statusAsk, setStatusAsk] = useState<{ status: string; outcome: string } | null>(null);
+  const profile = useApi<{ googleReviewUrl?: string }>("lawyer/profile");
   const write = canWrite("cases");
   const fin = can("legal.finance.manage");
   const fmt = (m: number) => money(m, currency, locale);
@@ -68,6 +72,8 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
   if (loading && !data) return <Loading variant="detail" />;
   if (!data) return <ErrorText error={error} />;
   const k = data;
+  const closed = k.status === "CLOSED";
+  const addable = write && !closed;
   const nextStep = k.steps.find((s) => !s.done && new Date(s.startsAt).getTime() > now);
   const paidPct = k.billedMinor > 0 ? Math.min(100, Math.round((k.paidMinor / k.billedMinor) * 100)) : 0;
   const info: [string, string | null | undefined][] = [
@@ -95,7 +101,8 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
       <PageHeader eyebrow={<Eyebrow>{`#${k.number}${k.courtCaseNo ? ` · ${k.courtCaseNo}` : ""}`}</Eyebrow>} title={k.title} subtitle={`${t(`lw.type.${k.caseType}`)}${k.court ? ` · ${k.court}` : ""}`}
         badge={<><Badge tone={statusTone[k.status]}>{t(`lw.status.${k.status}`)}</Badge>{k.outcome !== "NONE" && <Badge tone={statusTone[k.outcome]}>{t(`lw.outcome.${k.outcome}`)}</Badge>}</>}
         actions={write && <>
-          <Button onClick={() => { setTab("timeline"); setStepEdit("new"); }}><Icon name="calendar" className="h-4 w-4" />{t("lw.step.add")}</Button>
+          {closed ? <Button onClick={() => status.run({ status: "OPEN", outcome: "NONE" })} loading={status.loading}><Icon name="check" className="h-4 w-4" />{t("lw.case.reopen")}</Button>
+            : <Button onClick={() => { setTab("timeline"); setStepEdit("new"); }}><Icon name="calendar" className="h-4 w-4" />{t("lw.step.add")}</Button>}
           <Menu items={caseMenu} label={t("common.more")} trigger={({ toggle, open }) => <Button variant="secondary" onClick={toggle} aria-expanded={open}><Icon name="edit" className="h-4 w-4" />{t("common.more")}</Button>} />
         </>} />
 
@@ -138,11 +145,11 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
               <section className="rounded-[18px] bg-surface p-5 shadow-card">
                 <p className="mb-3 text-[14.5px] font-semibold text-ink">{t("lw.case.changeStatus")}</p>
                 <div className="flex flex-wrap gap-2">
-                  {(["UNDER_STUDY", "OPEN"] as const).map((s) => <button key={s} type="button" disabled={k.status === s} onClick={() => status.run({ status: s, outcome: "NONE" })} className={cx("chip", k.status === s && "chip-on")}>{t(`lw.status.${s}`)}</button>)}
-                  <button type="button" onClick={() => status.run({ status: "CLOSED", outcome: "WON" })} className={cx("chip", k.outcome === "WON" && "chip-on")}>{t("lw.quick.won")}</button>
-                  <button type="button" onClick={() => status.run({ status: "CLOSED", outcome: "LOST" })} className={cx("chip", k.outcome === "LOST" && "chip-on")}>{t("lw.quick.lost")}</button>
-                  <button type="button" onClick={() => status.run({ status: "CLOSED", outcome: "SETTLED" })} className={cx("chip", k.outcome === "SETTLED" && "chip-on")}>{t("lw.outcome.SETTLED")}</button>
-                  <button type="button" onClick={() => status.run({ status: "CLOSED", outcome: "NONE" })} className={cx("chip", k.status === "CLOSED" && k.outcome === "NONE" && "chip-on")}>{t("lw.status.CLOSED")}</button>
+                  {(["UNDER_STUDY", "OPEN"] as const).map((s) => <button key={s} type="button" disabled={k.status === s} onClick={() => setStatusAsk({ status: s, outcome: "NONE" })} className={cx("chip", k.status === s && "chip-on")}>{t(`lw.status.${s}`)}</button>)}
+                  <button type="button" onClick={() => setStatusAsk({ status: "CLOSED", outcome: "WON" })} className={cx("chip", k.outcome === "WON" && "chip-on")}>{t("lw.quick.won")}</button>
+                  <button type="button" onClick={() => setStatusAsk({ status: "CLOSED", outcome: "LOST" })} className={cx("chip", k.outcome === "LOST" && "chip-on")}>{t("lw.quick.lost")}</button>
+                  <button type="button" onClick={() => setStatusAsk({ status: "CLOSED", outcome: "SETTLED" })} className={cx("chip", k.outcome === "SETTLED" && "chip-on")}>{t("lw.outcome.SETTLED")}</button>
+                  <button type="button" onClick={() => setStatusAsk({ status: "CLOSED", outcome: "NONE" })} className={cx("chip", k.status === "CLOSED" && k.outcome === "NONE" && "chip-on")}>{t("lw.status.CLOSED")}</button>
                 </div>
               </section>
             )}
@@ -168,7 +175,8 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
 
       {tab === "timeline" && (
         <Rise className="space-y-4">
-          {write && <Button onClick={() => setStepEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.step.add")}</Button>}
+          {addable && <Button onClick={() => setStepEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.step.add")}</Button>}
+          {write && closed && <p className="rounded-[12px] bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-900 ring-1 ring-amber-300">{t("lw.case.closedNote")}</p>}
           {k.steps.length === 0 ? <Empty icon="calendar" title={t("lw.step.none")} /> : (
             <ol className="relative ms-3 space-y-4 border-s-2 ps-7" style={{ borderColor: "color-mix(in srgb, #b08d57 35%, transparent)" }}>
               {k.steps.map((s) => {
@@ -204,7 +212,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
       {tab === "actions" && (
         <Rise className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            {write && <Button onClick={() => setActionEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.action.add")}</Button>}
+            {addable ? <Button onClick={() => setActionEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.action.add")}</Button> : write && closed ? <p className="rounded-[12px] bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-900 ring-1 ring-amber-300">{t("lw.case.closedNote")}</p> : <span />}
             <p className="text-[13px] text-muted tnum">{t("lw.action.total", { a: fmt(k.actionFeesMinor), f: fmt(k.agreedFeeMinor) })}</p>
           </div>
           {k.actions.length === 0 ? <Empty icon="file" title={t("lw.action.none")} /> : (
@@ -287,6 +295,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
       {editing && <CaseModal open initial={k} onClose={() => setEditing(false)} onSaved={async () => { setEditing(false); toast(t("common.saved")); await reload(); }} />}
       {stepEdit && <StepModal caseId={id} step={stepEdit === "new" ? null : stepEdit} onClose={() => setStepEdit(null)} onSaved={async () => { setStepEdit(null); toast(t("common.saved")); await reload(); }} />}
       {actionEdit && <ActionModal caseId={id} action={actionEdit === "new" ? null : actionEdit} onClose={() => setActionEdit(null)} onSaved={async () => { setActionEdit(null); toast(t("common.saved")); await reload(); }} />}
+      {statusAsk && <StatusModal caseId={id} target={statusAsk} reviewUrl={profile.data?.googleReviewUrl} onClose={() => setStatusAsk(null)} onSaved={async () => { setStatusAsk(null); toast(t("lw.toast.caseUpdated")); await reload(); }} />}
       {paying && <PaymentModal k={k} onClose={() => setPaying(false)} onSaved={async () => { setPaying(false); toast(t("lw.toast.paymentAdded")); await reload(); }} />}
       <ConfirmDialog open={!!del} onClose={() => setDel(null)} onConfirm={() => void confirmDelete()} loading={delBusy} danger
         title={del?.kind === "case" ? t("lw.case.deleteTitle") : t("lw.confirm.deleteTitle")} body={del?.kind === "case" ? t("lw.case.deleteBody") : del?.label} confirmLabel={del?.kind === "case" ? t("lw.case.delete") : t("offer.delete")} cancelLabel={t("common.cancel")} />
@@ -299,11 +308,16 @@ const toLocal = (iso: string) => { const d = new Date(iso); return `${d.getFullY
 function StepModal({ caseId, step, onClose, onSaved }: { caseId: string; step: Step | null; onClose: () => void; onSaved: () => void }) {
   const { t } = useI18n();
   const fe = useFieldErrors();
+  const { locale } = useI18n();
+  const toast = useToast();
+  const [tell, setTell] = useState(true);
+  const linkedNow = useOfficeLinked();
   const [f, setF] = useState({ kind: step?.kind ?? "HEARING", startsAt: step ? toLocal(step.startsAt) : localNow(), durationMinutes: String(step?.durationMinutes ?? 60), description: step?.description ?? "", location: step?.location ?? "", result: step?.result ?? "", done: step?.done ?? false });
   const save = useAction(async () => {
     if (!fe.check({ description: !f.description.trim() && t("srv.Describe this step"), startsAt: !f.startsAt && t("srv.Choose the date and time") })) return;
     const body = { kind: f.kind, startsAt: new Date(f.startsAt).toISOString(), durationMinutes: Number(f.durationMinutes), description: f.description, location: f.location, result: f.result, done: f.done };
     try { if (step) await api(`lawyer/cases/${caseId}/steps/${step.id}`, { method: "PUT", body }); else await api(`lawyer/cases/${caseId}/steps`, { body }); } catch (e) { if (!fe.fromError(e)) throw e; return; }
+    if (tell && linkedNow) { const n = await tellCaseClients(caseId, t("lw.nc.step", { what: f.description, when: dateTime(body.startsAt, locale) })); toast(n >= 0 ? t("lw.nc.sentN") : t("lw.nc.failed")); }
     onSaved();
   });
   return (
@@ -312,7 +326,7 @@ function StepModal({ caseId, step, onClose, onSaved }: { caseId: string; step: S
         <StepFields f={f} set={(x) => { setF((o) => ({ ...o, ...x })); for (const k of Object.keys(x)) fe.clear(k); }} err={fe.err} />
         {step && <><Field label={t("lw.step.result")}><Textarea rows={2} value={f.result} onChange={(e) => setF({ ...f, result: e.target.value })} placeholder={t("lw.step.resultPh")} /></Field>
           <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.done} onChange={(e) => setF({ ...f, done: e.target.checked })} className="h-5 w-5 accent-[var(--brand)]" />{t("lw.step.done")}</label></>}
-        <p className="rounded-[12px] bg-surface-2 px-3 py-2 text-xs font-medium text-ink-2 ring-1 ring-line">{t("lw.step.remindNote")}</p>
+        <NotifyClient checked={tell} onChange={setTell} />
         {!fe.any && <ErrorText error={save.error} />}
         <Button type="submit" className="w-full" loading={save.loading}>{t("common.save")}</Button>
       </form>
@@ -323,12 +337,16 @@ function StepModal({ caseId, step, onClose, onSaved }: { caseId: string; step: S
 function ActionModal({ caseId, action, onClose, onSaved }: { caseId: string; action: Action | null; onClose: () => void; onSaved: () => void }) {
   const { t, currency } = useI18n();
   const fe = useFieldErrors();
+  const toast = useToast();
+  const [tell, setTell] = useState(true);
+  const linkedNow = useOfficeLinked();
   const today = new Date();
   const [f, setF] = useState({ actionDate: action?.actionDate ?? `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, title: action?.title ?? "", notes: action?.notes ?? "", fee: action?.feeMinor ? fromMinor(action.feeMinor) : "" });
   const save = useAction(async () => {
     if (!fe.check({ title: !f.title.trim() && t("srv.Describe what was done") })) return;
     const body = { actionDate: f.actionDate, title: f.title, notes: f.notes, feeMinor: f.fee ? toMinor(f.fee) : 0 };
     try { if (action) await api(`lawyer/cases/${caseId}/actions/${action.id}`, { method: "PUT", body }); else await api(`lawyer/cases/${caseId}/actions`, { body }); } catch (e) { if (!fe.fromError(e)) throw e; return; }
+    if (tell && linkedNow) { const n = await tellCaseClients(caseId, t("lw.nc.action", { what: f.title })); toast(n >= 0 ? t("lw.nc.sentN") : t("lw.nc.failed")); }
     onSaved();
   });
   return (
@@ -341,6 +359,7 @@ function ActionModal({ caseId, action, onClose, onSaved }: { caseId: string; act
           <Field name="feeMinor" error={fe.err("feeMinor")} label={t("lw.action.fee", { c: currency })} hint={t("offer.optional")}><Input dir="ltr" inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} /></Field>
         </div>
         <Field label={t("lw.action.notes")}><Textarea rows={4} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+        <NotifyClient checked={tell} onChange={setTell} />
         {!fe.any && <ErrorText error={save.error} />}
         <Button type="submit" className="w-full" loading={save.loading}>{t("common.save")}</Button>
       </form>

@@ -11,6 +11,8 @@ import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
 import { ConfirmDialog, Sheet, Switch } from "@/components/overlay";
 import { useToast } from "@/components/toast";
+import { NotifyClient, tellCaseClients, useOfficeLinked } from "@/components/lawyer/notify-client";
+import { dateTime } from "@/lib/format";
 import { CaseFields, CasePicker, caseBody, emptyCase, type CaseDraft } from "@/components/lawyer/case-form";
 import { StepFields } from "@/components/lawyer/step-fields";
 import { BRASS, ContactButtons, Eyebrow, IVORY, NAVY, useIntl } from "@/components/lawyer/kit";
@@ -221,7 +223,7 @@ function AddSheet({ at, onClose, onSaved }: { at: string | null; onClose: () => 
 }
 
 function AddForm({ at, onSaved }: { at: string; onSaved: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const fe = useFieldErrors();
   const [kind, setKind] = useState<"NOTE" | "STEP" | "BOOKING">("STEP");
   const [pick, setPick] = useState<{ id: string; label: string } | null>(null);
@@ -230,6 +232,8 @@ function AddForm({ at, onSaved }: { at: string; onSaved: () => void }) {
   const [note, setNote] = useState({ title: "", body: "", allDay: false, color: "", startsAt: at });
   const [st, setSt] = useState({ kind: "HEARING", startsAt: at, durationMinutes: "60", description: "", location: "", result: "", done: false });
   const [bk, setBk] = useState({ name: "", phone: "", topic: "", startsAt: at });
+  const [tell, setTell] = useState(true);
+  const linkedNow = useOfficeLinked();
   const save = useAction(async () => {
     try {
       if (kind === "NOTE") {
@@ -238,6 +242,7 @@ function AddForm({ at, onSaved }: { at: string; onSaved: () => void }) {
       } else if (kind === "STEP") {
         if (!fe.check({ "step.description": !st.description.trim() && t("srv.Describe this step"), caseId: !newCase && !pick && t("srv.Pick a case or create a new one"), "newCase.title": newCase && cd.title.trim().length < 3 && t("srv.Give the case a clear title") })) return;
         await api("lawyer/schedule/steps", { body: { caseId: newCase ? null : pick?.id, newCase: newCase ? caseBody(cd) : null, step: { kind: st.kind, startsAt: new Date(st.startsAt).toISOString(), durationMinutes: Number(st.durationMinutes), description: st.description, location: st.location } } });
+        if (tell && linkedNow && !newCase && pick) await tellCaseClients(pick.id, t("lw.nc.step", { what: st.description, when: dateTime(new Date(st.startsAt).toISOString(), locale) }));
       } else {
         if (!fe.check({ name: !bk.name.trim() && t("srv.Write the client's name") })) return;
         await api("lawyer/bookings", { body: { name: bk.name, phone: bk.phone, topic: bk.topic, startsAt: new Date(bk.startsAt).toISOString(), caseId: pick?.id ?? null } });
@@ -256,7 +261,7 @@ function AddForm({ at, onSaved }: { at: string; onSaved: () => void }) {
   return (
     <form id="lw-add-form" onSubmit={(e) => { e.preventDefault(); void save.run(); }} className="space-y-4">
       <Tabs value={kind} onChange={(k) => { setKind(k); fe.clear(); }} tabs={[{ key: "STEP", label: t("lw.sch.kind.STEP") }, { key: "NOTE", label: t("lw.sch.kind.NOTE") }, { key: "BOOKING", label: t("lw.sch.kind.BOOKING") }]} />
-      {kind === "STEP" && <><StepFields f={st} set={(x) => setSt((o) => ({ ...o, ...x }))} err={fe.err} p="step." />{caseBlock(false)}</>}
+      {kind === "STEP" && <><StepFields f={st} set={(x) => setSt((o) => ({ ...o, ...x }))} err={fe.err} p="step." />{caseBlock(false)}{!newCase && <NotifyClient checked={tell} onChange={setTell} />}</>}
       {kind === "NOTE" && (
         <>
           <Field name="title" error={fe.err("title")} label={t("lw.note.title")}><Input value={note.title} onChange={(e) => setNote({ ...note, title: e.target.value })} placeholder={t("lw.note.ph")} /></Field>

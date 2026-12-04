@@ -10,7 +10,7 @@ import { useApi, useMe } from "../hooks";
 import { useI18n } from "../i18n-provider";
 import { PoweredBy } from "../brand";
 import { Icon, hasIcon } from "../icons";
-import { Avatar, Loading } from "../ui";
+import { Loading } from "../ui";
 import { SwRegister, forgetPrivateCopies, useOnline } from "../sw";
 import { fileUrl } from "@/lib/media";
 import { SubscriptionBar, useBillingStatus } from "./subscription-bar";
@@ -301,6 +301,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <header className="glass sticky top-0 z-30 flex items-center justify-between gap-2 px-2.5 py-2 hairline-b print:hidden lg:hidden">
         <Link href="/dashboard" className="flex min-w-0 items-center gap-2 ps-1"><TenantMark className="h-8 w-8" /><span className="truncate font-display text-[15px] font-semibold text-ink">{current ? t(current.label) : siteName}</span></Link>
         <span className="flex items-center">
+          {onboardingOpen && <Link href="/dashboard/start" className="me-1 inline-flex min-h-9 items-center gap-1 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 text-[12.5px] font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(239,68,68,.7)]"><Icon name="sparkles" className="h-3.5 w-3.5" />{t("nav.start")}</Link>}
           <button onClick={() => setCmd(true)} aria-label={t("nav.search")} className="grid h-11 w-11 place-items-center rounded-[10px] text-muted"><Icon name="search" className="h-[19px] w-[19px]" /></button>
           <Bell />
         </span>
@@ -380,7 +381,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
           ))}
         </div>
         <div className="mt-6 flex items-center justify-between gap-2 border-t border-line pt-4">
-          <span className="flex min-w-0 items-center gap-2.5"><Avatar name={fullName} className="h-9 w-9 text-xs" /><span className="min-w-0"><span className="block truncate text-[13.5px] font-semibold text-ink">{fullName}</span><span className="block truncate text-[11.5px] text-faint">{me.roles.map((r) => t(`role.${r}`)).join(", ")}</span></span></span>
+          <span className="flex min-w-0 items-center gap-2.5"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2 ring-1 ring-line"><Icon name="user" className="h-5 w-5" /></span><span className="min-w-0"><span className="block truncate text-[13.5px] font-semibold text-ink">{fullName}</span><span className="block truncate text-[11.5px] text-faint">{me.roles.map((r) => t(`role.${r}`)).join(", ")}</span></span></span>
           <span className="flex items-center gap-1">
             <a href={`/api/lang?l=${locale === "ar" ? "en" : "ar"}`} className="inline-flex h-9 items-center gap-1 rounded-[10px] px-2.5 text-xs font-semibold text-muted ring-1 ring-line">{locale === "ar" ? "EN" : "عربي"}</a>
             <ThemeToggle />
@@ -427,10 +428,16 @@ function Bell({ dark }: { dark?: boolean }) {
   const unread = useApi<{ count: number }>("notifications/unread-count");
   const latest = useApi<{ data: { id: string; notificationType: string; title: string; body?: string; payload?: string | null; readAt?: string; createdAt: string }[] }>(open ? "notifications?pageSize=6" : null);
   useEffect(() => {
-    const id = setInterval(() => { if (!document.hidden) void unread.reload(); }, 45_000);
-    return () => clearInterval(id);
+    // a new request or reminder shows up within seconds, and at once when the person comes back to the tab
+    const id = setInterval(() => { if (!document.hidden) void unread.reload(); }, 12_000);
+    const back = () => { if (!document.hidden) void unread.reload(); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
   }, [unread]);
   const count = unread.data?.count ?? 0;
+  useEffect(() => { if (open) void latest.reload(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
   // on opening the dashboard with unread items the list opens by itself once per session, so nothing new is missed
   useEffect(() => {
     if (!count || !dark) return;
@@ -485,13 +492,13 @@ function AccountMenu({ name, roles, onLogout }: { name: string; roles: string; o
       { label: t("theme.system"), icon: "monitor", checked: theme === "system", onSelect: () => setTheme("system") },
       "divider",
       { label: locale === "ar" ? "English" : "العربية", icon: "globe", onSelect: () => { window.location.href = `/api/lang?l=${locale === "ar" ? "en" : "ar"}`; } },
-      { label: locale === "ar" ? "ملفي" : "My profile", icon: "users", onSelect: () => { window.location.href = "/dashboard/profile"; } },
+      { label: locale === "ar" ? "ملفي" : "My profile", icon: "user", onSelect: () => { window.location.href = "/dashboard/profile"; } },
       { label: t("nav.notifications"), icon: "bell", onSelect: () => { window.location.href = "/dashboard/notifications"; } },
       "divider",
       { label: t("nav.logout"), icon: "logout", danger: true, onSelect: onLogout },
     ]} trigger={({ toggle }) => (
       <button type="button" onClick={toggle} aria-label={name} title={`${name} · ${roles}`} className="mt-1 rounded-full ring-2 ring-white/15 transition hover:ring-white/40">
-        <Avatar name={name} className="h-9 w-9 text-xs" />
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white"><Icon name="user" className="h-5 w-5" /></span>
       </button>
     )} />
   );

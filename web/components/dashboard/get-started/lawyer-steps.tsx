@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { useFieldErrors } from "@/lib/use-field-errors";
 import { BookingRulesCard } from "@/components/lawyer/booking-rules";
 import { ClientMessagesCard } from "@/components/lawyer/client-messages";
 import { GoogleBusinessPitch, seoChecks, type SeoFields } from "@/components/lawyer/seo-card";
-import { SocialWhyBanner, WhatsAppWhyBanner } from "@/components/lawyer/banners";
+import { WhatsAppWhyBanner } from "@/components/lawyer/banners";
 import { AddDialog } from "@/components/lawyer/add-dialog";
 import { StarRating } from "@/components/lawyer/star-rating";
 import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
@@ -14,9 +13,9 @@ import { Switch } from "@/components/overlay";
 import { useApi } from "../../hooks";
 import { Icon } from "../../icons";
 import { useToast } from "../../toast";
-import { Alert, Button, ErrorText, Field, Input, Loading, Select } from "../../ui";
-import { FaqEditor, type StepCtx } from "./fields-step";
-import { SaveBar, useL } from "./kit";
+import { Alert, Button, ErrorText, Field, Input, Loading } from "../../ui";
+import { FaqEditor, useStepSave, type SaveResult, type StepCtx } from "./fields-step";
+import { useL } from "./kit";
 import { VisibilityChecklist, type Check } from "./visibility";
 import { SeoFixDialog, type FixKey } from "@/components/lawyer/seo-fix-dialogs";
 import { useI18n } from "../../i18n-provider";
@@ -54,20 +53,23 @@ export function CredentialsStep({ ctx }: { ctx: StepCtx }) {
   const toast = useToast();
   const q = useApi<Profile>("lawyer/profile");
   const [d, setD] = useState<Record<string, unknown>>({});
-  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  const [err, setErr] = useState<unknown>(null);
+  useStepSave(ctx, save);
   if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
   const val = <T,>(k: string, fallback: T) => (k in d ? (d[k] as T) : ((q.data![k] as T | undefined) ?? fallback));
-  const set = (k: string, v: unknown) => { setD({ ...d, [k]: v }); setSaved(false); };
+  const set = (k: string, v: unknown) => { setD({ ...d, [k]: v }); };
   const years = String(val<number | string>("yearsExperience", ""));
-  const save = async () => {
-    setSaving(true); setErr(null);
+  async function save(): Promise<SaveResult> {
+    if (!q.data) return "partial";
+    setErr(null);
     try {
       const body: Record<string, unknown> = { barNumber: val("barNumber", ""), barLevel: val("barLevel", ""), achievements: val<Row[]>("achievements", []).filter((x) => x.value?.trim() && x.label?.trim()), education: val<Row[]>("education", []).filter((x) => x.title?.trim()) };
       if (years.trim() !== "") body.yearsExperience = Number(years.replace(/\D/g, "")) || 0;
       await api("lawyer/profile", { method: "PATCH", body });
-      await ctx.markDone(); setD({}); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
-    } catch (e) { setErr(e); } finally { setSaving(false); }
-  };
+      setD({}); await q.reload(); toast(L("اتحفظ", "Saved"));
+      return true;
+    } catch (e) { setErr(e); return false; }
+  }
   return (
     <div className="space-y-5">
       <Alert tone="amber"><b>{L("اكتب بياناتك ومؤهلاتك وإنجازاتك بتظهر في موقعك لموكلينك", "Write your details, qualifications and achievements. They show on your website to your clients.")}</b></Alert>
@@ -83,7 +85,6 @@ export function CredentialsStep({ ctx }: { ctx: StepCtx }) {
         <Rows rows={val<Row[]>("education", [])} onChange={(r) => set("education", r)} addLabel={L("مؤهل", "Qualification")} cols={[{ k: "title", label: ["المؤهل", "Qualification"], req: true }, { k: "place", label: ["الجهة", "Institution"] }, { k: "year", label: ["السنة", "Year"], ltr: true }]} />
       </Field>
       <ErrorText error={err} />
-      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
     </div>
   );
 }
@@ -96,17 +97,19 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
   const q = useApi<Profile>("lawyer/profile");
   const [addReview, setAddReview] = useState(false);
   const [t, setT] = useState<Testimonial[] | null>(null), [faq, setFaq] = useState<{ q: string; a: string }[] | null>(null);
-  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  const [err, setErr] = useState<unknown>(null);
+  useStepSave(ctx, save);
   if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
   const tn = t ?? ((q.data.testimonials as Testimonial[] | undefined) ?? []);
   const fq = faq ?? q.data.faq ?? [];
-  const save = async () => {
-    setSaving(true); setErr(null);
+  async function save(): Promise<boolean> {
+    setErr(null);
     try {
       await api("lawyer/profile", { method: "PATCH", body: { testimonials: tn.filter((x) => x.name.trim() && x.text.trim()), faq: fq.filter((x) => x.q.trim() && x.a.trim()) } });
-      await ctx.markDone(); setT(null); setFaq(null); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
-    } catch (e) { setErr(e); } finally { setSaving(false); }
-  };
+      setT(null); setFaq(null); await q.reload(); toast(L("اتحفظ", "Saved"));
+      return true;
+    } catch (e) { setErr(e); return false; }
+  }
   return (
     <div className="space-y-5">
       <Field label={L("آراء الموكلين", "Client testimonials")} hint={L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}>
@@ -114,13 +117,13 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
           <p className="rounded-[10px] bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">{L("ملحوظة: دي تقييمات هتظهر في موقعك للعملاء.", "Note: these reviews are shown on your website to visitors.")}</p>
           {tn.map((x, i) => (
             <div key={i} className="space-y-2 rounded-[14px] bg-surface-2 p-3 ring-1 ring-line">
-              <Input value={x.name} placeholder={L("اسم الموكل (أو الأول بس)", "Client name (or first name)")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, name: e.target.value } : v))); setSaved(false); }} />
+              <Input value={x.name} placeholder={L("اسم الموكل (أو الأول بس)", "Client name (or first name)")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, name: e.target.value } : v))); }} />
               <div>
                 <p className="mb-0.5 text-xs font-semibold text-ink-2">{L("حدد عدد نجوم التقييم", "Choose the number of stars")} <span className="font-normal text-muted">({L("الافتراضي ٥ نجوم", "default 5 stars")})</span></p>
-                <StarRating value={x.rating || 5} label={L("عدد النجوم", "Stars")} onChange={(n) => { setT(tn.map((v, k) => (k === i ? { ...v, rating: n } : v))); setSaved(false); }} />
+                <StarRating value={x.rating || 5} label={L("عدد النجوم", "Stars")} onChange={(n) => { setT(tn.map((v, k) => (k === i ? { ...v, rating: n } : v))); }} />
               </div>
-              <Input value={x.text} placeholder={L("نص الرأي", "The testimonial")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, text: e.target.value } : v))); setSaved(false); }} />
-              <button type="button" onClick={() => { setT(tn.filter((_, k) => k !== i)); setSaved(false); }} className="min-h-9 text-xs font-semibold text-red-600">{L("احذف", "Remove")}</button>
+              <Input value={x.text} placeholder={L("نص الرأي", "The testimonial")} onChange={(e) => { setT(tn.map((v, k) => (k === i ? { ...v, text: e.target.value } : v))); }} />
+              <button type="button" onClick={() => { setT(tn.filter((_, k) => k !== i)); }} className="min-h-9 text-xs font-semibold text-red-600">{L("احذف", "Remove")}</button>
             </div>
           ))}
           <Button size="lg" className="!bg-emerald-600 !text-white shadow-[0_10px_26px_-12px_rgba(5,150,105,.9)] ring-4 ring-emerald-500/20 hover:!bg-emerald-700" onClick={() => setAddReview(true)}>+ {L("إضافة تقييم لنفسك يظهر لزوار موقعك", "Add a review for yourself, shown to your website visitors")}</Button>
@@ -133,10 +136,9 @@ export function ProofStep({ ctx }: { ctx: StepCtx }) {
           { key: "rating", label: L("حدد عدد نجوم التقييم", "Choose the number of stars"), hint: L("الافتراضي ٥ نجوم", "default 5 stars"), render: (v, set) => <StarRating value={Number(v) || 5} label={L("عدد النجوم", "Stars")} onChange={(n) => set(String(n))} /> },
           { key: "text", label: L("نص الرأي", "The review"), required: true, multiline: true },
         ]}
-        onClose={() => setAddReview(false)} onAdd={(x) => { setT([...tn, { name: x.name, text: x.text, rating: Number(x.rating) || 5 }]); setSaved(false); setAddReview(false); }} /> : null}
-      <FaqEditor type="LAWYER" value={fq} onChange={(v) => { setFaq(v); setSaved(false); }} />
+        onClose={() => setAddReview(false)} onAdd={(x) => { setT([...tn, { name: x.name, text: x.text, rating: Number(x.rating) || 5 }]); setAddReview(false); }} /> : null}
+      <FaqEditor type="LAWYER" value={fq} onChange={(v) => { setFaq(v); }} />
       <ErrorText error={err} />
-      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
     </div>
   );
 }
@@ -174,19 +176,20 @@ export function GoogleStep({ ctx }: { ctx: StepCtx }) {
 
 // ---------------------------------------------------------------------------------------------------------------------------- booking
 export function BookingStep({ ctx }: { ctx: StepCtx }) {
-  return <BookingRulesCard write onSaved={() => void ctx.markDone()} />;
+  return <BookingRulesCard write whatsappHref="/dashboard/start?tab=whatsapp" onSaved={() => void ctx.markDone()} />;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------- WhatsApp: connect, daily report, messages to clients
 export function WhatsAppStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
+  const wa = useApi<{ status?: string }>("lawyer/whatsapp");
+  useStepSave(ctx, async () => (wa.data?.status === "CONNECTED" ? true : "partial"));
   return (
     <div className="space-y-5">
       <WhatsAppWhyBanner />
       <Alert tone="blue">{L("اربط رقم واتساب مكتبك بالـ QR (مجاناً)، وبعدين فعّل التقرير اليومي ورسائل الموكلين. الرسائل ثابتة ومجانية، من رقمك أنت.", "Link your office WhatsApp number with the QR code (free), then turn on the daily report and the client messages. The messages are fixed texts, free, sent from your own number.")}</Alert>
       <WhatsAppReportCard write />
       <ClientMessagesCard write />
-      <Button variant="secondary" onClick={() => void ctx.markDone()}>{L("تمام، كمّل", "Done, continue")}</Button>
     </div>
   );
 }

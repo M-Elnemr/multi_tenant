@@ -1,7 +1,7 @@
 "use client";
 
 import { SocialWhyBanner } from "@/components/lawyer/banners";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Picker } from "../ai-channels";
 import { useAction } from "../../hooks";
@@ -9,10 +9,12 @@ import { useI18n } from "../../i18n-provider";
 import { api } from "@/lib/client";
 import { POINT_PRICES } from "@/lib/pricing";
 import { useApi } from "../../hooks";
-import { useToast } from "../../toast";
 import { Alert, ErrorText, Input, Loading } from "../../ui";
 import { Icon } from "../../icons";
-import { SaveBar, useL } from "./kit";
+import { useStepSave } from "./fields-step";
+import { useL } from "./kit";
+import { SavedChip } from "@/components/saved-chip";
+import type { SaveStatus } from "@/lib/use-autosave";
 import type { StepCtx } from "./fields-step";
 
 type Channel = { id: string; platform: string; name: string; replyMode: string; commentMode: string; dmMode: string; stampText: string };
@@ -26,8 +28,8 @@ const PLATFORM: Record<string, [string, string]> = { FACEBOOK: ["فيسبوك", 
 export function ConnectStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
   const q = useApi<{ lawyer: boolean; channels: Channel[] }>("tenant/channels");
-  const link = "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface";
   const lawyer = ctx.type === "LAWYER";
+  useStepSave(ctx, async () => ((q.data?.channels.length ?? 0) > 0 ? true : "partial"));
   const router = useRouter();
   const sp = useSearchParams();
   const pendingId = sp.get("connect");
@@ -57,26 +59,40 @@ export function ConnectStep({ ctx }: { ctx: StepCtx }) {
       {!q.data ? (q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />) : q.data.channels.length === 0
         ? <Alert tone="amber">{L("لسه مفيش قناة مربوطة. اربط قناة بالزر فوق وارجع هنا لضبط الرد الآلي.", "No channel connected yet. Connect one with the button above and come back to set up auto-replies.")}</Alert>
         : q.data.channels.map((c) => <ChannelCard key={c.id} c={c} lawyer={q.data!.lawyer} onSaved={() => { void q.reload(); void ctx.markDone(); }} />)}
-      <button type="button" onClick={() => void ctx.markDone()} className="min-h-11 rounded-full bg-ink px-5 text-sm font-semibold text-white">{L("تمام، خلصت", "Done, finish")}</button>
     </div>
   );
 }
 
 function ChannelCard({ c, lawyer, onSaved }: { c: Channel; lawyer: boolean; onSaved: () => void }) {
   const { L } = useL();
-  const toast = useToast();
   const [d, setD] = useState<Draft>({ replyMode: c.replyMode || "OFF", commentMode: c.commentMode || "OFF", dmMode: c.dmMode || "OFF", stampText: c.stampText });
-  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  const [status, setStatus] = useState<SaveStatus>("idle"), [err, setErr] = useState<unknown>(null);
   const comments = c.platform !== "WHATSAPP";
+  // every change saves by itself (typing a moment after the last key); a change still waiting is sent when the screen closes
+  const [waiting, setWaiting] = useState<{ draft: Draft; delay: number } | null>(null);
+  const latest = useRef<Draft | null>(null);
+  const send = async (next: Draft) => {
+    setStatus("saving"); setErr(null);
+    try { await api(`tenant/channels/${c.id}/automation`, { method: "PUT", body: next }); setStatus("saved"); onSaved(); } catch (e) { setErr(e); setStatus("error"); }
+  };
+  useEffect(() => {
+    latest.current = waiting?.draft ?? null;
+    if (!waiting) return;
+    const id = setTimeout(() => { latest.current = null; setWaiting(null); void send(waiting.draft); }, waiting.delay);
+    return () => clearTimeout(id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting]);
+  useEffect(() => () => { if (latest.current) void api(`tenant/channels/${c.id}/automation`, { method: "PUT", body: latest.current }).catch(() => undefined); }, [c.id]);
   const engine = lawyer ? "BOT" : "AI";
-  const set = (k: keyof Draft, v: string) => { setD((x) => ({ ...x, [k]: v })); setSaved(false); };
+  const set = (k: keyof Draft, v: string) => {
+    const next = { ...d, [k]: v };
+    setD(next); setStatus("idle");
+    // the fixed text is needed first
+    setWaiting((next.commentMode === "STAMP" || next.dmMode === "STAMP") && !next.stampText.trim() ? null : { draft: next, delay: k === "stampText" ? 700 : 0 });
+  };
   const uses = (m: string) => m === engine;
   const needsText = d.commentMode === "STAMP" || d.dmMode === "STAMP";
   const opts = (withFixed: boolean): [string, [string, string]][] => [["OFF", ["إيقاف", "Off"]], ...(withFixed ? [["STAMP", ["رد ثابت", "Fixed text"]] as [string, [string, string]]] : []), [engine, lawyer ? ["بوت بالأزرار (مجاني)", "Button bot (free)"] : ["ذكاء اصطناعي", "AI"]]];
-  const save = async () => {
-    setSaving(true); setErr(null);
-    try { await api(`tenant/channels/${c.id}/automation`, { method: "PUT", body: d }); setSaved(true); toast(L("اتحفظ", "Saved")); onSaved(); } catch (e) { setErr(e); } finally { setSaving(false); }
-  };
   const row = (title: string, key: "replyMode" | "commentMode" | "dmMode", withFixed: boolean) => (
     <div className="space-y-1.5">
       <div className="text-sm font-semibold text-ink">{title}</div>
@@ -93,7 +109,7 @@ function ChannelCard({ c, lawyer, onSaved }: { c: Channel; lawyer: boolean; onSa
     <div className="space-y-4 rounded-[16px] bg-surface-2 p-4 ring-1 ring-line">
       <div className="font-bold text-ink">{L(PLATFORM[c.platform]?.[0] ?? c.platform, PLATFORM[c.platform]?.[1] ?? c.platform)}{c.name ? ` · ${c.name}` : ""}</div>
       {[d.replyMode, d.commentMode, d.dmMode].every((m) => m === "OFF")
-        ? <Alert tone="amber"><b>{L("الرد الآلي مقفول على القناة دي: مفيش أي رد هيتبعت لعملائك لحد ما تفعّله من تحت وتضغط «حفظ».", "Auto-reply is OFF on this channel: nothing is sent to your customers until you turn it on below and press Save.")}</b></Alert> : null}
+        ? <Alert tone="amber"><b>{L("الرد الآلي مقفول على القناة دي: مفيش أي رد هيتبعت لعملائك لحد ما تفعّله من تحت.", "Auto-reply is OFF on this channel: nothing is sent to your customers until you turn it on below.")}</b></Alert> : null}
       {row(L("الرد على الرسائل", "Reply to messages"), "replyMode", false)}
       {comments ? row(L("الرد على التعليقات", "Reply to comments"), "commentMode", true) : null}
       {comments ? row(L("رسالة خاصة لمن علّق", "Private message to people who comment"), "dmMode", true) : null}
@@ -101,7 +117,7 @@ function ChannelCard({ c, lawyer, onSaved }: { c: Channel; lawyer: boolean; onSa
       {usesAi ? <Alert tone="amber">{L(`الذكاء الاصطناعي بيخصم ${POINT_PRICES.message ?? 0.1} جنيه عن كل رد، من رصيدك.`, `AI replies are charged to your balance: ${POINT_PRICES.message ?? 0.1} EGP each.`)}</Alert> : null}
       {lawyer ? <Alert tone="blue">{L("البوت الذكي والبوستات اليومية مجانية لمكتبك.", "The smart bot and the daily posts are free for your office.")}</Alert> : null}
       <ErrorText error={err} />
-      <SaveBar onSave={() => void save()} saving={saving} saved={saved} disabled={needsText && !d.stampText.trim()} />
+      <div className="flex justify-end"><SavedChip status={status} /></div>
     </div>
   );
 }

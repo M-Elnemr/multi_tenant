@@ -29,13 +29,22 @@ export function BookFlow({ services, areas = [] }: { services: LawyerSite["servi
   const [f, setF] = useState({ name: "", phone: "", topic: "" });
   const [caseType, setCaseType] = useState("");
   const [done, setDone] = useState<Done | null>(null);
+  // the office may ask the booker to prove the number: a code on WhatsApp from the office's own number (skipped when the office has not linked it)
+  const profile = useApi<{ requireBookingOtp?: boolean }>("lawyer/public/profile");
+  const [otp, setOtp] = useState({ sent: false, off: false, code: "" });
+  const needOtp = !!profile.data?.requireBookingOtp && !otp.off;
+  const sendCode = useAction(async () => {
+    if (!fe.check({ phone: f.phone.replace(/\D/g, "").length < 8 && t("srv.Write a phone number we can call") })) return;
+    try { await api("lawyer/public/bookings/request-otp", { body: { phone: f.phone.trim() } }); setOtp((o) => ({ ...o, sent: true, code: "" })); }
+    catch (e) { if ((e as { code?: string }).code === "EVOLUTION_OFF") { setOtp((o) => ({ ...o, off: true })); return; } if (!fe.fromError(e)) throw e; }
+  });
   useEffect(() => { if (done) window.scrollTo({ top: 0, behavior: "smooth" }); }, [done]);
   const intl = locale === "ar" ? "ar-EG" : "en-GB";
   const svc = services.find((s) => s.id === service);
   const send = useAction(async () => {
-    if (!fe.check({ startsAt: !time && t("lws.pickTime"), name: f.name.trim().length < 2 && t("srv.Write your name"), phone: f.phone.replace(/\D/g, "").length < 8 && t("srv.Write a phone number we can call") })) return;
-    try { setDone(await api<Done>("lawyer/public/bookings", { body: { serviceId: service, startsAt: time, name: f.name.trim(), phone: f.phone.trim(), topic: f.topic.trim(), caseType: caseType || null } })); }
-    catch (e) { if (!fe.fromError(e)) throw e; if (fe.err("startsAt")) { setTime(null); await slots.reload(); } }
+    if (!fe.check({ startsAt: !time && t("lws.pickTime"), name: f.name.trim().length < 2 && t("srv.Write your name"), phone: f.phone.replace(/\D/g, "").length < 8 && t("srv.Write a phone number we can call"), otp: needOtp && otp.code.replace(/\D/g, "").length < 4 && t("lws.otpNeed") })) return;
+    try { setDone(await api<Done>("lawyer/public/bookings", { body: { serviceId: service, startsAt: time, name: f.name.trim(), phone: f.phone.trim(), topic: f.topic.trim(), caseType: caseType || null, otp: needOtp ? otp.code.replace(/\D/g, "") : null } })); }
+    catch (e) { if ((e as { code?: string }).code === "INVALID_CODE") { fe.check({ otp: t("lws.otpWrong") }); return; } if (!fe.fromError(e)) throw e; if (fe.err("startsAt")) { setTime(null); await slots.reload(); } }
   });
 
   if (done) return (
@@ -92,7 +101,21 @@ export function BookFlow({ services, areas = [] }: { services: LawyerSite["servi
         <div className="lw-card space-y-4 p-6">
           {step(services.length > 1 ? 3 : 2, t("lws.yourDetails"))}
           <label className={`block space-y-1.5 ${fe.err("name") ? "lw-field-error" : ""}`} data-field="name"><span className="text-sm font-bold">{t("lws.name")}</span><input className="lw-input" value={f.name} onChange={(e) => { setF({ ...f, name: e.target.value }); fe.clear("name"); }} autoComplete="name" />{fe.err("name") && <span className="text-xs font-semibold text-red-600">{fe.err("name")}</span>}</label>
-          <label className={`block space-y-1.5 ${fe.err("phone") ? "lw-field-error" : ""}`} data-field="phone"><span className="text-sm font-bold">{t("lws.phone")}</span><input className="lw-input" dir="ltr" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => { setF({ ...f, phone: e.target.value }); fe.clear("phone"); }} placeholder="01xxxxxxxxx" />{fe.err("phone") && <span className="text-xs font-semibold text-red-600">{fe.err("phone")}</span>}</label>
+          <div className={`space-y-2 rounded-2xl p-3 ring-2 ${fe.err("phone") ? "lw-field-error" : ""}`} style={{ background: "color-mix(in srgb, #facc15 16%, transparent)", ["--tw-ring-color" as string]: "#eab308" }} data-field="phone">
+            <label className="block space-y-1.5"><span className="flex items-center gap-1.5 text-sm font-extrabold">💬 {t("lws.waPhone")}</span><input className="lw-input" dir="ltr" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => { setF({ ...f, phone: e.target.value }); fe.clear("phone"); if (otp.sent) setOtp({ ...otp, sent: false, code: "" }); }} placeholder="01xxxxxxxxx" /></label>
+            <p className="text-xs font-semibold">{needOtp ? t("lws.otpHint") : t("lws.waHint")}</p>
+            {fe.err("phone") && <span className="block text-xs font-semibold text-red-600">{fe.err("phone")}</span>}
+            {needOtp && !otp.sent && <button type="button" onClick={() => void sendCode.run()} disabled={sendCode.loading} className="lw-btn w-full">{sendCode.loading ? "…" : t("lws.otpSend")}</button>}
+            {needOtp && otp.sent && (
+              <div data-field="otp" className="space-y-1.5">
+                <span className="text-sm font-bold">{t("lws.otpEnter")}</span>
+                <input className="lw-input text-center text-xl font-bold tracking-[0.4em]" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp.code} onChange={(e) => { setOtp({ ...otp, code: e.target.value.replace(/\D/g, "") }); fe.clear("otp"); }} />
+                {fe.err("otp") && <span className="block text-xs font-semibold text-red-600">{fe.err("otp")}</span>}
+                <button type="button" onClick={() => void sendCode.run()} disabled={sendCode.loading} className="text-xs font-bold underline">{t("lws.otpResend")}</button>
+              </div>
+            )}
+            {needOtp && !otp.sent && fe.err("otp") && <span className="block text-xs font-semibold text-red-600">{fe.err("otp")}</span>}
+          </div>
           <CaseTypeSelect areas={areas} value={caseType} onChange={setCaseType} className="lw-input" />
           <label className="block space-y-1.5" data-field="topic"><span className="text-sm font-bold">{t("lws.topic")}</span><textarea className="lw-input" rows={3} value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder={t("lws.topicPh")} /></label>
           <p className="text-xs" style={{ color: "var(--lw-mute)" }}>🔒 {t("lws.private")}</p>

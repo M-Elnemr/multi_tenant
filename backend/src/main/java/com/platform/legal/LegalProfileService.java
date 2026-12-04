@@ -38,7 +38,7 @@ public class LegalProfileService {
             Map.entry("waReport", "wa_report"), Map.entry("listedInDirectory", "listed_in_directory"), Map.entry("waBookingMessages", "wa_booking_messages"),
             Map.entry("waHearingReminders", "wa_hearing_reminders"), Map.entry("waReviewRequests", "wa_review_requests"),
             Map.entry("botWhatsapp", "bot_whatsapp"), Map.entry("botWhatsappAll", "bot_whatsapp_all"), Map.entry("botMeta", "bot_meta"),
-            Map.entry("postLibrary", "post_library"));
+            Map.entry("postLibrary", "post_library"), Map.entry("requireBookingOtp", "require_booking_otp"));
     private static final Map<String, String> JSON_COL = Map.of("practiceAreas", "practice_areas", "languages", "languages", "education", "education", "achievements", "achievements",
             "testimonials", "testimonials", "faq", "faq", "social", "social", "siteLayout", "site_layout");
 

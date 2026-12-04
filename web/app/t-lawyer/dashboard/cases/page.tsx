@@ -14,6 +14,7 @@ import { DateRangePicker, rangeQuery, type DateRange } from "@/components/date-r
 import { CaseModal, ClientPicker } from "@/components/lawyer/case-form";
 import { Menu } from "@/components/overlay";
 import { useToast } from "@/components/toast";
+import { StatusModal } from "@/components/lawyer/status-modal";
 import { BRASS, DotsButton, Eyebrow, caseAccent, useIntl } from "@/components/lawyer/kit";
 import { Badge, Button, Empty, ErrorText, Input, KpiStrip, Loading, PageHeader, Pager, Select, Table, Td } from "@/components/ui";
 
@@ -48,6 +49,8 @@ function Cases() {
   const { data, loading, error, reload } = useApi<Res>(`lawyer/cases?${qs}`);
   const quick = useAction(async (id: string, body: { status?: string; outcome?: string }) => { await api(`lawyer/cases/${id}/status`, { method: "PUT", body }); await reload(); });
   const doQuick = async (id: string, body: { status?: string; outcome?: string }) => { await quick.run(id, body); toast(t("lw.toast.caseUpdated")); };
+  const profile = useApi<{ googleReviewUrl?: string }>("lawyer/profile");
+  const [ask, setAsk] = useState<{ id: string; status: string; outcome: string } | null>(null);
   const c = data?.counts;
   const fmt = (m: number) => money(m, currency, locale);
   const more = [types.length, client.length, court.trim()].filter(Boolean).length;
@@ -101,11 +104,11 @@ function Cases() {
             const due = k.billedMinor - k.paidMinor;
             const items = canWrite("cases") && k.status !== "CLOSED" ? [
               ...(k.status === "UNDER_STUDY" ? [{ label: t("lw.quick.open"), icon: "check", onSelect: () => void doQuick(k.id, { status: "OPEN" }) }] : []),
-              { label: t("lw.quick.won"), icon: "award", onSelect: () => void doQuick(k.id, { status: "CLOSED", outcome: "WON" }) },
-              { label: t("lw.quick.lost"), icon: "xcircle", onSelect: () => void doQuick(k.id, { status: "CLOSED", outcome: "LOST" }) },
+              { label: t("lw.quick.won"), icon: "award", onSelect: () => setAsk({ id: k.id, status: "CLOSED", outcome: "WON" }) },
+              { label: t("lw.quick.lost"), icon: "xcircle", onSelect: () => setAsk({ id: k.id, status: "CLOSED", outcome: "LOST" }) },
             ] : [];
             return (
-              <tr key={k.id} className="relative">
+              <tr key={k.id} className="relative cursor-pointer transition hover:bg-surface-2/60" onClick={() => router.push(`/dashboard/cases/${k.id}`)}>
                 <Td>
                   <Link href={`/dashboard/cases/${k.id}`} className="group flex min-w-0 items-center gap-3">
                     <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: caseAccent(k.status, k.outcome) }} aria-hidden />
@@ -118,13 +121,14 @@ function Cases() {
                 <Td><span className="block max-w-[12rem] truncate text-[13px] text-ink-2">{k.clientNames || "—"}</span></Td>
                 <Td>{k.nextStepAt ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2 tnum"><Icon name="calendar" className="h-3.5 w-3.5" style={{ color: BRASS }} />{new Date(k.nextStepAt).toLocaleString(intl, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span> : <span className="text-faint">—</span>}</Td>
                 <Td>{due > 0 ? <span className="text-[13px] font-semibold text-rose-700 tnum">{fmt(due)}</span> : k.billedMinor > 0 ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><Icon name="check" className="h-3.5 w-3.5" />{t("lw.paidUp")}</span> : <span className="text-faint">—</span>}</Td>
-                <Td className="w-12 text-end">{items.length > 0 && <Menu items={items} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}</Td>
+                <Td className="w-12 text-end"><span className="inline-block" onClick={(e) => e.stopPropagation()}>{items.length > 0 && <Menu items={items} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}</span></Td>
               </tr>
             );
           })}
         </Table>
       )}
       <Pager meta={data?.meta} onPage={setPage} />
+      {ask && <StatusModal caseId={ask.id} target={ask} reviewUrl={profile.data?.googleReviewUrl} onClose={() => setAsk(null)} onSaved={async () => { setAsk(null); toast(t("lw.toast.caseUpdated")); await reload(); }} />}
       {creating && <CaseModal open onClose={() => setCreating(false)} onSaved={(k) => { setCreating(false); toast(t("lw.toast.caseCreated")); router.push(`/dashboard/cases/${k.id}`); }} />}
     </div>
   );

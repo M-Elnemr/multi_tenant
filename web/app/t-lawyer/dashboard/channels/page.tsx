@@ -13,6 +13,8 @@ import { Picker } from "@/components/dashboard/ai-channels";
 import { Eyebrow } from "@/components/lawyer/kit";
 import { ConfirmDialog, Switch } from "@/components/overlay";
 import { useToast } from "@/components/toast";
+import { SavedChip } from "@/components/saved-chip";
+import { useAutosave } from "@/lib/use-autosave";
 import { Alert, Badge, Button, Empty, ErrorText, Field, Input, Loading, PageHeader, Section, Tabs, Textarea } from "@/components/ui";
 
 type Tab = "meta" | "whatsapp" | "assistant" | "comments" | "library";
@@ -159,26 +161,24 @@ function Assistant({ write }: { write: boolean }) {
 
 function CommentsTab({ write }: { write: boolean }) {
   const { t } = useI18n();
-  const toast = useToast();
   const s = useApi<Comments>("lawyer/social/comments/settings");
-  const [f, setF] = useState<Comments | null>(null);
-  const save = useAction(async () => { await api("lawyer/social/comments/settings", { method: "PUT", body: f }); setF(null); await s.reload(); toast(t("lw.web.saved")); });
-  if (!s.data) return <Loading />;
-  const v = f ?? { ...s.data, publicReply: s.data.publicReply === "STAMP" ? "STAMP" : "OFF" };
+  const { v: raw, set, status, error } = useAutosave<Comments>("lawyer/social/comments/settings", s.data, { method: "PUT" });
+  if (!s.data || !raw) return <Loading />;
+  const v = { ...raw, publicReply: raw.publicReply === "STAMP" ? "STAMP" : "OFF" };
   return (
     <Section title={t("lw.cmt.title")} icon="chat" subtitle={t("lw.cmt.what")} className="max-w-3xl">
       <div className="space-y-4">
+        <div className="flex justify-end"><SavedChip status={status} /></div>
         <label className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-2 p-4 ring-1 ring-line">
           <span><b className="block text-ink">{t("lw.cmt.public")}</b><span className="text-sm text-muted">{t("lw.cmt.public.d")}</span></span>
-          <Switch disabled={!write} label={t("lw.cmt.public")} checked={v.publicReply === "STAMP"} onChange={(on) => setF({ ...v, publicReply: on ? "STAMP" : "OFF" })} />
+          <Switch disabled={!write} label={t("lw.cmt.public")} checked={v.publicReply === "STAMP"} onChange={(on) => set({ publicReply: on ? "STAMP" : "OFF" }, true)} />
         </label>
-        {v.publicReply === "STAMP" && <Field label={t("lw.cmt.stamp")}><Input maxLength={300} value={v.stampText ?? ""} placeholder={t("lw.cmt.stampPh")} onChange={(e) => setF({ ...v, stampText: e.target.value })} disabled={!write} /></Field>}
+        {v.publicReply === "STAMP" && <Field label={t("lw.cmt.stamp")}><Input maxLength={300} value={v.stampText ?? ""} placeholder={t("lw.cmt.stampPh")} onChange={(e) => set({ stampText: e.target.value })} disabled={!write} /></Field>}
         <label className="flex items-center justify-between gap-3 rounded-[14px] bg-surface-2 p-4 ring-1 ring-line">
           <span><b className="block text-ink">{t("lw.cmt.dm")}</b><span className="text-sm text-muted">{t("lw.cmt.dm.d")}</span></span>
-          <Switch disabled={!write} label={t("lw.cmt.dm")} checked={v.dmEnabled} onChange={(on) => setF({ ...v, dmEnabled: on })} />
+          <Switch disabled={!write} label={t("lw.cmt.dm")} checked={v.dmEnabled} onChange={(on) => set({ dmEnabled: on }, true)} />
         </label>
-        <ErrorText error={save.error} />
-        {write && <Button disabled={!f} loading={save.loading} onClick={() => void save.run()}>{t("common.save")}</Button>}
+        <ErrorText error={error} />
       </div>
     </Section>
   );

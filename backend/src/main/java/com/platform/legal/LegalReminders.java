@@ -57,7 +57,7 @@ public class LegalReminders {
             notifications.dispatchSoon();
         });
         // the guest's WhatsApp (the office's own number; only when the lawyer turned booking messages on)
-        safely(() -> whatsapp.bookingDecided(e.tenantId(), e.bookingId(), e.status(), e.moved(), e.note()));
+        safely(() -> whatsapp.bookingDecided(e.tenantId(), e.bookingId(), e.status(), e.moved(), e.note(), e.tell()));
     }
 
     /** A push to a client of the office (only while the lawyer keeps their app access on). */

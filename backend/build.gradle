@@ -42,6 +42,10 @@ dependencies {
 
 	// Argon2id password hashing (Spring's Argon2PasswordEncoder needs BouncyCastle).
 	implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+	// Web Push (VAPID) so the dashboard can notify a browser that is closed
+	implementation 'nl.martijndwars:web-push:5.1.2'
+	implementation 'org.apache.httpcomponents:httpclient:4.5.14'
+	implementation 'org.bitbucket.b_c:jose4j:0.9.6'
 
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3'
 

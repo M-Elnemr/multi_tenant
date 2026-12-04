@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { BizType } from "@/lib/get-started/example-content";
 import { useMe } from "../../hooks";
 import { useI18n } from "../../i18n-provider";
@@ -11,7 +11,7 @@ import { SiteButton, StepShell, useL } from "./kit";
 import { Stepper } from "./stepper";
 import { stepsFor } from "./steps";
 import { useOnboarding } from "./use-onboarding";
-import type { StepCtx } from "./fields-step";
+import type { SaveResult, StepCtx } from "./fields-step";
 
 /**
  * «ابدأ موقعك»: the guided setup every new business lands on. A stepper over the data the public website needs (identity, pictures, contact, services or products, design) and, at the
@@ -28,6 +28,9 @@ export function GetStarted() {
   const keys = steps.map((s) => s.key) as readonly string[];
   const [cur, go] = useSection(keys, keys[0]);
   const [err, setErr] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const [saver, setSaver] = useState<{ fn: () => Promise<SaveResult> } | null>(null);
+  const registerSave = useCallback((fn: (() => Promise<SaveResult>) | null) => { setSaver(fn ? { fn } : null); }, []);
   const idx = Math.max(0, keys.indexOf(cur));
   const step = steps[idx];
   const saved = ob.data?.steps ?? {};
@@ -35,12 +38,21 @@ export function GetStarted() {
   if (!can("settings.manage")) return <Alert tone="blue">{L("ابدأ موقعك متاح لصاحب النشاط فقط.", "Get started is for the owner of the business.")}</Alert>;
   if (!ob.data) return ob.error ? <ErrorText error={ob.error} /> : <Loading variant="detail" />;
 
-  const ctx: StepCtx = { type, name: siteName, saved: saved[step.key], markDone: () => ob.setState(step.key, "done"), setDemo: (a, r) => ob.setDemo(step.key, a, r) };
+  const ctx: StepCtx = { type, name: siteName, saved: saved[step.key], markDone: () => ob.setState(step.key, "done"), setDemo: (a, r) => ob.setDemo(step.key, a, r), registerSave };
   const pills = steps.map((s) => ({ key: s.key, title: L(s.title[0], s.title[1]), state: (saved[s.key]?.state ?? "todo") as "done" | "skipped" | "todo" }));
   const last = idx === steps.length - 1;
   const run = async (fn: () => Promise<unknown>) => { setErr(null); try { await fn(); } catch (e) { setErr(e); } };
   const leave = () => void run(async () => { await ob.dismiss(true); router.push("/dashboard"); });
-  const finish = () => void run(async () => { await ob.complete(true); router.push("/dashboard"); });
+  /** «حفظ والتالي»: the step's own save first (a step that saves by itself has none), marking it done when it is complete; stays on the step if saving failed. */
+  const saveStep = async (): Promise<boolean> => {
+    if (!saver) return true;
+    const r = await saver.fn();
+    if (r === false) return false;
+    if (r === true && saved[step.key]?.state !== "done") await ob.setState(step.key, "done");
+    return true;
+  };
+  const saveNext = () => { setBusy(true); void run(async () => { if (await saveStep()) go(steps[idx + 1].key); }).finally(() => setBusy(false)); };
+  const finish = () => { setBusy(true); void run(async () => { if (!(await saveStep())) return; await ob.complete(true); router.push("/dashboard"); }).finally(() => setBusy(false)); };
   const skip = () => void run(async () => { if (saved[step.key]?.state !== "done") await ob.setState(step.key, "skipped"); if (!last) go(steps[idx + 1].key); });
   const toDemo = () => (document.querySelector("span[data-demo-anchor]") ?? document.querySelector("[data-demo-anchor]"))?.scrollIntoView({ behavior: "smooth", block: "center" });
   const showDemo = () => {
@@ -69,7 +81,7 @@ export function GetStarted() {
         <Button variant="secondary" size="lg" disabled={idx === 0} onClick={() => go(steps[idx - 1].key)}>{L("السابق", "Previous")}</Button>
         <div className="flex items-center gap-2">
           {!last ? <Button variant="secondary" size="lg" onClick={skip}>{L("تخطي", "Skip")}</Button> : null}
-          {last ? <Button size="lg" onClick={finish}>{L("إنهاء والذهاب للرئيسية", "Finish and go home")}</Button> : <Button size="lg" onClick={() => go(steps[idx + 1].key)}>{L("التالي", "Next")}</Button>}
+          {last ? <Button size="lg" loading={busy} onClick={finish}>{L("حفظ والذهاب للرئيسية", "Save and go home")}</Button> : <Button size="lg" loading={busy} onClick={saveNext}>{L("حفظ والتالي", "Save and next")}</Button>}
         </div>
       </div>
     </div>

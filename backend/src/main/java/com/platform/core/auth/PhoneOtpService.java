@@ -50,8 +50,13 @@ public class PhoneOtpService {
 
     /** Same, with the brand shown in the message (the lawyers' site sends it as «المستشار»). */
     public void request(String phone, String purpose, Map<String, Object> payload, String ip, OtpMessage.Brand brand) {
-        throttle.check("otp-ip|" + ip, 10, Duration.ofMinutes(10));
         if (!whatsapp.connected()) throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "OTP_NOT_AVAILABLE", "Phone verification is not available right now");
+        requestWith(phone, purpose, payload, ip, brand, whatsapp::send);
+    }
+
+    /** Same code flow, but the message leaves through {@code send} (phone, text), for example a lawyer's OWN linked WhatsApp instead of the platform number. */
+    public void requestWith(String phone, String purpose, Map<String, Object> payload, String ip, OtpMessage.Brand brand, java.util.function.BiPredicate<String, String> send) {
+        throttle.check("otp-ip|" + ip, 10, Duration.ofMinutes(10));
         Policy pol = policy(purpose);
         if (jdbc.sql("SELECT count(*) FROM core.phone_otps WHERE phone = :p AND created_at > now() - interval '1 hour'").param("p", phone).query(Long.class).single() >= PER_HOUR)
             throw new BusinessException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS", "Too many codes were requested for this number, try again later");
@@ -65,11 +70,11 @@ public class PhoneOtpService {
         UUID id = jdbc.sql("INSERT INTO core.phone_otps (phone, purpose, code_hash, payload, expires_at) VALUES (:p, :pu, :h, CAST(:pl AS jsonb), now() + make_interval(mins => :m)) RETURNING id")
                 .param("p", phone).param("pu", purpose).param("h", hash(phone, code)).param("pl", json).param("m", MINUTES).query(UUID.class).single();
         String text = OtpMessage.full(code, MINUTES, brand == null ? OtpMessage.Brand.PLATFORM : brand);
-        if (!whatsapp.send(phone, text)) {
+        if (!send.test(phone, text)) {
             jdbc.sql("DELETE FROM core.phone_otps WHERE id = :i").param("i", id).update();
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "OTP_NOT_AVAILABLE", "The code could not be sent on WhatsApp, try again in a moment");
         }
-        whatsapp.send(phone, OtpMessage.codeOnly(code));   // the digits alone, easy to long-press and copy; the code already works if this one is lost
+        send.test(phone, OtpMessage.codeOnly(code));   // the digits alone, easy to long-press and copy; the code already works if this one is lost
     }
 
     private boolean lockedToday(String phone, String purpose, Policy pol) {

@@ -316,6 +316,13 @@ public class LegalCaseService {
         }
     }
 
+    /** A finished case takes no new sessions or actions: reopen it first. */
+    void requireOpenCase(UUID tenantId, UUID id) {
+        requireCase(tenantId, id);
+        if ("CLOSED".equals(jdbc.sql("SELECT status FROM legal.cases WHERE id = :i AND tenant_id = :t").param("i", id).param("t", tenantId).query(String.class).single()))
+            throw BusinessException.conflict("CASE_CLOSED", "This case is closed. Reopen it to add to it.");
+    }
+
     void requireCase(UUID tenantId, UUID id) {
         if (id == null || jdbc.sql("SELECT count(*) FROM legal.cases WHERE id = :i AND tenant_id = :t").param("i", id).param("t", tenantId).query(Long.class).single() == 0)
             throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Case not found");
@@ -327,7 +334,7 @@ public class LegalCaseService {
 
     @Transactional
     public Map<String, Object> addAction(UUID tenantId, UUID actor, UUID caseId, ActionReq r) {
-        requireCase(tenantId, caseId);
+        requireOpenCase(tenantId, caseId);
         var fe = new FieldErrors();
         fe.when(r.title() == null || r.title().isBlank(), "title", "Describe what was done");
         fe.when(r.feeMinor() != null && r.feeMinor() < 0, "feeMinor", "The fee cannot be negative");
@@ -341,7 +348,7 @@ public class LegalCaseService {
 
     @Transactional
     public Map<String, Object> updateAction(UUID tenantId, UUID actor, UUID caseId, UUID id, ActionReq r) {
-        requireCase(tenantId, caseId);
+        requireOpenCase(tenantId, caseId);
         var fe = new FieldErrors();
         fe.when(r.title() == null || r.title().isBlank(), "title", "Describe what was done");
         fe.when(r.feeMinor() != null && r.feeMinor() < 0, "feeMinor", "The fee cannot be negative");
@@ -372,7 +379,7 @@ public class LegalCaseService {
 
     @Transactional
     public Map<String, Object> addStep(UUID tenantId, UUID actor, UUID caseId, StepReq r) {
-        requireCase(tenantId, caseId);
+        requireOpenCase(tenantId, caseId);
         checkStep(r);
         jdbc.sql("""
                 INSERT INTO legal.case_steps (tenant_id, case_id, kind, starts_at, duration_minutes, description, location, done, result)
@@ -386,7 +393,7 @@ public class LegalCaseService {
 
     @Transactional
     public Map<String, Object> updateStep(UUID tenantId, UUID actor, UUID caseId, UUID id, StepReq r) {
-        requireCase(tenantId, caseId);
+        requireOpenCase(tenantId, caseId);
         checkStep(r);
         // a moved step reminds again
         jdbc.sql("""

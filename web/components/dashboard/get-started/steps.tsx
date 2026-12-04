@@ -18,8 +18,8 @@ import { AddDialog } from "@/components/lawyer/add-dialog";
 import { TemplateGallery } from "../template-gallery";
 import TemplatePicker from "../template-picker";
 import { DoctorsWebsiteCard as DoctorsCard } from "../clinic-website";
-import { FieldsStep, type FieldDef, type StepCtx } from "./fields-step";
-import { DemoNotice, SaveBar, useL } from "./kit";
+import { FieldsStep, useStepSave, type FieldDef, type SaveResult, type StepCtx } from "./fields-step";
+import { DemoNotice, useL } from "./kit";
 import { ConnectStep } from "./connect-step";
 import BrandingCard from "../branding";
 import { BookingStep, CredentialsStep, GoogleStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
@@ -114,12 +114,13 @@ function ServicesStep({ ctx }: { ctx: StepCtx }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------- the pages that already do the job
-function Embedded({ ctx, children, doneLabel }: { ctx: StepCtx; children: ReactNode; doneLabel?: string }) {
+function Embedded({ ctx, children, doneLabel, auto }: { ctx: StepCtx; children: ReactNode; doneLabel?: string; auto?: boolean }) {
   const { L } = useL();
+  useStepSave(ctx, async () => true, !!auto);
   return (
     <div className="space-y-4">
       <div>{children}</div>
-      <Button variant="secondary" onClick={() => void ctx.markDone()}>{doneLabel ?? L("تمام، كمّل", "Done, continue")}</Button>
+      {auto ? null : <Button variant="secondary" onClick={() => void ctx.markDone()}>{doneLabel ?? L("تمام، كمّل", "Done, continue")}</Button>}
     </div>
   );
 }
@@ -177,16 +178,18 @@ function AreasStep({ ctx }: { ctx: StepCtx }) {
   const profile = useApi<{ practiceAreas?: Area[] }>("lawyer/profile");
   const meta = useApi<{ practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] }>("lawyer/meta");
   const [otherOpen, setOtherOpen] = useState(false);
-  const [areas, setAreas] = useState<Area[] | null>(null), [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  const [areas, setAreas] = useState<Area[] | null>(null), [err, setErr] = useState<unknown>(null);
+  useStepSave(ctx, save);
   const cur = areas ?? profile.data?.practiceAreas ?? [];
   const toggle = (a: { key: string; nameAr: string; nameEn: string; icon: string }) => {
     if (a.key === "other" && !cur.some((x) => x.key === "other")) { setOtherOpen(true); return; }   // «other» needs the exact specialty written first
-    setSaved(false); setAreas(cur.some((x) => x.key === a.key) ? cur.filter((x) => x.key !== a.key) : [...cur, { key: a.key, title: locale === "ar" ? a.nameAr : a.nameEn, description: "", icon: a.icon }]); };
-  const save = async () => {
-    if (cur.some((x) => x.key === "other" && !x.title.trim())) { setOtherOpen(true); return; }
-    setSaving(true); setErr(null);
-    try { await api("lawyer/profile", { method: "PATCH", body: { practiceAreas: cur } }); if (cur.length) await ctx.markDone(); setAreas(null); setSaved(true); await profile.reload(); toast(L("اتحفظ", "Saved")); } catch (e) { setErr(e); } finally { setSaving(false); }
-  };
+    setAreas(cur.some((x) => x.key === a.key) ? cur.filter((x) => x.key !== a.key) : [...cur, { key: a.key, title: locale === "ar" ? a.nameAr : a.nameEn, description: "", icon: a.icon }]); };
+  async function save(): Promise<SaveResult> {
+    if (areas === null) return cur.length > 0 ? true : "partial";   // nothing changed
+    if (cur.some((x) => x.key === "other" && !x.title.trim())) { setOtherOpen(true); return false; }
+    setErr(null);
+    try { await api("lawyer/profile", { method: "PATCH", body: { practiceAreas: cur } }); setAreas(null); await profile.reload(); toast(L("اتحفظ", "Saved")); return cur.length > 0 ? true : "partial"; } catch (e) { setErr(e); return false; }
+  }
   if (!profile.data || !meta.data) return <Loading variant="cards" />;
   return (
     <div className="space-y-4">
@@ -197,9 +200,8 @@ function AreasStep({ ctx }: { ctx: StepCtx }) {
       {otherOpen ? <AddDialog title={L("اكتب تخصصك بالظبط", "Write your exact specialty")} intro={L("اختيار «أخرى» لازم يتكتب فيه التخصص، وهو اللي هيظهر في موقعك لموكلينك.", "«Other» needs your exact specialty; it is what shows on your website to your clients.")}
         fields={[{ key: "title", label: L("التخصص", "Specialty"), required: true, placeholder: L("مثال: قانون الملاحة البحرية", "e.g. Maritime law") }]}
         onClose={() => setOtherOpen(false)}
-        onAdd={(x) => { setSaved(false); setAreas([...cur, { key: "other", title: x.title, description: "", icon: "📁" }]); setOtherOpen(false); }} /> : null}
+        onAdd={(x) => { setAreas([...cur, { key: "other", title: x.title, description: "", icon: "📁" }]); setOtherOpen(false); }} /> : null}
       <ErrorText error={err} />
-      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
     </div>
   );
 }
@@ -273,6 +275,7 @@ const CLINIC_STEPS: StepDef[] = [
   { key: "doctors", title: T("الأطباء", "Doctors"), hint: T("ظهور الأطباء على الموقع: الصورة والتعريف.", "How doctors appear on the site: photo and introduction."), icon: "doctor",
     render: (c) => <Embedded ctx={c}><DoctorsHint /></Embedded> },
   { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الكشف ومدتها.", "Types of visit and how long they take."), icon: "services", render: (c) => <ServicesStep ctx={c} /> },
+  { key: "whatsapp", title: T("واتساب والتقارير", "WhatsApp and reports"), hint: T("اربط واتساب وفعّل التقرير اليومي ورسائل الموكلين.", "Link WhatsApp and turn on the daily report and client messages."), icon: "chat", render: (c) => <WhatsAppStep ctx={c} /> },
   { key: "booking", title: T("الحجز أونلاين", "Online booking"), hint: T("شغّل الحجز أونلاين وحدد قواعده وطرق الدفع.", "Turn online booking on and set its rules and payment ways."), icon: "calendar", siteHref: "/book", render: (c) => <ClinicBookingStep ctx={c} /> },
   { key: "schedule", title: T("مواعيد الأطباء", "Doctors' schedule"), hint: T("الأيام والساعات اللي بيقبل فيها كل طبيب حجز.", "The days and hours each doctor takes bookings."), icon: "clock", siteHref: "/book", render: (c) => <Embedded ctx={c}><ClinicSchedule /></Embedded> },
   { key: "contact", title: T("التواصل والمواعيد", "Contact and hours"), hint: T("العنوان والمواعيد والأسئلة الشائعة.", "Address, hours and frequently asked questions."), icon: "phone",
@@ -291,7 +294,7 @@ const LAWYER_STEPS: StepDef[] = [
   { key: "areas", title: T("التخصصات", "Practice areas"), hint: T("اختار مجالات شغلك.", "Choose your fields of work."), icon: "gavel", render: (c) => <AreasStep ctx={c} /> },
   { key: "credentials", title: T("المؤهلات والخبرة", "Credentials and experience"), hint: T("رقم القيد والخبرة والإنجازات والمؤهلات: بتبني الثقة.", "Bar number, experience, achievements and education: they build trust."), icon: "gavel", render: (c) => <CredentialsStep ctx={c} /> },
   { key: "services", title: T("الخدمات", "Services"), hint: T("أنواع الاستشارات والخدمات اللي بتقدمها.", "The kinds of consultations and services you offer."), icon: "services", siteHref: "/book", render: (c) => <ServicesStep ctx={c} /> },
-  { key: "hours", title: T("مواعيد الحجز", "Booking hours"), hint: T("الأيام والساعات اللي تقبل فيها حجز.", "The days and hours you accept bookings."), icon: "clock", siteHref: "/book", render: (c) => <Embedded ctx={c}><LawyerHours /></Embedded> },
+  { key: "hours", title: T("مواعيد الحجز", "Booking hours"), hint: T("الأيام والساعات اللي تقبل فيها حجز.", "The days and hours you accept bookings."), icon: "clock", siteHref: "/book", render: (c) => <Embedded ctx={c} auto><LawyerHours /></Embedded> },
   { key: "booking", title: T("الحجز أونلاين", "Online booking"), hint: T("شغّل الحجز أونلاين وحدد قواعده.", "Turn online booking on and set its rules."), icon: "calendar", siteHref: "/book", render: (c) => <BookingStep ctx={c} /> },
   { key: "contact", title: T("التواصل", "Contact"), hint: T("العنوان والتليفون والسوشيال.", "Address, phone and social links."), icon: "phone",
     render: (c) => <FieldsStep ctx={c} endpoint="lawyer/profile" fields={[f("officeAddress", "عنوان المكتب", "Office address"), f("officeCity", "المدينة", "City"), f("mapUrl", "رابط الخريطة (لسهولة وصول العميل لمكتبك)", "Map link (so clients can easily reach your office)", { ltr: true }), f("phone", "التليفون", "Phone", { ltr: true }), f("whatsapp", "رقم الواتساب", "WhatsApp number", { ltr: true }), f("email", "الإيميل", "Email", { ltr: true }),
@@ -300,7 +303,6 @@ const LAWYER_STEPS: StepDef[] = [
   { key: "google", title: T("الظهور في جوجل والدليل", "Google and the directory"), hint: T("خلّي مكتبك يظهر في جوجل وفي دليل المحامين العام.", "Make your office appear on Google and in the public lawyers' directory."), icon: "globe", render: (c) => <GoogleStep ctx={c} /> },
   { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار تصميم الموقع وألوانه.", "Pick the website design and its colours."), icon: "palette", siteHref: (_c, s) => (s.template ? `/?tpl=${s.template}` : "/"),
     render: (c) => <div className="space-y-6"><LawyerDesignStep ctx={c} /><BrandingCard /></div> },
-  { key: "whatsapp", title: T("واتساب والتقارير", "WhatsApp and reports"), hint: T("اربط واتساب وفعّل التقرير اليومي ورسائل الموكلين.", "Link WhatsApp and turn on the daily report and client messages."), icon: "chat", render: (c) => <WhatsAppStep ctx={c} /> },
   { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط فيسبوك وإنستجرام وفعّل البوت المجاني.", "Connect Facebook and Instagram and turn on the free bot."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
 ];
 

@@ -39,6 +39,16 @@ public class PublicLawyerController {
         return bookings.request(LegalContext.openTenantId(), r);
     }
 
+    public record OtpReq(String phone) {}
+
+    /** A code on WhatsApp, from the office's own number, to prove the person booking owns the phone (when the office asks for it). */
+    @PostMapping("/bookings/request-otp")
+    public Map<String, Object> requestOtp(@RequestBody OtpReq r, jakarta.servlet.http.HttpServletRequest req) {
+        throttle.check("legal-otp|" + com.platform.shared.ClientInfo.ip(req), 6, java.time.Duration.ofMinutes(30));
+        bookings.requestOtp(LegalContext.openTenantId(), r.phone(), com.platform.shared.ClientInfo.ip(req));
+        return Map.of("sent", true);
+    }
+
     public record TrackReq(String code, String phone) {}
 
     @PostMapping("/bookings/track")

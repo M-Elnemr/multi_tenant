@@ -376,3 +376,7 @@ html.admin-open, html.admin-open body { overflow: hidden; overscroll-behavior: n
 .lw-serif { font-family: var(--f-cormorant), var(--f-amiri), var(--font-plex-ar), serif; }
 html[lang="ar"] .lw-serif { font-family: var(--f-amiri), var(--font-plex-ar), serif; }
 .lw-auth input:focus, .lw-auth select:focus, .lw-auth textarea:focus { border-color: #b08d57; box-shadow: 0 0 0 4px rgb(176 141 87 / .18); }
+
+/* The WhatsApp number on public booking forms: highlighted so people give the number that gets their updates */
+.wa-hl { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #facc15 16%, transparent); outline: 2px solid #eab308; outline-offset: -2px; }
+.wa-hl .wa-hint { margin: 0; font-size: 12px; font-weight: 600; }

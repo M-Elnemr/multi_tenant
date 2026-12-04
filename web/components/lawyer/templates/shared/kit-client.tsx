@@ -1,5 +1,6 @@
 "use client";
 
+import { WaPhoneField } from "./otp-block";
 import { CaseTypeSelect, type AreaOpt } from "./case-type";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -99,7 +100,7 @@ function BookInner({ services, phone, open, areas = [] }: { services: Svc[]; pho
         </div>
         <div className="kx-step"><div className="kx-step-h"><span>{n + 2}</span><h2>{t("lws.yourDetails")}</h2></div>
           <Fld label={t("lws.name")} err={fe.err("name")}><input className="kx-in" autoComplete="name" value={b.f.name} onChange={(e) => b.setField("name", e.target.value)} /></Fld>
-          <Fld label={t("lws.phone")} err={fe.err("phone")}><input className="kx-in" dir="ltr" inputMode="tel" autoComplete="tel" value={b.f.phone} onChange={(e) => b.setField("phone", e.target.value)} /></Fld>
+          <WaPhoneField b={b} prefix="kx"><Fld label={t("lws.waPhone")} err={fe.err("phone")}><input className="kx-in" dir="ltr" inputMode="tel" autoComplete="tel" value={b.f.phone} onChange={(e) => b.setField("phone", e.target.value)} /></Fld></WaPhoneField>
           <CaseTypeSelect areas={areas} value={b.caseType} onChange={b.setCaseType} className="kx-in" />
           <Fld label={t("lws.topic")} err={fe.err("topic")}><textarea className="kx-in" rows={3} placeholder={t("lws.topicPh")} value={b.f.topic} onChange={(e) => b.setField("topic", e.target.value)} /></Fld>
           <p className="kx-note">{t("lws.private")}</p>

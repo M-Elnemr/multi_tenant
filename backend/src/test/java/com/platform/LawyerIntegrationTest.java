@@ -21,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class LawyerIntegrationTest extends IntegrationTestBase {
     @Autowired JdbcClient jdbc;
     @Autowired com.platform.legal.LegalReminders reminders;
+    @Autowired com.platform.notifications.NotificationService notifications;
 
     String ok(org.springframework.test.web.servlet.ResultActions r) throws Exception { return r.andReturn().getResponse().getContentAsString(); }
 
@@ -264,5 +265,41 @@ class LawyerIntegrationTest extends IntegrationTestBase {
         // a plain case save sends nothing; "save and send" needs the linked number
         String c = JsonPath.read(ok(onHost(h, a, "POST", "/api/v1/lawyer/cases", "{\"title\":\"دعوى\",\"clientIds\":[\"%s\"]}".formatted(cid))), "$.id");
         onHost(h, a, "POST", "/api/v1/lawyer/cases/" + c + "/notify-client", "{\"message\":\"تم تأجيل الجلسة\"}").andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void aClosedCaseTakesNoNewSessionsOrActionsUntilReopenedAndBookingCodeNeedsTheOfficeNumber() throws Exception {
+        Tenant t = lawyer();
+        String h = t.host(), a = t.access();
+        String c = JsonPath.read(ok(onHost(h, a, "POST", "/api/v1/lawyer/cases", "{\"title\":\"قضية للإغلاق\"}")), "$.id");
+        String step = "{\"kind\":\"HEARING\",\"description\":\"جلسة\",\"startsAt\":\"%s\"}".formatted(Instant.now().plus(30, ChronoUnit.HOURS));
+        onHost(h, a, "PUT", "/api/v1/lawyer/cases/" + c + "/status", "{\"status\":\"CLOSED\",\"outcome\":\"WON\"}").andExpect(status().isOk());
+        onHost(h, a, "POST", "/api/v1/lawyer/cases/" + c + "/steps", step).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASE_CLOSED"));
+        onHost(h, a, "POST", "/api/v1/lawyer/cases/" + c + "/actions", "{\"title\":\"إجراء\"}").andExpect(status().isConflict());
+        onHost(h, a, "PUT", "/api/v1/lawyer/cases/" + c + "/status", "{\"status\":\"OPEN\"}").andExpect(status().isOk());
+        onHost(h, a, "POST", "/api/v1/lawyer/cases/" + c + "/steps", step).andExpect(status().isOk());
+
+        // the booking code only goes out from the office's own linked number: not linked, so booking stays open and asking for a code says why
+        onHost(h, a, "PATCH", "/api/v1/lawyer/profile", "{\"requireBookingOtp\":true}").andExpect(status().isOk());
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings/request-otp", "{\"phone\":\"01066667777\"}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EVOLUTION_OFF"));
+        String svc = JsonPath.read(ok(onHost(h, null, "GET", "/api/v1/lawyer/public/profile", null)), "$.services[0].id");
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings", "{\"serviceId\":\"%s\",\"startsAt\":\"%s\",\"name\":\"سعاد حسن\",\"phone\":\"01066667777\"}".formatted(svc, freeSlot(t))).andExpect(status().isCreated());
+    }
+
+    @Test
+    void aBrowserSubscriptionGetsItsOwnPushChannelAndNoKeysMeansNoSwitch() throws Exception {
+        Tenant t = lawyer();
+        String h = t.host(), a = t.access();
+        onHost(h, a, "GET", "/api/v1/notifications/web-push/key", null).andExpect(status().isNotFound());   // no VAPID keys in tests: the page never offers the switch
+        onHost(h, a, "POST", "/api/v1/notifications/web-push", "{\"endpoint\":\"http://bad\",\"p256dh\":\"k\",\"auth\":\"a\"}").andExpect(status().isBadRequest());
+        String ep = "https://push.example.test/send/" + uniq();
+        onHost(h, a, "POST", "/api/v1/notifications/web-push", "{\"endpoint\":\"%s\",\"p256dh\":\"BKey\",\"auth\":\"authkey\"}".formatted(ep)).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT platform FROM notifications.device_tokens WHERE token = :t").param("t", ep).query(String.class).single()).isEqualTo("WEB");
+        UUID user = jdbc.sql("SELECT principal_id FROM notifications.device_tokens WHERE token = :t").param("t", ep).query(UUID.class).single();
+        UUID tenant = jdbc.sql("SELECT id FROM core.tenants WHERE slug = :s").param("s", t.slug()).query(UUID.class).single();
+        notifications.push(user, tenant, "طلب حجز جديد", "x", "{\"type\":\"LEGAL_BOOKING\"}");
+        assertThat(jdbc.sql("SELECT channel FROM notifications.outbox WHERE to_address = :t").param("t", ep).query(String.class).single()).isEqualTo("WEBPUSH");
+        onHost(h, a, "DELETE", "/api/v1/notifications/web-push?endpoint=" + ep, null).andExpect(status().isOk());
+        assertThat(jdbc.sql("SELECT count(*) FROM notifications.device_tokens WHERE token = :t").param("t", ep).query(Long.class).single()).isZero();
     }
 }

@@ -68,6 +68,11 @@ function Website() {
   // a link like ?focus=googleReviewUrl lands on that field once the profile has loaded
   useEffect(() => { if (focus && data) setTimeout(() => focusField(focus), 300); }, [focus, data]);
   const set = (x: Partial<Profile>) => { setDraft({ ...(p as Profile), ...x }); setSaved(false); for (const k of Object.keys(x)) fe.clear(k); };
+  // a choice (design, place, directory switch) is saved the moment it is made; typed text keeps its Save button
+  const setNow = async (x: Partial<Profile>) => {
+    set(x);
+    try { await api("lawyer/profile", { method: "PATCH", body: x }); toast(t("auto.saved")); } catch (e) { if (!fe.fromError(e)) throw e; }
+  };
   const save = useAction(async () => {
     if (!p) return;
     if (!fe.check({ displayName: !p.displayName.trim() && t("srv.Write your name as clients should see it") })) return;
@@ -91,7 +96,7 @@ function Website() {
         <Section title={t("lw.web.design")} icon="palette">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {TEMPLATES.map((tp) => (
-              <button key={tp.id} type="button" onClick={() => set({ template: tp.id })} className={`overflow-hidden rounded-2xl text-start ring-2 transition ${p.template === tp.id ? "ring-[var(--rail-accent)]" : "ring-line hover:ring-line-strong"}`}>
+              <button key={tp.id} type="button" onClick={() => void setNow({ template: tp.id })} className={`overflow-hidden rounded-2xl text-start ring-2 transition ${p.template === tp.id ? "ring-[var(--rail-accent)]" : "ring-line hover:ring-line-strong"}`}>
                 <div className="relative h-28 p-4" style={{ background: tp.bg }}>
                   <div className="h-2 w-16 rounded-full" style={{ background: tp.accent }} /><div className="mt-3 h-3 w-32 rounded-full bg-white/70" /><div className="mt-2 h-2 w-24 rounded-full bg-white/40" />
                   <div className="absolute bottom-3 end-3 h-7 w-16 rounded-lg" style={{ background: tp.accent }} />
@@ -167,7 +172,7 @@ function Website() {
             render={(a, s) => <div className="space-y-2"><Input value={a.q} onChange={(e) => s({ q: e.target.value })} placeholder={t("lw.web.q")} /><Textarea rows={2} value={a.a} onChange={(e) => s({ a: e.target.value })} placeholder={t("lw.web.a")} /></div>} />
         </Section>
 
-        <SeoCard p={p} set={(x) => set(x as Partial<Profile>)} err={fe.err} />
+        <SeoCard p={p} set={(x) => ("listedInDirectory" in x || "governorate" in x ? void setNow(x as Partial<Profile>) : set(x as Partial<Profile>))} err={fe.err} />
 
         <Section title={t("lw.web.contact")} icon="phone">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

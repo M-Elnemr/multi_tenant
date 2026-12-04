@@ -74,3 +74,29 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(networkFirst(req, CACHE, () => new Response(OFFLINE, { headers: { "Content-Type": "text/html; charset=utf-8" } }), 6000));
   }
 });
+
+/* Browser notifications (Web Push): a new booking request or a reminder shows even when the dashboard tab is closed.
+   The click opens the page the notification is about (the same mapping as lib/notification-route.ts). */
+function pushHref(d) {
+  const t = (d && d.type) || "";
+  if (!t.startsWith("LEGAL_")) return "/dashboard/notifications";
+  if (d.caseId) return "/dashboard/cases/" + d.caseId;
+  if (t === "LEGAL_CLIENT_MESSAGE") return d.clientId ? "/dashboard/clients/" + d.clientId : "/dashboard/messages";
+  if (t === "LEGAL_BOT_HANDOFF") return "/dashboard/messages";
+  if (t.startsWith("LEGAL_BOOKING") || t === "LEGAL_SESSION_SOON") return "/dashboard/bookings";
+  if (t.startsWith("LEGAL_STEP") || t === "LEGAL_NOTE_SOON" || t === "LEGAL_DAILY_DIGEST") return "/dashboard/schedule";
+  return "/dashboard/notifications";
+}
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = {}; }
+  e.waitUntil(self.registration.showNotification(d.title || "إشعار جديد", { body: d.body || "", icon: "/brand/icon-192.png", data: d.data || {}, dir: "auto", tag: (d.data && (d.data.bookingId || d.data.caseId)) || undefined, renotify: true }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = pushHref(e.notification.data);
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) if (new URL(c.url).origin === self.location.origin && "focus" in c) return c.focus().then((w) => (w && "navigate" in w ? w.navigate(url) : w));
+    return self.clients.openWindow(url);
+  }));
+});

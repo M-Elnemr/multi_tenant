@@ -12,7 +12,30 @@ import org.springframework.web.bind.annotation.*;
 public class NotificationController {
     private final NotificationService service;
 
-    public NotificationController(NotificationService service) { this.service = service; }
+    private final WebPushChannel webPush;
+
+    public NotificationController(NotificationService service, WebPushChannel webPush) { this.service = service; this.webPush = webPush; }
+
+    /** The public key the browser subscribes with; 404 when browser notifications are not set up on this server. */
+    @GetMapping("/web-push/key")
+    public Map<String, Object> webPushKey() {
+        if (!webPush.configured()) throw com.platform.shared.BusinessException.notFound("WEBPUSH_OFF", "Browser notifications are not available");
+        return Map.of("key", webPush.publicKey());
+    }
+
+    public record WebPushReq(String endpoint, String p256dh, String auth) {}
+
+    @PostMapping("/web-push")
+    public Map<String, Object> subscribe(@RequestBody WebPushReq r, Authentication a) {
+        service.registerWebPush((UUID) a.getPrincipal(), r.endpoint(), r.p256dh(), r.auth());
+        return Map.of("ok", true);
+    }
+
+    @DeleteMapping("/web-push")
+    public Map<String, Object> unsubscribe(@RequestParam String endpoint, Authentication a) {
+        service.unregisterDevice((UUID) a.getPrincipal(), endpoint);
+        return Map.of("ok", true);
+    }
 
     private static UUID tenant() { var c = TenantContext.get(); return c == null ? null : c.id(); }
 

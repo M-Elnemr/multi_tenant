@@ -10,7 +10,8 @@ import { useToast } from "../../toast";
 import { Button, ErrorText, Field, Input, Loading } from "../../ui";
 import { BranchesWebsiteCard, WebsiteCard } from "../clinic-website";
 import type { StepCtx } from "./fields-step";
-import { SaveBar, useL } from "./kit";
+import { useStepSave } from "./fields-step";
+import { useL } from "./kit";
 import { VisibilityChecklist } from "./visibility";
 
 const link = "inline-flex min-h-11 items-center gap-2 rounded-full bg-surface-2 px-4 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface";
@@ -27,20 +28,23 @@ export function ClinicBookingStep({ ctx }: { ctx: StepCtx }) {
   const toast = useToast();
   const q = useApi<Rules>("clinic/profile");
   const [d, setD] = useState<Partial<Rules>>({});
-  const [saving, setSaving] = useState(false), [saved, setSaved] = useState(false), [err, setErr] = useState<unknown>(null);
+  const [err, setErr] = useState<unknown>(null);
+  useStepSave(ctx, save);
   if (!q.data) return q.error ? <ErrorText error={q.error} /> : <Loading variant="detail" />;
   const p = { ...q.data, ...d } as Rules;
-  const set = (x: Partial<Rules>) => { setD({ ...d, ...x }); setSaved(false); };
-  const save = async () => {
-    setSaving(true); setErr(null);
+  const set = (x: Partial<Rules>) => { setD({ ...d, ...x }); };
+  async function save(): Promise<boolean> {
+    if (!q.data) return true;
+    setErr(null);
     try {
       const body: Record<string, unknown> = {};
       for (const k of SWITCHES) if (k !== "cardEnabled" || p.cardAvailable) body[k] = Boolean(p[k]);
       for (const k of NUMBERS) body[k] = Number(p[k]) || 0;
       await api("clinic/profile", { method: "PATCH", body });
-      await ctx.markDone(); setD({}); setSaved(true); await q.reload(); toast(L("اتحفظ", "Saved"));
-    } catch (e) { setErr(e); } finally { setSaving(false); }
-  };
+      setD({}); await q.reload(); toast(L("اتحفظ", "Saved"));
+      return true;
+    } catch (e) { setErr(e); return false; }
+  }
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -52,7 +56,6 @@ export function ClinicBookingStep({ ctx }: { ctx: StepCtx }) {
         {NUMBERS.map((k) => <Field key={k} label={t(`clinicSettings.${k}`)}><Input dir="ltr" inputMode="numeric" value={String(p[k] ?? "")} onChange={(e) => set({ [k]: Number(e.target.value.replace(/\D/g, "")) } as Partial<Rules>)} /></Field>)}
       </div>
       <ErrorText error={err} />
-      <SaveBar onSave={() => void save()} saving={saving} saved={saved} />
     </div>
   );
 }
