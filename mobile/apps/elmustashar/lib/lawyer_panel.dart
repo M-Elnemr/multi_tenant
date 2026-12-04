@@ -8,6 +8,9 @@ import 'package:platform_core/platform_core.dart';
 import 'common.dart';
 import 'theme/templates.dart';
 import 'notifications.dart';
+import 'notify.dart';
+import 'extra.dart';
+import 'setup.dart';
 import 'domains_billing.dart';
 import 'forms.dart';
 import 'shell.dart' show PanelSection;
@@ -52,17 +55,21 @@ String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toStr
 String _dayLabel(DateTime d) => '${_ar ? const ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][d.weekday - 1] : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]} ${d.day}/${d.month}';
 
 List<PanelSection> lawyerSections() => [
+      PanelSection('أهم إعدادات الموقع', 'Key site settings', Icons.auto_awesome_rounded, perm: 'settings.manage', group: 'start', build: (c) => SetupScreen(ctx: c)),
       PanelSection('الرئيسية', 'Home', Icons.dashboard_rounded, group: 'office', bottom: true, build: (c) => LawyerHome(ctx: c)),
       PanelSection('المواعيد', 'Appointments', Icons.calendar_month_rounded, screen: 'schedule', group: 'office', bottom: true, build: (c) => LawyerSchedule(ctx: c)),
       PanelSection('طلبات الحجز', 'Booking requests', Icons.event_available_rounded, screen: 'bookings', group: 'office', build: (c) => LawyerBookings(ctx: c)),
       PanelSection('القضايا', 'Cases', Icons.work_rounded, screen: 'cases', group: 'work', bottom: true, build: (c) => LawyerCases(ctx: c)),
       PanelSection('الموكلون', 'Clients', Icons.people_alt_rounded, screen: 'clients', group: 'work', bottom: true, build: (c) => LawyerClients(ctx: c)),
+      PanelSection('رسائل الموكلين', 'Client messages', Icons.forum_rounded, screen: 'clients', group: 'work', build: (c) => LawyerMessages(ctx: c)),
       PanelSection('الأتعاب والمدفوعات', 'Fees & payments', Icons.account_balance_wallet_rounded, screen: 'finance', group: 'work', build: (c) => LawyerFinance(ctx: c)),
       PanelSection('بحث شامل', 'Search', Icons.search_rounded, screen: ['cases', 'clients'], group: 'work', build: (c) => LawyerSearch(ctx: c)),
       PanelSection('موقعي', 'My website', Icons.public_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerWebsite(ctx: c)),
+      PanelSection('السوشيال والمساعد', 'Social & assistant', Icons.hub_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerChannels(ctx: c)),
       PanelSection('الخدمات', 'Services', Icons.checklist_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerServices(ctx: c)),
       PanelSection('مواعيد العمل', 'Working hours', Icons.schedule_rounded, screen: ['schedule', 'settings'], group: 'setup', build: (c) => LawyerHours(ctx: c)),
-      PanelSection('إعدادات الحجز', 'Booking settings', Icons.tune_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerSettings(ctx: c)),
+      PanelSection('إعدادات الحجز', 'Booking settings', Icons.tune_rounded, screen: 'settings', group: 'setup', build: (c) => BookingSettings(ctx: c)),
+      PanelSection('إعدادات وربط الواتساب', 'WhatsApp settings and link', Icons.chat_rounded, screen: 'settings', group: 'setup', build: (c) => WhatsAppSettings(ctx: c)),
       PanelSection('النطاقات', 'Domains', Icons.language_rounded, screen: 'domains', group: 'account', build: (c) => DomainsScreen(ctx: c)),
       PanelSection('الفريق', 'Team', Icons.badge_rounded, perm: 'staff.manage', group: 'account', build: (c) => StaffScreen(ctx: c)),
       PanelSection('الفواتير والاشتراك', 'Billing', Icons.credit_card_rounded, screen: 'billing', group: 'account', build: (c) => BillingScreen(ctx: c)),
@@ -372,8 +379,12 @@ class LawyerBookings extends StatefulWidget {
 
 class _LawyerBookingsState extends State<LawyerBookings> {
   final int _n = 0;
+  bool _linked = true;
 
-  Future<void> _deny(Map<String, dynamic> b, Future<void> Function() reload) async {
+  @override
+  void initState() { super.initState(); officeLinked(widget.ctx).then((v) { if (mounted) setState(() => _linked = v); }); }
+
+  Future<void> _deny(Map<String, dynamic> b, Future<void> Function() reload, bool notify) async {
     final note = TextEditingController();
     final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => StatefulBuilder(builder: (c, set) => Padding(
           padding: EdgeInsets.fromLTRB(18, 0, 18, MediaQuery.of(c).viewInsets.bottom + 16),
@@ -387,10 +398,10 @@ class _LawyerBookingsState extends State<LawyerBookings> {
             FilledButton(style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD14343)), onPressed: () => note.text.trim().isEmpty ? null : Navigator.pop(c, true), child: Text(_l('رفض', 'Deny'))),
           ]),
         )));
-    if (ok == true && mounted && await run(context, () => widget.ctx.api.put('lawyer/bookings/${b['id']}', {'status': 'DENIED', 'note': note.text.trim()}))) await reload();
+    if (ok == true && mounted && await run(context, () => widget.ctx.api.put('lawyer/bookings/${b['id']}', {'status': 'DENIED', 'note': note.text.trim(), 'notifyClient': notify}))) await reload();
   }
 
-  Future<void> _move(Map<String, dynamic> b, Future<void> Function() reload) async {
+  Future<void> _move(Map<String, dynamic> b, Future<void> Function() reload, bool notify) async {
     final start = DateTime.parse('${b['startsAt']}').toLocal();
     final d = await showDatePicker(context: context, firstDate: DateTime.now().subtract(const Duration(days: 1)), lastDate: DateTime.now().add(const Duration(days: 365)), initialDate: start.isBefore(DateTime.now()) ? DateTime.now() : start);
     if (d == null || !mounted) return;
@@ -400,7 +411,63 @@ class _LawyerBookingsState extends State<LawyerBookings> {
     final picked = await showModalBottomSheet<String>(context: context, showDragHandle: true, builder: (c) => Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: Wrap(spacing: 8, runSpacing: 8, children: [
           for (final sl in slots) ActionChip(label: Text(_hm(DateTime.parse(sl).toLocal())), onPressed: () => Navigator.pop(c, sl)),
         ])));
-    if (picked != null && mounted && await run(context, () => widget.ctx.api.put('lawyer/bookings/${b['id']}', {'status': 'APPROVED', 'startsAt': picked}))) await reload();
+    if (picked != null && mounted && await run(context, () => widget.ctx.api.put('lawyer/bookings/${b['id']}', {'status': 'APPROVED', 'startsAt': picked, 'notifyClient': notify}))) await reload();
+  }
+
+  /// Everything about one booking request and every action on it in one place; each action tells the client on WhatsApp (ticked by default).
+  Future<void> _details(Map<String, dynamic> b, Future<void> Function() reload) async {
+    final ctx = widget.ctx;
+    final at = DateTime.parse('${b['startsAt']}').toLocal();
+    final pending = b['status'] == 'PENDING', approved = b['status'] == 'APPROVED';
+    final write = ctx.canWrite('bookings') && (pending || approved);
+    var notify = true;
+    Widget fact(IconData i, Widget w) => Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(i, size: 18, color: const Color(0xFF6B7C8D)), const SizedBox(width: 10), Expanded(child: w)]));
+    final r = await showModalBottomSheet<String>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => StatefulBuilder(builder: (c, set) => SafeArea(child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(18, 0, 18, MediaQuery.of(c).viewInsets.bottom + 16),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [Expanded(child: Text('${b['guestName']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))), legalPill(b['status'])]),
+        Text('#${b['code']}', style: const TextStyle(color: Color(0xFF6B7C8D), fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: Column(children: [
+          fact(Icons.event_rounded, Text('${_dayLabel(at)} ${at.day}/${at.month}  ${_hm(at)}', style: const TextStyle(fontWeight: FontWeight.w800))),
+          fact(Icons.work_outline_rounded, Text(dotted([b['serviceName'] ?? _l('استشارة', 'Consultation'), if ((b['priceMinor'] as num? ?? 0) > 0) fmtMoney(b['priceMinor'] as num)]))),
+          fact(Icons.phone_rounded, Row(children: [Text(localPhone(b['guestPhone']), textDirection: TextDirection.ltr), const Spacer(), IconButton(visualDensity: VisualDensity.compact, onPressed: () => dial('${b['guestPhone']}'), icon: const Icon(Icons.call_rounded)), IconButton(visualDensity: VisualDensity.compact, onPressed: () => whatsapp('${b['guestPhone']}', _l('مرحبًا ${b['guestName']}، بخصوص حجزك ${b['code']}:', 'Hello ${b['guestName']}, about your booking ${b['code']}:')), icon: const Icon(Icons.chat_rounded, color: Color(0xFF1E9E5A)))])),
+          if ('${b['caseType'] ?? ''}'.isNotEmpty) fact(Icons.folder_open_rounded, Text('${b['caseType']}')),
+          if ('${b['topic'] ?? ''}'.isNotEmpty) fact(Icons.chat_bubble_outline_rounded, Text('${b['topic']}')),
+          if ('${b['decisionNote'] ?? ''}'.isNotEmpty) fact(Icons.info_outline_rounded, Text('${b['decisionNote']}')),
+        ])),
+        if (write) ...[
+          NotifyClientBox(value: notify, linked: _linked, onChanged: (v) => set(() => notify = v)),
+          if (pending) Row(children: [
+            Expanded(child: FilledButton.icon(onPressed: () => Navigator.pop(c, 'approve:${_linked && notify}'), icon: const Icon(Icons.check_rounded), label: Text(_l('قبول', 'Approve')), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)))),
+            const SizedBox(width: 10),
+            Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(c, 'deny:${_linked && notify}'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)), child: Text(_l('رفض', 'Deny')))),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            OutlinedButton.icon(onPressed: () => Navigator.pop(c, 'move:${_linked && notify}'), icon: const Icon(Icons.event_repeat_rounded, size: 18), label: Text(_l('تغيير الموعد', 'Move'))),
+            if (approved && at.isAfter(DateTime.now())) OutlinedButton(onPressed: () => Navigator.pop(c, 'cancel:${_linked && notify}'), child: Text(_l('إلغاء الحجز', 'Cancel booking'))),
+            if (approved && at.isBefore(DateTime.now())) OutlinedButton(onPressed: () => Navigator.pop(c, 'done:${_linked && notify}'), child: Text(_l('تم', 'Done'))),
+            if (approved && at.isBefore(DateTime.now())) OutlinedButton(onPressed: () => Navigator.pop(c, 'noshow:${_linked && notify}'), child: Text(_l('لم يحضر', 'No-show'))),
+          ]),
+        ],
+        if (ctx.canWrite('bookings') && b['clientId'] == null && (pending || approved)) TextButton.icon(onPressed: () => Navigator.pop(c, 'convert:false'), icon: const Icon(Icons.person_add_alt_1_rounded), label: Text(_l('تحويل إلى موكل', 'Convert to client'))),
+        if (b['clientId'] != null) TextButton.icon(onPressed: () => Navigator.pop(c, 'client:false'), icon: const Icon(Icons.person_rounded), label: Text(_l('فتح الموكل', 'Open the client'))),
+      ]),
+    ))));
+    if (r == null || !mounted) return;
+    final parts = r.split(':'), act = parts[0], tell = parts[1] == 'true';
+    Future<void> put(String status) async { if (await run(context, () => ctx.api.put('lawyer/bookings/${b['id']}', {'status': status, 'notifyClient': tell}))) await reload(); }
+    switch (act) {
+      case 'approve': await put('APPROVED');
+      case 'deny': await _deny(b, reload, tell);
+      case 'move': await _move(b, reload, tell);
+      case 'cancel': await put('CANCELLED');
+      case 'done': await put('DONE');
+      case 'noshow': await put('NO_SHOW');
+      case 'convert': if (await run(context, () => ctx.api.post('lawyer/bookings/${b['id']}/convert-client', {}))) { if (mounted) toast(context, _l('تم تحويله إلى موكل', 'Converted to a client')); await reload(); }
+      case 'client': if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClientDetailPage(ctx: ctx, id: '${b['clientId']}')));
+    }
   }
 
   @override
@@ -419,7 +486,7 @@ class _LawyerBookingsState extends State<LawyerBookings> {
       itemBuilder: (c, b, reload) {
         final at = DateTime.parse('${b['startsAt']}').toLocal();
         final pending = b['status'] == 'PENDING';
-        return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        return Card(clipBehavior: Clip.antiAlias, child: InkWell(onTap: () => _details(b, reload), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(width: 52, height: 56, alignment: Alignment.center, decoration: BoxDecoration(color: pending ? const Color(0x22F59E0B) : const Color(0x2214B8A6), borderRadius: BorderRadius.circular(14)),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${at.day}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)), Text(_hm(at), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))])),
@@ -436,11 +503,11 @@ class _LawyerBookingsState extends State<LawyerBookings> {
             ActionChip(avatar: const Icon(Icons.phone_rounded, size: 16), label: Text(localPhone(b['guestPhone']), textDirection: TextDirection.ltr), onPressed: () => dial('${b['guestPhone']}')),
             ActionChip(avatar: const Icon(Icons.chat_rounded, size: 16), label: const Text('WhatsApp'), onPressed: () => whatsapp('${b['guestPhone']}', _l('مرحبًا ${b['guestName']}، بخصوص حجزك ${b['code']}:', 'Hello ${b['guestName']}, about your booking ${b['code']}:'))),
             if (ctx.canWrite('bookings') && pending) FilledButton.icon(onPressed: () async { if (await run(c, () => ctx.api.put('lawyer/bookings/${b['id']}', {'status': 'APPROVED'}))) await reload(); }, icon: const Icon(Icons.check_rounded, size: 18), label: Text(_l('موافقة', 'Approve'))),
-            if (ctx.canWrite('bookings') && pending) OutlinedButton(onPressed: () => _deny(b, reload), child: Text(_l('رفض', 'Deny'))),
-            if (ctx.canWrite('bookings') && (pending || b['status'] == 'APPROVED')) TextButton(onPressed: () => _move(b, reload), child: Text(_l('تغيير الموعد', 'Move'))),
+            if (ctx.canWrite('bookings') && pending) OutlinedButton(onPressed: () => _deny(b, reload, true), child: Text(_l('رفض', 'Deny'))),
+            if (ctx.canWrite('bookings') && (pending || b['status'] == 'APPROVED')) TextButton(onPressed: () => _move(b, reload, true), child: Text(_l('تغيير الموعد', 'Move'))),
             if (ctx.canWrite('bookings') && b['status'] == 'APPROVED' && at.isBefore(DateTime.now())) TextButton(onPressed: () async { if (await run(c, () => ctx.api.put('lawyer/bookings/${b['id']}', {'status': 'DONE'}))) await reload(); }, child: Text(_l('✓ تم', '✓ Done'))),
           ]),
-        ])));
+        ]))));
       },
     );
   }
@@ -641,15 +708,55 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
   Map<String, dynamic>? k;
   Object? error;
   Ctx get ctx => widget.ctx;
+  bool _linked = true;
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() { super.initState(); _load(); officeLinked(ctx).then((v) { if (mounted) setState(() => _linked = v); }); }
 
   Future<void> _load() async {
     try { final r = await ctx.api.get('lawyer/cases/${widget.id}'); if (mounted) setState(() { k = Map<String, dynamic>.from(r as Map); error = null; }); } catch (e) { if (mounted) setState(() => error = e); }
   }
 
-  Future<void> _set(Map<String, dynamic> body) async { if (await run(context, () => ctx.api.put('lawyer/cases/${widget.id}/status', body))) await _load(); }
+  /// Changing the status asks once: tell the client on WhatsApp (on by default) and, on a win with a Google review link, ask for a review too.
+  Future<void> _set(Map<String, dynamic> body) async {
+    final won = body['outcome'] == 'WON';
+    var hasReview = false;
+    if (won) { try { hasReview = '${(await ctx.api.get('lawyer/profile') as Map)['googleReviewUrl'] ?? ''}'.trim().isNotEmpty; } catch (_) {} }
+    if (!mounted) return;
+    var tell = true, review = true;
+    final label = body['status'] == 'CLOSED' ? (body['outcome'] == 'NONE' ? legalStatus('CLOSED') : legalStatus(body['outcome'])) : legalStatus(body['status']);
+    final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => StatefulBuilder(builder: (c, set) => Padding(
+      padding: EdgeInsets.fromLTRB(18, 0, 18, MediaQuery.of(c).viewInsets.bottom + 16),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(_l('تغيير حالة القضية', 'Change case status'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+        const SizedBox(height: 10),
+        Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18))),
+        NotifyClientBox(value: tell, linked: _linked, onChanged: (v) => set(() => tell = v)),
+        if (won && hasReview) NotifyClientBox(value: review, linked: _linked, amber: true, label: _l('اطلب تقييمًا على جوجل', 'Ask for a Google review'), hint: _l('هيوصلهم رابط التقييم', 'They get your review link too'), onChanged: (v) => set(() => review = v)),
+        const SizedBox(height: 8),
+        Row(children: [Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(c, false), child: Text(_l('إلغاء', 'Cancel')))), const SizedBox(width: 10), Expanded(child: FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(_l('حفظ', 'Save'))))]),
+      ]),
+    )));
+    if (ok != true || !mounted) return;
+    if (!await run(context, () => ctx.api.put('lawyer/cases/${widget.id}/status', body))) return;
+    if (_linked) {
+      var sent = false;
+      if (won && hasReview && review) { try { await ctx.api.post('lawyer/cases/${widget.id}/review-request', {}); sent = true; } catch (_) {} }
+      else if (tell) {
+        final key = body['status'] == 'CLOSED' && body['outcome'] != 'NONE' ? body['outcome'] : body['status'];
+        sent = await tellCaseClients(ctx, widget.id, switch ('$key') {
+          'WON' => _l('خبر سعيد: كسبنا القضية. مبروك!', 'Good news: your case was won. Congratulations!'),
+          'LOST' => _l('انتهت القضية. اتصل بالمكتب للتفاصيل.', 'Your case ended. Please call the office for the details.'),
+          'SETTLED' => _l('انتهت القضية بالصلح.', 'Your case ended with a settlement.'),
+          'CLOSED' => _l('تم إغلاق قضيتك.', 'Your case is now closed.'),
+          'OPEN' => _l('قضيتك الآن مفتوحة وجارية.', 'Your case is now open and in progress.'),
+          _ => _l('قضيتك قيد الدراسة.', 'Your case is under study.'),
+        });
+      }
+      if ((tell || (won && hasReview && review)) && mounted) toast(context, sent ? _l('تم إبلاغ العميل على واتساب', 'Client told on WhatsApp') : _l('تم الحفظ لكن رسالة واتساب لم تُرسل', 'Saved, but the WhatsApp message was not sent'), isError: !sent);
+    }
+    await _load();
+  }
 
   Future<void> _step([Map<String, dynamic>? st]) async {
     final fe = FieldErrors();
@@ -657,6 +764,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
     String kind = '${st?['kind'] ?? 'HEARING'}';
     DateTime at = st == null ? DateTime.now().add(const Duration(days: 1)).copyWith(hour: 10, minute: 0) : DateTime.parse('${st['startsAt']}').toLocal();
     bool done = st?['done'] == true;
+    var tell = true;
     final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => StatefulBuilder(builder: (c, set) {
       fe.addListener(() { if (c.mounted) set(() {}); });
       return Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, MediaQuery.of(c).viewInsets.bottom + 16), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -671,12 +779,15 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
           set(() => at = DateTime(d.year, d.month, d.day, t?.hour ?? at.hour, t?.minute ?? at.minute));
         }),
         if (st != null) ...[tf(result, _l('ما تم', 'What happened'), lines: 2), SwitchListTile(contentPadding: EdgeInsets.zero, value: done, onChanged: (v) => set(() => done = v), title: Text(_l('تم', 'Done')))],
-        Text('🔔 ${_l('ستصلك إشعارات قبلها بساعة', 'You get a reminder one hour before')}', style: const TextStyle(fontSize: 12, color: Color(0xFF4338CA))),
+        NotifyClientBox(value: tell, linked: _linked, onChanged: (v) => set(() => tell = v)),
         const SizedBox(height: 10),
         FilledButton(onPressed: () async {
           if (!fe.check({'description': desc.text.trim().isEmpty ? _l('اكتب وصف الموعد', 'Describe this step') : null})) return;
           final body = {'kind': kind, 'startsAt': at.toUtc().toIso8601String(), 'description': desc.text.trim(), 'location': loc.text.trim(), 'result': result.text.trim(), 'done': done};
-          if (await runForm(c, fe, () => st == null ? ctx.api.post('lawyer/cases/${widget.id}/steps', body) : ctx.api.put('lawyer/cases/${widget.id}/steps/${st['id']}', body)) && c.mounted) Navigator.pop(c, true);
+          if (await runForm(c, fe, () => st == null ? ctx.api.post('lawyer/cases/${widget.id}/steps', body) : ctx.api.put('lawyer/cases/${widget.id}/steps/${st['id']}', body)) && c.mounted) {
+            if (tell && _linked) { final sent = await tellCaseClients(ctx, widget.id, _l('جلسة: ${desc.text.trim()}، ${whenText(at)}', 'Session: ${desc.text.trim()}, ${whenText(at)}')); if (c.mounted) toast(c, sent ? _l('تم إبلاغ العميل على واتساب', 'Client told on WhatsApp') : _l('تم الحفظ لكن رسالة واتساب لم تُرسل', 'Saved, but the WhatsApp message was not sent'), isError: !sent); }
+            if (c.mounted) Navigator.pop(c, true);
+          }
         }, child: Text(_l('حفظ', 'Save'))),
       ])));
     }));
@@ -686,6 +797,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
   Future<void> _action([Map<String, dynamic>? a]) async {
     final fe = FieldErrors();
     final title = TextEditingController(text: '${a?['title'] ?? ''}'), notes = TextEditingController(text: '${a?['notes'] ?? ''}'), fee = TextEditingController(text: (a?['feeMinor'] as num? ?? 0) > 0 ? fmtMoney(a!['feeMinor'] as num) : '');
+    var tell = true;
     final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, showDragHandle: true, builder: (c) => StatefulBuilder(builder: (c, set) {
       fe.addListener(() { if (c.mounted) set(() {}); });
       return Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, MediaQuery.of(c).viewInsets.bottom + 16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -694,10 +806,14 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
         tf(title, _l('الإجراء', 'Action'), fe: fe, field: 'title'),
         tf(fee, '${_l('الأتعاب (اختياري)', 'Fee (optional)')} (${ctx.currency})', number: true, ltr: true, fe: fe, field: 'feeMinor'),
         tf(notes, _l('ملاحظات', 'Notes'), lines: 3),
+        NotifyClientBox(value: tell, linked: _linked, onChanged: (v) => set(() => tell = v)),
         FilledButton(onPressed: () async {
           if (!fe.check({'title': title.text.trim().isEmpty ? _l('اكتب ما تم', 'Describe what was done') : null})) return;
           final body = {'title': title.text.trim(), 'notes': notes.text.trim(), 'feeMinor': fee.text.trim().isEmpty ? 0 : toMinor(fee.text)};
-          if (await runForm(c, fe, () => a == null ? ctx.api.post('lawyer/cases/${widget.id}/actions', body) : ctx.api.put('lawyer/cases/${widget.id}/actions/${a['id']}', body)) && c.mounted) Navigator.pop(c, true);
+          if (await runForm(c, fe, () => a == null ? ctx.api.post('lawyer/cases/${widget.id}/actions', body) : ctx.api.put('lawyer/cases/${widget.id}/actions/${a['id']}', body)) && c.mounted) {
+            if (tell && _linked) { final sent = await tellCaseClients(ctx, widget.id, _l('إجراء جديد في قضيتك: ${title.text.trim()}', 'New step in your case: ${title.text.trim()}')); if (c.mounted) toast(c, sent ? _l('تم إبلاغ العميل على واتساب', 'Client told on WhatsApp') : _l('تم الحفظ لكن رسالة واتساب لم تُرسل', 'Saved, but the WhatsApp message was not sent'), isError: !sent); }
+            if (c.mounted) Navigator.pop(c, true);
+          }
         }, child: Text(_l('حفظ', 'Save'))),
       ]));
     }));
@@ -732,6 +848,8 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
     if (k == null) return Scaffold(appBar: AppBar(), body: error != null ? errorState(error!, _load) : const Center(child: CircularProgressIndicator()));
     final c = k!;
     final write = ctx.canWrite('cases');
+    final closed = c['status'] == 'CLOSED';
+    final addable = write && !closed;
     final steps = _maps(c['steps']), actions = _maps(c['actions']), payments = _maps(c['payments']), docs = _maps(c['documents']), clients = _maps(c['clients']);
     final billed = (c['billedMinor'] as num?) ?? 0, paid = (c['paidMinor'] as num?) ?? 0;
     return DefaultTabController(length: 5, child: Scaffold(
@@ -753,6 +871,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             const SizedBox(height: 8),
             LinearProgressIndicator(value: billed > 0 ? (paid / billed).clamp(0, 1).toDouble() : 0, minHeight: 6, borderRadius: BorderRadius.circular(6)),
           ]))),
+          if (write && closed) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0x22F59E0B), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF59E0B))), child: Row(children: [Expanded(child: Text(_l('القضية مغلقة. أعد فتحها للإضافة.', 'Closed case. Reopen it to add more.'), style: const TextStyle(fontWeight: FontWeight.w800))), FilledButton(onPressed: () => _set({'status': 'OPEN', 'outcome': 'NONE'}), child: Text(_l('إعادة فتح', 'Reopen')))])),
           if (write) ...[
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
@@ -783,7 +902,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
         ])),
         Scaffold(
           backgroundColor: Colors.transparent,
-          floatingActionButton: write ? FloatingActionButton.extended(heroTag: 'st', onPressed: _step, icon: const Icon(Icons.add_rounded), label: Text(_l('جلسة / موعد', 'Hearing / date'))) : null,
+          floatingActionButton: addable ? FloatingActionButton.extended(heroTag: 'st', onPressed: _step, icon: const Icon(Icons.add_rounded), label: Text(_l('جلسة / موعد', 'Hearing / date'))) : null,
           body: steps.isEmpty ? emptyState(_l('لا توجد جلسات بعد', 'No hearings yet'), icon: Icons.event_busy_rounded) : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
             for (final st in steps) Card(child: ListTile(
               leading: IconButton(onPressed: write ? () async { if (await run(context, () => ctx.api.put('lawyer/cases/${widget.id}/steps/${st['id']}', {...st, 'done': st['done'] != true}))) await _load(); } : null, icon: Icon(st['done'] == true ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: st['done'] == true ? const Color(0xFF1E9E5A) : const Color(0xFF6366F1))),
@@ -796,7 +915,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
         ),
         Scaffold(
           backgroundColor: Colors.transparent,
-          floatingActionButton: write ? FloatingActionButton.extended(heroTag: 'ac', onPressed: _action, icon: const Icon(Icons.add_rounded), label: Text(_l('إجراء', 'Action'))) : null,
+          floatingActionButton: addable ? FloatingActionButton.extended(heroTag: 'ac', onPressed: _action, icon: const Icon(Icons.add_rounded), label: Text(_l('إجراء', 'Action'))) : null,
           body: actions.isEmpty ? emptyState(_l('لم تُسجَّل إجراءات بعد', 'No actions yet'), icon: Icons.note_alt_outlined) : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
             Text('${_l('أتعاب الإجراءات', 'Action fees')}: ${money((c['actionFeesMinor'] as num?) ?? 0)} · ${_l('المتفق عليه', 'Agreed')}: ${money((c['agreedFeeMinor'] as num?) ?? 0)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             for (final a in actions) Card(child: ListTile(
@@ -1055,14 +1174,14 @@ class _ClientAppCard extends StatelessWidget {
 // ======================================================================================= the lawyer's WhatsApp evening report
 
 /// He links his own WhatsApp once (like WhatsApp Web); every evening at 8 pm tomorrow's report goes from his number to his own chat.
-class _WhatsAppReportCard extends StatefulWidget {
-  const _WhatsAppReportCard({required this.ctx});
+class LawyerWhatsAppCard extends StatefulWidget {
+  const LawyerWhatsAppCard({required this.ctx});
   final Ctx ctx;
   @override
-  State<_WhatsAppReportCard> createState() => _WhatsAppReportCardState();
+  State<LawyerWhatsAppCard> createState() => LawyerWhatsAppCardState();
 }
 
-class _WhatsAppReportCardState extends State<_WhatsAppReportCard> {
+class LawyerWhatsAppCardState extends State<LawyerWhatsAppCard> {
   Map<String, dynamic>? _i;
   String? _qr, _pairing;
   bool _busy = false;
@@ -1366,7 +1485,7 @@ class LawyerSettings extends StatelessWidget {
   final Ctx ctx;
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-        if (ctx.canWrite('settings')) _WhatsAppReportCard(ctx: ctx),
+        if (ctx.canWrite('settings')) LawyerWhatsAppCard(ctx: ctx),
         Card(child: ListTile(
           leading: const Icon(Icons.public_rounded, color: Color(0xFFB08D57)),
           title: Text(_l('موقعك', 'Your website'), style: const TextStyle(fontWeight: FontWeight.w900)),

@@ -9,7 +9,9 @@ import 'billing_ui.dart';
 import 'common.dart';
 import 'lawyer_panel.dart';
 import 'notifications.dart';
+import 'profile.dart';
 import 'push.dart';
+import 'setup.dart';
 import 'shell.dart';
 import 'theme/templates.dart';
 
@@ -77,7 +79,11 @@ class OfficeHome extends StatefulWidget {
   State<OfficeHome> createState() => _OfficeHomeState();
 }
 
+/// The office lands on «أهم إعدادات الموقع» once per app launch until every step is done.
+bool _setupShown = false;
+
 class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
+  Map<String, dynamic>? _setup;
   late final ApiClient _api = ApiClient(baseUrl: widget.office['baseUrl'] as String, session: widget.session, maxAttempts: 5);
   late Future<Map<String, dynamic>> _me = _loadMe();
   Timer? _unreadTimer, _billingTimer;
@@ -130,6 +136,27 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
     if (d == null || c == null) return;
     pushOpened.value = null;
     openLegalPush(context, c, d);
+  }
+
+  /// Steps of «أهم إعدادات الموقع» left (owner only). Yellow bar with the number while steps remain, green once everything is done.
+  Future<void> _loadSetup() async {
+    final c = _ctx;
+    if (c == null || !c.can('settings.manage')) return;
+    final r = await loadOnboarding(c);
+    if (!mounted || r == null) return;
+    setState(() => _setup = r);
+    if (!_setupShown && !progressOf(r).complete) {
+      _setupShown = true;
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) _openSetup();
+    }
+  }
+
+  Future<void> _openSetup() async {
+    final c = _ctx;
+    if (c == null) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(AppLocale.isAr ? 'أهم إعدادات الموقع' : 'Key site settings')), body: SetupScreen(ctx: c, onChanged: _loadSetup))));
+    unawaited(_loadSetup());
   }
 
   Future<void> _pollUnread() async {
@@ -211,7 +238,22 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
                   ? PayBody(api: _api, disabled: true)
                   : Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(ar ? 'هذا المكتب متوقف. برجاء مطالبة صاحب المكتب بتجديد الاشتراك.' : 'This office is disabled. Please ask the owner to renew the subscription.', textAlign: TextAlign.center)));
             }
-            return PanelShell(ctx: ctx);
+            if (_setup == null) WidgetsBinding.instance.addPostFrameCallback((_) { _loadSetup(); });
+            final p = _setup == null ? null : progressOf(_setup);
+            final hot = p != null && ctx.can('settings.manage');
+            return Column(children: [
+              if (hot) Material(
+                color: p.complete ? const Color(0xFF10B981) : const Color(0xFFFACC15),
+                child: InkWell(onTap: _openSetup, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), child: Row(children: [
+                  Icon(p.complete ? Icons.check_circle_rounded : Icons.auto_awesome_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(ar ? 'أهم إعدادات الموقع' : 'Key site settings', style: TextStyle(fontWeight: FontWeight.w900, color: p.complete ? Colors.white : const Color(0xFF14213D)))),
+                  if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text(ar ? 'باقي ${p.left}' : '${p.left} left', style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900, fontSize: 12))),
+                  Icon(ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
+                ]))),
+              ),
+              Expanded(child: PanelShell(ctx: ctx, setupLeft: p?.left ?? 0, setupDone: p?.complete ?? false, onSetupChanged: _loadSetup)),
+            ]);
           },
         ),
       ),
@@ -219,24 +261,3 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
   }
 }
 
-/// «ملفي»: who is signed in, change password, the language, sign out, delete the account.
-class LawyerProfilePage extends StatelessWidget {
-  const LawyerProfilePage({super.key, required this.ctx, required this.officeName, required this.canSwitch, required this.onSwitch, required this.onSignOut});
-  final Ctx ctx;
-  final String officeName;
-  final bool canSwitch;
-  final VoidCallback onSwitch, onSignOut;
-  @override
-  Widget build(BuildContext context) {
-    final ar = AppLocale.isAr;
-    return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'ملفي الشخصي' : 'My profile')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(child: ListTile(leading: const Icon(Icons.gavel_rounded), title: Text(officeName, style: const TextStyle(fontWeight: FontWeight.w800)))),
-        Card(child: ListTile(leading: const Icon(Icons.translate_rounded), title: Text(ar ? 'اللغة' : 'Language'), trailing: const LanguageChip())),
-        if (canSwitch) Card(child: ListTile(leading: const Icon(Icons.swap_horiz_rounded), title: Text(ar ? 'تبديل المكتب' : 'Switch office'), onTap: onSwitch)),
-        Card(child: ListTile(leading: const Icon(Icons.logout_rounded, color: Color(0xFFB42318)), title: Text(ar ? 'تسجيل الخروج' : 'Sign out'), onTap: onSignOut)),
-      ]),
-    );
-  }
-}
