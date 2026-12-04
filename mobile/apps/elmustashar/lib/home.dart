@@ -200,7 +200,7 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
             ValueListenableBuilder<int>(
               valueListenable: _unread,
               builder: (context, n, _) => IconButton(
-                style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14213D), shape: const CircleBorder(side: BorderSide(color: Color(0xFFEBE4D3))), fixedSize: const Size(44, 44)), tooltip: ar ? 'الإشعارات' : 'Notifications',
+                style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14213D), shape: const CircleBorder(side: BorderSide(color: Color(0xFFDCE6F3))), fixedSize: const Size(44, 44)), tooltip: ar ? 'الإشعارات' : 'Notifications',
                 icon: Badge(isLabelVisible: n > 0, label: Text(n > 99 ? '99+' : '$n'), child: const Icon(Icons.notifications_none_rounded)),
                 onPressed: () async {
                   final c = _ctx;
@@ -211,7 +211,7 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
               ),
             ),
             Padding(padding: const EdgeInsetsDirectional.only(start: 6, end: 12), child: IconButton(
-              style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14213D), shape: const CircleBorder(side: BorderSide(color: Color(0xFFEBE4D3))), fixedSize: const Size(44, 44)), tooltip: ar ? 'الحساب' : 'Account',
+              style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14213D), shape: const CircleBorder(side: BorderSide(color: Color(0xFFDCE6F3))), fixedSize: const Size(44, 44)), tooltip: ar ? 'الحساب' : 'Account',
               icon: const Icon(Icons.person_rounded),
               onPressed: () {
                 final c = _ctx;

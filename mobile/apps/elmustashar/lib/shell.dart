@@ -94,6 +94,7 @@ class _MoreList extends StatelessWidget {
     for (var i = 0; i < sections.length; i++) {
       final sec = sections[i];
       final g = sec.group;
+      if (g == 'start') continue;   // «أهم إعدادات الموقع» already sits under the header on every screen
       if (g.isNotEmpty && g != lastGroup && g != 'start' && kMenuGroups[g] != null) {
         tiles.add(Padding(padding: EdgeInsets.fromLTRB(4, tiles.isEmpty ? 0 : 16, 4, 6), child: Text(kMenuGroups[g]![isAr ? 0 : 1], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.muted))));
       }
