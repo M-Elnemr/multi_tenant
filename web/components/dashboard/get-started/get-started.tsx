@@ -9,6 +9,7 @@ import { Alert, Button, ErrorText, Loading, PageHeader } from "../../ui";
 import { useSection } from "../section";
 import { SiteButton, StepShell, useL } from "./kit";
 import { Stepper } from "./stepper";
+import { stepProgress } from "@/lib/get-started/step-keys";
 import { stepsFor } from "./steps";
 import { useOnboarding } from "./use-onboarding";
 import type { SaveResult, StepCtx } from "./fields-step";
@@ -20,7 +21,7 @@ import type { SaveResult, StepCtx } from "./fields-step";
 export function GetStarted() {
   const { L } = useL();
   const router = useRouter();
-  const { tenantType, siteName } = useI18n();
+  const { tenantType, siteName, t } = useI18n();
   const { can } = useMe();
   const type = (tenantType ?? "STORE") as BizType;
   const ob = useOnboarding();
@@ -60,13 +61,18 @@ export function GetStarted() {
     if (first.key !== step.key) go(first.key);
     setTimeout(toDemo, 450);   // after the step has rendered and loaded its saved values
   };
+  const progress = stepProgress(type, saved);
   const demoLeft = Object.values(saved).reduce((n, s) => n + (s.demo?.length ?? 0), 0);
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 py-1 text-[11px] font-bold text-white">{L("الأهم دلوقتي", "Most important right now")}</span>} title={L("ابدأ موقعك", "Get your website started")}
+      <PageHeader eyebrow={<span className="inline-flex items-center gap-1.5 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 py-1 text-[11px] font-bold text-white">{L("الأهم دلوقتي", "Most important right now")}</span>} title={L("أهم إعدادات الموقع", "Key site settings")}
         subtitle={L("خطوات بسيطة تخلّي موقعك جاهز يستقبل زوارك. تقدر تتخطى أي خطوة وترجع لها في أي وقت.", "A few simple steps to get your website ready for visitors. Skip any step and come back to it any time.")}
         actions={<div className="flex flex-wrap gap-2"><SiteButton /><Button variant="ink" size="lg" onClick={leave}>{L("ادخل للرئيسية", "Go to home")}</Button></div>} />
+      <div className="rounded-[16px] bg-surface p-4 shadow-card ring-1 ring-line">
+        <div className="mb-2 flex items-center justify-between gap-3 text-sm font-bold text-ink"><span>{t("gs.progress", { done: progress.done, total: progress.total })}</span>{progress.left > 0 ? <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs text-amber-900">{t("gs.left", { n: progress.left })}</span> : null}</div>
+        <div className="h-2.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>
+      </div>
       <Stepper steps={pills} current={step.key} onPick={(k) => go(k)} />
       {demoLeft > 0 ? (
         <button type="button" onClick={showDemo} className="flex w-full items-center justify-between gap-3 rounded-[14px] bg-amber-50 px-4 py-3 text-start text-sm font-semibold text-amber-900 ring-1 ring-amber-300 transition hover:bg-amber-100">

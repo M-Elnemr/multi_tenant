@@ -10,6 +10,7 @@ import { useApi, useMe } from "../hooks";
 import { useI18n } from "../i18n-provider";
 import { PoweredBy } from "../brand";
 import { Icon, hasIcon } from "../icons";
+import { stepProgress } from "@/lib/get-started/step-keys";
 import { Loading } from "../ui";
 import { SwRegister, forgetPrivateCopies, useOnline } from "../sw";
 import { fileUrl } from "@/lib/media";
@@ -123,10 +124,13 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
 
   const open_ = useCallback((n: NavItem) => (!n.screen || canSee(n.screen)) && (!n.write || !n.screen || canWrite(n.screen)) && (!n.perm || (Array.isArray(n.perm) ? n.perm.some(can) : can(n.perm))), [can, canSee, canWrite]);
   const allowed = useMemo(() => (me ? nav.filter((n) => (!disabled || n.href.startsWith("/dashboard/billing")) && open_(n)) : []), [nav, disabled, open_, me]);
-  const badge = useBadges(allowed);
+  const baseBadge = useBadges(allowed);
   // «ابدأ موقعك»: highlighted while it is open, and the owner lands on it once per browser session until it is finished or dismissed
-  const ob = useApi<{ active: boolean }>(ready && me && can("settings.manage") ? "tenant/onboarding" : null);
+  const ob = useApi<{ active: boolean; steps?: Record<string, { state?: string }> }>(ready && me && can("settings.manage") ? "tenant/onboarding" : null);
   const onboardingOpen = ob.data?.active === true;
+  const progress = stepProgress(tenantType, ob.data?.steps);
+  // the highlighted item shows how many steps are left, so the owner sees how much remains
+  const badge = (n: NavItem) => (n.accent ? (onboardingOpen ? progress.left : 0) : baseBadge(n));
   useEffect(() => {
     if (!onboardingOpen || path !== "/dashboard") return;
     try { if (sessionStorage.getItem("gs-opened")) return; sessionStorage.setItem("gs-opened", "1"); } catch { /* storage blocked: it just opens each time */ }
@@ -301,7 +305,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <header className="glass sticky top-0 z-30 flex items-center justify-between gap-2 px-2.5 py-2 hairline-b print:hidden lg:hidden">
         <Link href="/dashboard" className="flex min-w-0 items-center gap-2 ps-1"><TenantMark className="h-8 w-8" /><span className="truncate font-display text-[15px] font-semibold text-ink">{current ? t(current.label) : siteName}</span></Link>
         <span className="flex items-center">
-          {onboardingOpen && <Link href="/dashboard/start" className="me-1 inline-flex min-h-9 items-center gap-1 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 text-[12.5px] font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(239,68,68,.7)]"><Icon name="sparkles" className="h-3.5 w-3.5" />{t("nav.start")}</Link>}
+          {onboardingOpen && <Link href="/dashboard/start" className="me-1 inline-flex min-h-9 items-center gap-1 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 text-[12.5px] font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(239,68,68,.7)]"><Icon name="sparkles" className="h-3.5 w-3.5" />{t("nav.start")}{progress.left > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[11px] tnum">{progress.done}/{progress.total}</span>}</Link>}
           <button onClick={() => setCmd(true)} aria-label={t("nav.search")} className="grid h-11 w-11 place-items-center rounded-[10px] text-muted"><Icon name="search" className="h-[19px] w-[19px]" /></button>
           <Bell />
         </span>

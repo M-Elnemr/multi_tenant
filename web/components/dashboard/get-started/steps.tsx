@@ -20,6 +20,7 @@ import TemplatePicker from "../template-picker";
 import { DoctorsWebsiteCard as DoctorsCard } from "../clinic-website";
 import { FieldsStep, useStepSave, type FieldDef, type SaveResult, type StepCtx } from "./fields-step";
 import { DemoNotice, useL } from "./kit";
+import { STEP_KEYS } from "@/lib/get-started/step-keys";
 import { ConnectStep } from "./connect-step";
 import BrandingCard from "../branding";
 import { BookingStep, CredentialsStep, GoogleStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
@@ -318,5 +319,7 @@ function DoctorsHint() {
 }
 
 export function stepsFor(type: BizType): StepDef[] {
-  return type === "CLINIC" ? CLINIC_STEPS : type === "LAWYER" ? LAWYER_STEPS : storeSteps(type === "SERVICE");
+  const list = type === "CLINIC" ? CLINIC_STEPS : type === "LAWYER" ? LAWYER_STEPS : storeSteps(type === "SERVICE");
+  if (process.env.NODE_ENV !== "production" && list.map((s) => s.key).join() !== (STEP_KEYS[type] ?? []).join()) console.warn(`lib/get-started/step-keys.ts is out of step with the ${type} steps`);
+  return list;
 }

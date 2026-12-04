@@ -3,6 +3,8 @@
 export type Locale = "ar" | "en";
 
 const en: Record<string, string> = {
+  "gs.progress": "{done} of {total} steps done",
+  "gs.left": "{n} left",
   "lw.nav.bookingSettings": "Booking settings",
   "lw.nav.waSettings": "WhatsApp settings and link",
   "lw.nav.profile": "My profile",
@@ -5653,8 +5655,8 @@ const en: Record<string, string> = {
   "galcat.center": "Medical centre",
   "galcat.specialist": "Specialist",
   "reg2.step": "Step {n} of {total}",
-  "nav.start": "Get started",
-  "rail.start": "Get started",
+  "nav.start": "Key site settings",
+  "rail.start": "Key site settings",
   "reg2.whatsapp": "WhatsApp number",
   "reg2.waNote": "We will send your verification code as a WhatsApp message",
   "reg2.waNoteSub": "Free, from the platform's WhatsApp number. Make sure this number has WhatsApp.",
@@ -7117,6 +7119,8 @@ const en: Record<string, string> = {
 };
 
 const ar: Record<string, string> = {
+  "gs.progress": "اكتمل {done} من {total} خطوة",
+  "gs.left": "باقي {n}",
   "lw.nav.bookingSettings": "إعدادات الحجز",
   "lw.nav.waSettings": "إعدادات وربط الواتساب",
   "lw.nav.profile": "ملفي الشخصي",
@@ -12753,8 +12757,8 @@ const ar: Record<string, string> = {
   "galcat.center": "مركز طبي",
   "galcat.specialist": "تخصصي",
   "reg2.step": "خطوة {n} من {total}",
-  "nav.start": "ابدأ موقعك",
-  "rail.start": "ابدأ موقعك",
+  "nav.start": "أهم إعدادات الموقع",
+  "rail.start": "أهم إعدادات الموقع",
   "reg2.whatsapp": "رقم الواتساب",
   "reg2.waNote": "هنبعتلك كود التحقق كرسالة على الواتساب",
   "reg2.waNoteSub": "مجاناً، من رقم واتساب المنصة. اتأكد إن الرقم ده عليه واتساب.",
