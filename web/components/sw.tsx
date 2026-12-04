@@ -14,6 +14,7 @@ export function SwRegister() {
 
 /** On logout: the dashboard's offline copy and the last-seen profile are wiped from this browser. */
 export function forgetPrivateCopies() {
+  try { sessionStorage.removeItem("gs-opened"); } catch { /* private mode */ }
   try { localStorage.removeItem(ME_KEY); } catch { /* private mode */ }
   try { navigator.serviceWorker?.controller?.postMessage({ type: "forget-private" }); } catch { /* no worker */ }
 }

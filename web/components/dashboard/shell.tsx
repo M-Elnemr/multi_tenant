@@ -127,16 +127,23 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const baseBadge = useBadges(allowed);
   // «ابدأ موقعك»: highlighted while it is open, and the owner lands on it once per browser session until it is finished or dismissed
   const ob = useApi<{ active: boolean; steps?: Record<string, { state?: string }> }>(ready && me && can("settings.manage") ? "tenant/onboarding" : null);
-  const onboardingOpen = ob.data?.active === true;
   const progress = stepProgress(tenantType, ob.data?.steps);
+  // law offices: the item is always highlighted (yellow with the steps left, green once everything is done) and the owner lands on it at every sign-in until it is complete.
+  // Other businesses keep the older rule: highlighted while open (not finished or dismissed).
+  const lawyerSetup = tenantType === "LAWYER";
+  const onboardingOpen = lawyerSetup ? !!ob.data : ob.data?.active === true;
+  const setupDone = lawyerSetup && !!ob.data && progress.left === 0;
+  const mustFinish = lawyerSetup && !!ob.data && progress.left > 0;
   // the highlighted item shows how many steps are left, so the owner sees how much remains
-  const badge = (n: NavItem) => (n.accent ? (onboardingOpen ? progress.left : 0) : baseBadge(n));
+  const badge = (n: NavItem) => (n.accent ? (onboardingOpen && !setupDone ? progress.left : 0) : baseBadge(n));
   useEffect(() => {
-    if (!onboardingOpen || path !== "/dashboard") return;
+    if (!(lawyerSetup ? mustFinish : onboardingOpen) || path !== "/dashboard") return;
     try { if (sessionStorage.getItem("gs-opened")) return; sessionStorage.setItem("gs-opened", "1"); } catch { /* storage blocked: it just opens each time */ }
     router.replace("/dashboard/start");
-  }, [onboardingOpen, path, router]);
+  }, [lawyerSetup, mustFinish, onboardingOpen, path, router]);
   const accentOn = (n?: NavItem) => !!n?.accent && onboardingOpen;
+  const hotBg = setupDone ? "bg-[linear-gradient(135deg,#10b981,#059669)] text-white" : "bg-[linear-gradient(135deg,#facc15,#f59e0b)] text-slate-900";
+  const hotShadow = setupDone ? "shadow-[0_6px_18px_-6px_rgba(5,150,105,.8)]" : "shadow-[0_6px_18px_-6px_rgba(245,158,11,.85)]";
 
   if (!ready || !me || customerOnly) return <div className="mx-auto max-w-6xl p-6 lg:p-10"><Loading /></div>;
   // The first-run setup (/dashboard/welcome) is a focused full-screen journey: signed in, but without the menu around it.
@@ -186,16 +193,16 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       const active = n === current, count = badge(n);
       return (
         <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} onClick={() => setFlyout(null)}
-          className={`group relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-150 ${active ? "text-ink" : "text-muted hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] hover:text-ink"}`}>
-          {active && (
+          className={`group relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-150 ${accentOn(n) ? `${hotBg} ${hotShadow} font-bold` : active ? "text-ink" : "text-muted hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] hover:text-ink"}`}>
+          {active && !accentOn(n) && (
             <motion.span layoutId={asFly ? "fly-active" : "nav-active"} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
               className="absolute inset-0 rounded-[10px] bg-[var(--panel-active)] shadow-[0_0_0_1px_var(--line),0_1px_3px_rgb(16_18_24/.06)]">
               <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[var(--rail-accent)]" />
             </motion.span>
           )}
-          <span className={`relative transition-colors ${active ? "text-[var(--rail-accent-ink)]" : "text-faint group-hover:text-ink-2"}`}><NavIcon icon={n.icon} className="h-[18px] w-[18px]" /></span>
+          <span className={`relative transition-colors ${accentOn(n) ? "" : active ? "text-[var(--rail-accent-ink)]" : "text-faint group-hover:text-ink-2"}`}><NavIcon icon={n.icon} className="h-[18px] w-[18px]" /></span>
           <span className={`relative min-w-0 flex-1 truncate ${active ? "font-semibold" : ""}`}>{t(n.label)}</span>
-          {count > 0 && <span className={`relative min-w-[1.25rem] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold tnum ${n.badge?.tone === "brand" ? "bg-brand-soft text-brand" : "bg-red-500 text-white"}`}>{count > 99 ? "99+" : count}</span>}
+          {count > 0 && <span className={`relative min-w-[1.25rem] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold tnum ${accentOn(n) ? "bg-slate-900 text-amber-300" : n.badge?.tone === "brand" ? "bg-brand-soft text-brand" : "bg-red-500 text-white"}`}>{count > 99 ? "99+" : count}</span>}
         </Link>
       );
     };
@@ -243,7 +250,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <Tooltip key={r.key} label={t(r.label)} disabled={showPanel ? false : flyout === r.key}>
         <button type="button" onClick={() => goSection(r.key)} onMouseEnter={() => openFly(r.key)} onMouseLeave={closeFly} onFocus={() => openFly(r.key)}
           aria-label={t(r.label)} aria-current={on ? "true" : undefined}
-          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${hot ? "bg-[linear-gradient(135deg,#f59e0b,#ef4444)] text-white border-2 border-amber-200 shadow-[0_6px_18px_-6px_rgba(239,68,68,.8)]" : on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
+          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${hot ? `${hotBg} border-2 ${setupDone ? "border-emerald-200" : "border-amber-100"} ${hotShadow}` : on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
           {on && !hot && <motion.span layoutId="rail-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 36 }} className="absolute inset-0 rounded-[13px]" style={{ background: "var(--rail-on)" }} />}
           <span className="relative"><NavIcon icon={r.icon} className="h-[20px] w-[20px]" /></span>
           {count > 0 && <span className="absolute -end-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ring-[var(--rail-bg)]">{count > 99 ? "99+" : count}</span>}
@@ -305,7 +312,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <header className="glass sticky top-0 z-30 flex items-center justify-between gap-2 px-2.5 py-2 hairline-b print:hidden lg:hidden">
         <Link href="/dashboard" className="flex min-w-0 items-center gap-2 ps-1"><TenantMark className="h-8 w-8" /><span className="truncate font-display text-[15px] font-semibold text-ink">{current ? t(current.label) : siteName}</span></Link>
         <span className="flex items-center">
-          {onboardingOpen && <Link href="/dashboard/start" className="me-1 inline-flex min-h-9 items-center gap-1 rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] px-3 text-[12.5px] font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(239,68,68,.7)]"><Icon name="sparkles" className="h-3.5 w-3.5" />{t("nav.start")}{progress.left > 0 && <span className="rounded-full bg-white/25 px-1.5 text-[11px] tnum">{progress.done}/{progress.total}</span>}</Link>}
+          {onboardingOpen && <Link href="/dashboard/start" className={`me-1 inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12.5px] font-extrabold ${hotBg} ${hotShadow}`}><Icon name={setupDone ? "check" : "sparkles"} className="h-3.5 w-3.5" />{t("nav.start")}{!setupDone && progress.left > 0 && <span className="rounded-full bg-slate-900/80 px-1.5 text-[11px] tnum text-amber-300">{progress.left}</span>}</Link>}
           <button onClick={() => setCmd(true)} aria-label={t("nav.search")} className="grid h-11 w-11 place-items-center rounded-[10px] text-muted"><Icon name="search" className="h-[19px] w-[19px]" /></button>
           <Bell />
         </span>
@@ -346,11 +353,11 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
         {quick.map((n) => {
           const on = n === current, count = badge(n) || (n.rail ? sectionBadge(n.rail) : 0);
           return (
-            <Link key={n.href} href={n.href} className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[10.5px] font-medium transition active:scale-95 ${accentOn(n) ? "font-bold text-amber-700" : on ? "text-ink" : "text-faint"}`}>
-              <span className={`relative grid h-8 w-14 place-items-center ${accentOn(n) ? "rounded-full bg-[linear-gradient(135deg,#f59e0b,#ef4444)] text-white" : ""}`}>
+            <Link key={n.href} href={n.href} className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1 text-[10.5px] font-medium transition active:scale-95 ${accentOn(n) ? (setupDone ? "font-bold text-emerald-700" : "font-bold text-amber-700") : on ? "text-ink" : "text-faint"}`}>
+              <span className={`relative grid h-8 w-14 place-items-center ${accentOn(n) ? `rounded-full ${hotBg}` : ""}`}>
                 {on && <motion.span layoutId="quick-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 38 }} className="absolute inset-0 rounded-full bg-brand-soft-2" />}
                 <span className={`relative ${on ? "text-brand" : ""}`}><NavIcon icon={n.icon} className="h-5 w-5" /></span>
-                {count > 0 && <span className="absolute end-2 top-0 h-2 w-2 rounded-full bg-red-500 ring-2 ring-surface" />}
+                {count > 0 && (accentOn(n) ? <span className="absolute -end-0.5 -top-1 min-w-4 rounded-full bg-slate-900 px-1 text-center text-[10px] font-bold leading-4 text-amber-300 tnum">{count}</span> : <span className="absolute end-2 top-0 h-2 w-2 rounded-full bg-red-500 ring-2 ring-surface" />)}
               </span>
               <span className="max-w-full truncate">{t(n.label)}</span>
             </Link>

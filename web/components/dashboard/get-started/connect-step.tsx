@@ -29,7 +29,7 @@ export function ConnectStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
   const q = useApi<{ lawyer: boolean; channels: Channel[] }>("tenant/channels");
   const lawyer = ctx.type === "LAWYER";
-  useStepSave(ctx, async () => ((q.data?.channels.length ?? 0) > 0 ? true : "partial"));
+  useStepSave(ctx, async () => true);
   const router = useRouter();
   const sp = useSearchParams();
   const pendingId = sp.get("connect");

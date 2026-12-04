@@ -182,8 +182,7 @@ export function BookingStep({ ctx }: { ctx: StepCtx }) {
 // ---------------------------------------------------------------------------------------------------------------------------- WhatsApp: connect, daily report, messages to clients
 export function WhatsAppStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
-  const wa = useApi<{ status?: string }>("lawyer/whatsapp");
-  useStepSave(ctx, async () => (wa.data?.status === "CONNECTED" ? true : "partial"));
+  useStepSave(ctx, async () => true);
   return (
     <div className="space-y-5">
       <WhatsAppWhyBanner />

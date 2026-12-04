@@ -46,10 +46,10 @@ export function GetStarted() {
   const leave = () => void run(async () => { await ob.dismiss(true); router.push("/dashboard"); });
   /** «حفظ والتالي»: the step's own save first (a step that saves by itself has none), marking it done when it is complete; stays on the step if saving failed. */
   const saveStep = async (): Promise<boolean> => {
-    if (!saver) return true;
-    const r = await saver.fn();
+    // a step whose example content is fine as it is counts as done too: «حفظ والتالي» is the owner saying so; only a failed save or a missing must-have keeps it open
+    const r = saver ? await saver.fn() : true;
     if (r === false) return false;
-    if (r === true && saved[step.key]?.state !== "done") await ob.setState(step.key, "done");
+    if (r !== "partial" && saved[step.key]?.state !== "done") await ob.setState(step.key, "done");
     return true;
   };
   const saveNext = () => { setBusy(true); void run(async () => { if (await saveStep()) go(steps[idx + 1].key); }).finally(() => setBusy(false)); };
