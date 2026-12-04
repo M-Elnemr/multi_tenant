@@ -8,11 +8,13 @@ String _l(String ar, String en) => _ar ? ar : en;
 
 /// «ملفي الشخصي»: the account (name and login number), change password (current password), a forgotten password reset with a code on WhatsApp, language, switch office, sign out and account deletion.
 class LawyerProfilePage extends StatefulWidget {
-  const LawyerProfilePage({super.key, required this.ctx, required this.officeName, required this.canSwitch, required this.onSwitch, required this.onSignOut});
+  const LawyerProfilePage({super.key, required this.ctx, required this.officeName, required this.canSwitch, required this.onSwitch, required this.onSignOut, this.embedded = false});
   final Ctx ctx;
   final String officeName;
   final bool canSwitch;
   final VoidCallback onSwitch, onSignOut;
+  /// Shown inside the menu's own page (which already has the app bar).
+  final bool embedded;
   @override
   State<LawyerProfilePage> createState() => _LawyerProfilePageState();
 }
@@ -36,9 +38,7 @@ class _LawyerProfilePageState extends State<LawyerProfilePage> {
   Widget build(BuildContext context) {
     final m = _me;
     Widget tile(IconData i, String t, {String? sub, Widget? trailing, VoidCallback? onTap, Color? color}) => Card(child: ListTile(leading: Icon(i, color: color), title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: sub == null ? null : Text(sub, textDirection: TextDirection.ltr, textAlign: TextAlign.start), trailing: trailing, onTap: onTap));
-    return Scaffold(
-      appBar: AppBar(title: Text(_l('ملفي الشخصي', 'My profile'))),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+    final list = ListView(padding: const EdgeInsets.all(16), children: [
         tile(Icons.person_rounded, _name, sub: widget.officeName),
         tile(Icons.phone_rounded, _l('رقم الدخول (واتساب)', 'Login number (WhatsApp)'), sub: localPhone(m?['phone'] ?? '')),
         if ('${m?['email'] ?? ''}'.isNotEmpty) tile(Icons.email_rounded, _l('البريد الإلكتروني', 'Email'), sub: '${m!['email']}'),
@@ -49,8 +49,8 @@ class _LawyerProfilePageState extends State<LawyerProfilePage> {
         tile(Icons.privacy_tip_rounded, _l('سياسة الخصوصية', 'Privacy policy'), trailing: const Icon(Icons.open_in_new_rounded), onTap: () => launch('https://elmustashar.net/privacy')),
         tile(Icons.delete_forever_rounded, _l('طلب حذف الحساب', 'Request account deletion'), color: const Color(0xFFB42318), trailing: const Icon(Icons.open_in_new_rounded), onTap: () => launch('https://elmustashar.net/delete-account')),
         tile(Icons.logout_rounded, _l('تسجيل الخروج', 'Sign out'), color: const Color(0xFFB42318), onTap: widget.onSignOut),
-      ]),
-    );
+      ]);
+    return widget.embedded ? list : Scaffold(appBar: AppBar(title: Text(_l('ملفي الشخصي', 'My profile'))), body: list);
   }
 }
 

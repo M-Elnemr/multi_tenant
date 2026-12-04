@@ -252,7 +252,8 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
                   Icon(ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
                 ]))),
               ),
-              Expanded(child: PanelShell(ctx: ctx, setupLeft: p?.left ?? 0, setupDone: p?.complete ?? false, onSetupChanged: _loadSetup)),
+              Expanded(child: PanelShell(ctx: ctx, setupLeft: p?.left ?? 0, setupDone: p?.complete ?? false, onSetupChanged: _loadSetup,
+                profile: () => LawyerProfilePage(ctx: ctx, officeName: '${b['name']}', canSwitch: widget.canSwitch, onSwitch: () { Navigator.of(context).pop(); widget.onSwitch(); }, onSignOut: () { Navigator.of(context).pop(); widget.onSignOut(); }, embedded: true))),
             ]);
           },
         ),

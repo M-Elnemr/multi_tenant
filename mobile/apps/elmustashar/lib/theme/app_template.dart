@@ -154,7 +154,7 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: !isShop,
-        shape: isLawyer ? Border(bottom: BorderSide(color: accent, width: 2)) : null,
+        shape: isLawyer ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(24))) : null,
         titleTextStyle: heading(isClinic ? 19 : 18, color: barFg),
       ),
       cardTheme: CardThemeData(
@@ -193,7 +193,7 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
       outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
         foregroundColor: isShop ? ink : ink,
         minimumSize: const Size.fromHeight(52),
-        side: BorderSide(color: isLawyer ? accent : line, width: isLawyer ? 1.4 : 1),
+        side: BorderSide(color: isLawyer ? accent.withValues(alpha: 0.7) : line, width: isLawyer ? 1.3 : 1),
         shape: RoundedRectangleBorder(borderRadius: r),
         textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700),
       )),
@@ -202,25 +202,25 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: isShop ? accent : ink,
         foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isLawyer ? 10 : 18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isLawyer ? 18 : 18)),
         extendedTextStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: isClinic ? card : ink,
+        backgroundColor: isClinic || isLawyer ? Colors.transparent : ink,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: isClinic ? 76 : 68,
-        indicatorColor: isShop ? accent.withValues(alpha: 0.28) : isClinic ? accent : Colors.transparent,
-        indicatorShape: isLawyer ? const UnderlineInputBorder(borderSide: BorderSide.none) : const StadiumBorder(),
+        indicatorColor: isShop ? accent.withValues(alpha: 0.28) : isClinic ? accent : accent.withValues(alpha: 0.22),
+        indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith((s) {
           final on = s.contains(WidgetState.selected);
           if (isClinic) return IconThemeData(color: on ? ink : muted, size: 24);
-          if (isLawyer) return IconThemeData(color: on ? accent2 : onInk.withValues(alpha: 0.62), size: 24);
+          if (isLawyer) return IconThemeData(color: on ? ink : muted, size: 25);
           return IconThemeData(color: on ? accent2 : onInk.withValues(alpha: 0.6), size: 24);
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final on = s.contains(WidgetState.selected);
-          final c = isClinic ? (on ? ink : muted) : (on ? (isShop ? Colors.white : accent2) : onInk.withValues(alpha: 0.62));
+          final c = isClinic || isLawyer ? (on ? ink : muted) : (on ? (isShop ? Colors.white : accent2) : onInk.withValues(alpha: 0.62));
           return TextStyle(fontFamily: kFont, fontSize: 11.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c, letterSpacing: isLawyer ? 0.3 : 0);
         }),
       ),
@@ -230,9 +230,9 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: line,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(isLawyer ? 14 : 28))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
-      dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isLawyer ? 12 : 24)), titleTextStyle: heading(18)),
+      dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), titleTextStyle: heading(18)),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isLawyer ? 8 : 20)),
         backgroundColor: card,

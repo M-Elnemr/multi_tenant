@@ -115,34 +115,65 @@ class TemplateHero extends StatelessWidget {
       );
 
   Widget _lawyer(AppTemplate t) => Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: t.heroGradient)),
-        padding: const EdgeInsets.all(6),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), border: Border.all(color: t.accent.withValues(alpha: 0.7))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Icon(icon ?? t.heroIcon, color: t.accent2, size: 20),
-              const SizedBox(width: 8),
-              Expanded(child: Text(overline, style: TextStyle(color: t.accent2, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 1.2))),
-            ]),
-            Container(margin: const EdgeInsets.symmetric(vertical: 10), height: 1, color: t.accent.withValues(alpha: 0.45)),
-            _number(TextStyle(color: t.onInk, fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: 0.4, height: 1.15)),
-            if (caption != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(caption!, style: TextStyle(color: t.onInk.withValues(alpha: 0.7), fontSize: 13))),
-            if (figures.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              IntrinsicHeight(child: Row(children: [
-                for (var i = 0; i < figures.length; i++) ...[
-                  if (i > 0) VerticalDivider(color: t.accent.withValues(alpha: 0.5), width: 22, thickness: 1),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    figures[i].text != null ? Text(figures[i].text!, style: TextStyle(color: t.accent2, fontSize: 17, fontWeight: FontWeight.w800)) : CountUp(value: figures[i].value, style: TextStyle(color: t.accent2, fontSize: 20, fontWeight: FontWeight.w800)),
-                    Text(figures[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.onInk.withValues(alpha: 0.72), fontSize: 12, letterSpacing: 0.3)),
-                  ])),
-                ],
-              ])),
-            ],
-          ]),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: t.heroGradient),
+          boxShadow: [BoxShadow(color: t.ink.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 14))],
         ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(children: [
+          PositionedDirectional(top: -60, end: -40, child: _glow(210, t.accent2, 0.5)),
+          PositionedDirectional(bottom: -80, start: -50, child: _glow(200, t.accent, 0.28)),
+          PositionedDirectional(top: 18, start: 18, child: Icon(icon ?? t.heroIcon, color: t.accent2.withValues(alpha: 0.18), size: 74)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: t.accent2.withValues(alpha: 0.16), border: Border.all(color: t.accent2.withValues(alpha: 0.5))),
+                child: Text(overline, style: TextStyle(color: t.accent2, fontWeight: FontWeight.w800, fontSize: 12.5)),
+              ),
+              const SizedBox(height: 14),
+              _number(TextStyle(color: t.onInk, fontSize: 36, fontWeight: FontWeight.w900, height: 1.15)),
+              if (caption != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(caption!, style: TextStyle(color: t.onInk.withValues(alpha: 0.72), fontSize: 13))),
+              if (figures.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Row(children: [
+                  for (var i = 0; i < figures.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withValues(alpha: 0.14))),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        figures[i].text != null ? Text(figures[i].text!, style: TextStyle(color: t.accent2, fontSize: 18, fontWeight: FontWeight.w900)) : CountUp(value: figures[i].value, style: TextStyle(color: t.accent2, fontSize: 24, fontWeight: FontWeight.w900)),
+                        Text(figures[i].label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.onInk.withValues(alpha: 0.78), fontSize: 12.5)),
+                      ]),
+                    )),
+                  ],
+                ]),
+              ],
+            ]),
+          ),
+        ]),
+      );
+}
+
+/// Gives its child a gentle press-down scale (tap feedback) without changing the child's own tap handling.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child});
+  final Widget child;
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool _down = false;
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => setState(() => _down = true),
+        onPointerUp: (_) => setState(() => _down = false),
+        onPointerCancel: (_) => setState(() => _down = false),
+        child: AnimatedScale(scale: _down ? 0.97 : 1, duration: const Duration(milliseconds: 120), curve: Curves.easeOut, child: widget.child),
       );
 }
 
@@ -165,9 +196,9 @@ class TemplateStatTile extends StatelessWidget {
     final badge = switch (t.kind) {
       TemplateKind.shop => Container(width: 36, height: 36, decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), gradient: LinearGradient(colors: [c, Color.lerp(c, t.accent2, 0.6)!])), child: Icon(icon, color: Colors.white, size: 19)),
       TemplateKind.clinic => Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent.withValues(alpha: 0.55)), child: Icon(icon, color: t.ink, size: 20)),
-      TemplateKind.lawyer => Container(width: 34, height: 34, decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), border: Border.all(color: t.accent), color: t.paper), child: Icon(icon, color: color ?? t.ink, size: 18)),
+      TemplateKind.lawyer => Container(width: 42, height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: (color ?? t.ink).withValues(alpha: 0.12)), child: Icon(icon, color: color ?? t.ink, size: 22)),
     };
-    return Container(
+    return PressScale(child: Container(
       decoration: t.cardDecoration(),
       child: Material(
         color: Colors.transparent,
@@ -187,7 +218,7 @@ class TemplateStatTile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -224,10 +255,10 @@ class TemplateSectionTitle extends StatelessWidget {
         ]),
       TemplateKind.clinic => Row(children: [Expanded(child: label), if (trailing != null) trailing!]),
       TemplateKind.lawyer => Row(children: [
-          label,
-          const SizedBox(width: 10),
-          Expanded(child: Container(height: 1, color: t.accent.withValues(alpha: 0.6))),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          Container(width: 4, height: 18, decoration: BoxDecoration(borderRadius: BorderRadius.circular(4), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: t.accentGradient))),
+          const SizedBox(width: 8),
+          Expanded(child: label),
+          if (trailing != null) trailing!,
         ]),
     };
     return Padding(padding: EdgeInsets.fromLTRB(4, t.gap + 8, 4, t.gap * 0.5), child: row);
@@ -276,8 +307,17 @@ class TemplateNavBar extends StatelessWidget {
         );
       case TemplateKind.lawyer:
         return Container(
-          decoration: BoxDecoration(color: t.ink, border: Border(top: BorderSide(color: t.accent, width: 2))),
-          child: bar,
+          color: t.paper,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(30), boxShadow: [BoxShadow(color: t.ink.withValues(alpha: 0.16), blurRadius: 28, offset: const Offset(0, 10))]),
+                child: ClipRRect(borderRadius: BorderRadius.circular(30), child: MediaQuery.removePadding(context: context, removeBottom: true, child: bar)),
+              ),
+            ),
+          ),
         );
     }
   }
@@ -332,8 +372,8 @@ class TemplateListCard extends StatelessWidget {
         if (footer != null) Padding(padding: const EdgeInsets.only(top: 8), child: footer!),
       ]),
     );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return FadeSlideIn(dy: 14, child: PressScale(child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: DecoratedBox(
         decoration: t.cardDecoration(),
         child: ClipRRect(
@@ -352,7 +392,7 @@ class TemplateListCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    )));
   }
 }
 

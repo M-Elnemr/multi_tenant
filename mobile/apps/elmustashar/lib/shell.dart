@@ -27,8 +27,10 @@ class PanelSection {
 
 /// Bottom bar with the main sections plus "More" with everything else, grouped like the website's menu.
 class PanelShell extends StatefulWidget {
-  const PanelShell({super.key, required this.ctx, this.setupLeft = 0, this.setupDone = false, this.onSetupChanged});
+  const PanelShell({super.key, required this.ctx, this.setupLeft = 0, this.setupDone = false, this.onSetupChanged, this.profile});
   final Ctx ctx;
+  /// Builds «ملفي الشخصي» (the first item under الحساب).
+  final Widget Function()? profile;
   /// Steps of «أهم إعدادات الموقع» still open (the item stays highlighted: yellow with the number, green when everything is done).
   final int setupLeft;
   final bool setupDone;
@@ -39,7 +41,15 @@ class PanelShell extends StatefulWidget {
 
 class _PanelShellState extends State<PanelShell> {
   int _tab = 0;
-  late final List<PanelSection> _all = lawyerSections().where((s) => s.allowed(widget.ctx)).toList();
+  late final List<PanelSection> _all = _withProfile(lawyerSections()).where((s) => s.allowed(widget.ctx)).toList();
+
+  List<PanelSection> _withProfile(List<PanelSection> list) {
+    final make = widget.profile;
+    if (make == null) return list;
+    final at = list.indexWhere((s) => s.group == 'account');
+    final me = PanelSection('ملفي الشخصي', 'My profile', Icons.account_circle_rounded, group: 'account', build: (_) => make());
+    return [...list]..insert(at < 0 ? list.length : at, me);
+  }
   late final List<PanelSection> _bottom = _all.where((x) => x.bottom).take(4).toList();
   late final List<PanelSection> _more = _all.where((s) => !_bottom.contains(s)).toList();
   final Map<int, Widget> _pages = {};
@@ -93,15 +103,18 @@ class _MoreList extends StatelessWidget {
       final fg = isStart ? (setupDone ? Colors.white : const Color(0xFF111827)) : t.ink;
       tiles.add(FadeSlideIn(index: i, child: Card(
         color: bg,
+        elevation: 2,
+        shadowColor: t.ink.withValues(alpha: 0.12),
+        clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(color: isStart ? Colors.white.withValues(alpha: .35) : t.ink.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6), border: isStart ? null : Border.all(color: t.accent)),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: isStart ? Colors.white.withValues(alpha: .35) : t.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
             child: Icon(setupDone && isStart ? Icons.check_circle_rounded : sec.icon, color: fg),
           ),
           title: Text(sec.title(isAr), style: TextStyle(fontWeight: FontWeight.w800, color: isStart ? fg : null)),
           trailing: isStart && !setupDone && setupLeft > 0
-              ? Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text('$setupLeft', style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900)))
+              ? Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text('$setupLeft', style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900)))
               : Icon(isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: isStart ? fg : t.muted),
           onTap: () async {
             await Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(sec.title(isAr))), body: sec.build(ctx))));
