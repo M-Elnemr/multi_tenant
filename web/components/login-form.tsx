@@ -6,13 +6,13 @@ import { api } from "@/lib/client";
 import { useAction } from "./hooks";
 import { useT } from "./i18n-provider";
 import { Button, ErrorText, Field, Input } from "./ui";
-import { IdentifierInput } from "@/components/inputs";
+import { IdentifierInput, PhoneInput } from "@/components/inputs";
 
 type Me = { roles: string[]; permissions: string[]; mustChangePassword?: boolean };
 type Step = "login" | "activate" | "reset" | "mfa" | "forgot" | "forgotCode";
 
 /** Phone/email + password. First-time users (and anyone who forgot their password) use the one-time PIN given by the business: no SMS. */
-export function LoginForm({ defaultIdentifier = "", staff: staffPage = false }: { defaultIdentifier?: string; staff?: boolean }) {
+export function LoginForm({ defaultIdentifier = "", staff: staffPage = false, phoneOnly = false }: { defaultIdentifier?: string; staff?: boolean; phoneOnly?: boolean }) {
   const t = useT();
   const router = useRouter();
   const next = useSearchParams().get("next");
@@ -78,8 +78,10 @@ export function LoginForm({ defaultIdentifier = "", staff: staffPage = false }: 
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <Field label={t(staffPage ? "login.identifierStaff" : "login.identifier")} hint={step === "login" ? t("login.identifierHint") : undefined}>
-        <IdentifierInput value={identifier} onValue={setIdentifier} required disabled={step !== "login" && step !== "forgot"} autoFocus={step === "login"} />
+      <Field label={t(phoneOnly ? "login.identifierPhone" : staffPage ? "login.identifierStaff" : "login.identifier")} hint={step === "login" ? t("login.identifierHint") : undefined}>
+        {phoneOnly
+          ? <PhoneInput value={identifier} onValue={setIdentifier} required disabled={step !== "login" && step !== "forgot"} autoFocus={step === "login"} autoComplete="username" />
+          : <IdentifierInput value={identifier} onValue={setIdentifier} required disabled={step !== "login" && step !== "forgot"} autoFocus={step === "login"} />}
       </Field>
       {notice && step === "login" ? <p className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{notice}</p> : null}
       {step === "forgot" && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{t("login.forgotInfo")}</p>}
