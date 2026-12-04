@@ -3,6 +3,9 @@
 export type Locale = "ar" | "en";
 
 const en: Record<string, string> = {
+  "lw.nav.bookingSettings": "Booking settings",
+  "lw.nav.waSettings": "WhatsApp settings and link",
+  "lw.nav.profile": "My profile",
   "wp.title": "Get alerts even when this page is closed",
   "wp.hint": "New booking requests and reminders appear on this device.",
   "wp.enable": "Turn on",
@@ -4787,7 +4790,7 @@ const en: Record<string, string> = {
   "app.lawyer.b4": "Record fees and payments on the go",
   "navgrp.office": "Office",
   "navgrp.work": "Cases & money",
-  "lw.nav.schedule": "Schedule",
+  "lw.nav.schedule": "Appointments",
   "lw.nav.bookings": "Booking requests",
   "lw.nav.cases": "Cases",
   "lw.nav.clients": "Clients",
@@ -5837,7 +5840,7 @@ const en: Record<string, string> = {
   "rail.patients": "Patients",
   "rail.clinicSetup": "Clinic",
   "rail.account": "Account",
-  "rail.office": "Office",
+  "rail.office": "Appointments",
   "rail.cases": "Cases",
   "rail.officeSetup": "Office setup",
   "navgrp.inbox": "Conversations",
@@ -7114,6 +7117,9 @@ const en: Record<string, string> = {
 };
 
 const ar: Record<string, string> = {
+  "lw.nav.bookingSettings": "إعدادات الحجز",
+  "lw.nav.waSettings": "إعدادات وربط الواتساب",
+  "lw.nav.profile": "ملفي الشخصي",
   "wp.title": "استلم الإشعارات حتى لو الصفحة مقفولة",
   "wp.hint": "طلبات الحجز الجديدة والتذكيرات هتظهر على الجهاز ده.",
   "wp.enable": "فعّل",
@@ -11884,7 +11890,7 @@ const ar: Record<string, string> = {
   "app.lawyer.b4": "سجّل الأتعاب والمدفوعات أينما كنت",
   "navgrp.office": "المكتب",
   "navgrp.work": "القضايا والأتعاب",
-  "lw.nav.schedule": "الأجندة",
+  "lw.nav.schedule": "المواعيد",
   "lw.nav.bookings": "طلبات الحجز",
   "lw.nav.cases": "القضايا",
   "lw.nav.clients": "الموكلون",
@@ -12934,7 +12940,7 @@ const ar: Record<string, string> = {
   "rail.patients": "المرضى",
   "rail.clinicSetup": "العيادة",
   "rail.account": "الحساب",
-  "rail.office": "المكتب",
+  "rail.office": "مواعيد المكتب",
   "rail.cases": "القضايا",
   "rail.officeSetup": "إعداد المكتب",
   "navgrp.inbox": "المحادثات",

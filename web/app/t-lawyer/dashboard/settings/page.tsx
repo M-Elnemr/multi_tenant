@@ -14,11 +14,10 @@ import { WhatsAppWhyBanner } from "@/components/lawyer/banners";
 import { BookingRulesCard } from "@/components/lawyer/booking-rules";
 import { ClientMessagesCard } from "@/components/lawyer/client-messages";
 import { WhatsAppReportCard } from "@/components/lawyer/whatsapp-report";
-import { ChangePasswordCard } from "@/components/change-password";
-import { ErrorText, Field, Loading, PageHeader, Section, Select, Tabs } from "@/components/ui";
+import { ErrorText, Field, Loading, PageHeader, Section, Select } from "@/components/ui";
 
-type Tab = "booking" | "whatsapp" | "account";
-const TABS = ["booking", "whatsapp", "account"] as const;
+type Tab = "booking" | "whatsapp";
+const TABS = ["booking", "whatsapp"] as const;
 type R = { reminderDaysBefore: number; dailyDigest: boolean };
 
 /** Office setup, in three clear parts: booking, WhatsApp (link, reports, client messages, reminders) and the account. Everything saves by itself. */
@@ -33,10 +32,7 @@ function SettingsBody() {
   const [tab, go] = useSection<Tab>(TABS, "booking");
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("nav.settings")} />
-      <div className="overflow-x-auto"><Tabs value={tab} onChange={(k) => go(k)} tabs={[
-        { key: "booking", label: t("lw.set.tab.booking") }, { key: "whatsapp", label: t("lw.set.tab.whatsapp") }, { key: "account", label: t("lw.set.tab.account") },
-      ]} /></div>
+      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={tab === "booking" ? t("lw.nav.bookingSettings") : t("lw.nav.waSettings")} />
       {tab === "booking" && <Section title={t("lw.set.booking")} icon="calendar"><BookingRulesCard write={write} /></Section>}
       {tab === "whatsapp" && (
         <div className="space-y-5">
@@ -46,7 +42,6 @@ function SettingsBody() {
           <Section title={t("lw.set.reminders")} icon="bell"><RemindersCard write={write} /></Section>
         </div>
       )}
-      {tab === "account" && <div id="password"><ChangePasswordCard /></div>}
     </div>
   );
 }

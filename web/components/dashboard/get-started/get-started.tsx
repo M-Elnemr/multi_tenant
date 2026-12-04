@@ -53,7 +53,6 @@ export function GetStarted() {
   };
   const saveNext = () => { setBusy(true); void run(async () => { if (await saveStep()) go(steps[idx + 1].key); }).finally(() => setBusy(false)); };
   const finish = () => { setBusy(true); void run(async () => { if (!(await saveStep())) return; await ob.complete(true); router.push("/dashboard"); }).finally(() => setBusy(false)); };
-  const skip = () => void run(async () => { if (saved[step.key]?.state !== "done") await ob.setState(step.key, "skipped"); if (!last) go(steps[idx + 1].key); });
   const toDemo = () => (document.querySelector("span[data-demo-anchor]") ?? document.querySelector("[data-demo-anchor]"))?.scrollIntoView({ behavior: "smooth", block: "center" });
   const showDemo = () => {
     const first = steps.find((x) => (saved[x.key]?.demo?.length ?? 0) > 0);
@@ -80,7 +79,6 @@ export function GetStarted() {
       <div className="sticky bottom-[calc(var(--tabbar-h,4rem)+0.5rem)] z-20 flex items-center justify-between gap-3 rounded-[18px] bg-surface/95 p-3 shadow-[0_10px_30px_-10px_rgba(16,18,24,.35)] ring-1 ring-line-strong backdrop-blur lg:bottom-4">
         <Button variant="secondary" size="lg" disabled={idx === 0} onClick={() => go(steps[idx - 1].key)}>{L("السابق", "Previous")}</Button>
         <div className="flex items-center gap-2">
-          {!last ? <Button variant="secondary" size="lg" onClick={skip}>{L("تخطي", "Skip")}</Button> : null}
           {last ? <Button size="lg" loading={busy} onClick={finish}>{L("حفظ والذهاب للرئيسية", "Save and go home")}</Button> : <Button size="lg" loading={busy} onClick={saveNext}>{L("حفظ والتالي", "Save and next")}</Button>}
         </div>
       </div>

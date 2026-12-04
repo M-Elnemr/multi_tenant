@@ -6,6 +6,7 @@ import { useAction, useApi, useMe } from "../hooks";
 import { useI18n } from "../i18n-provider";
 import { Icon } from "../icons";
 import { useToast } from "../toast";
+import { ChangePasswordCard } from "../change-password";
 import { Avatar, Button, ErrorText, Field, Input, Loading, PageHeader, Section } from "../ui";
 
 /**
@@ -75,6 +76,7 @@ export default function MyProfile() {
           )}
         </div>
       </Section>
+      <div id="password"><ChangePasswordCard /></div>
     </div>
   );
 }
