@@ -200,10 +200,8 @@ class StaffScreen extends StatelessWidget {
   final Ctx ctx;
 
   static const _screenNames = {
-    'orders': 'الطلبات والمرتجعات|Orders & returns', 'customers': 'العملاء|Customers', 'products': 'المنتجات|Products', 'inventory': 'المخزون|Inventory',
-    'coupons': 'الكوبونات|Coupons', 'ai': 'المساعد الذكي|AI assistant', 'reviews': 'التقييمات|Reviews', 'reports': 'التقارير|Reports', 'settings': 'الإعدادات|Settings', 'domains': 'النطاقات|Domains',
-    'billing': 'الفواتير|Billing', 'appointments': 'المواعيد وقائمة الانتظار|Appointments & queue', 'patients': 'المرضى|Patients',
-    'exam': 'الكشوفات والروشتات والتحاليل|Visits, prescriptions & labs', 'schedule': 'الجدول والخدمات|Schedule & services',
+    'schedule': 'المواعيد ومواعيد العمل|Appointments & hours', 'bookings': 'طلبات الحجز|Booking requests', 'cases': 'القضايا|Cases', 'clients': 'الموكلون ورسائلهم|Clients & messages',
+    'finance': 'الأتعاب والمدفوعات|Fees & payments', 'settings': 'إعدادات المكتب والموقع|Office & website settings', 'domains': 'النطاقات|Domains', 'billing': 'الفواتير والاشتراك|Billing',
   };
   static String _screenName(String k, bool isAr) => (_screenNames[k] ?? '$k|$k').split('|')[isAr ? 0 : 1];
   static String _levelName(String l, bool isAr) => switch (l) { 'READ' => isAr ? 'قراءة فقط' : 'Read only', 'WRITE' => isAr ? 'قراءة وكتابة' : 'Read & write', _ => isAr ? 'مخفية' : 'Hidden' };

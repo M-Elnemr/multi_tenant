@@ -242,16 +242,27 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
             final p = _setup == null ? null : progressOf(_setup);
             final hot = p != null && ctx.can('settings.manage');
             return Column(children: [
-              if (hot) Material(
-                color: p.complete ? const Color(0xFF10B981) : const Color(0xFFFACC15),
-                child: InkWell(onTap: _openSetup, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), child: Row(children: [
-                  Icon(p.complete ? Icons.check_circle_rounded : Icons.auto_awesome_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(ar ? 'أهم إعدادات الموقع' : 'Key site settings', style: TextStyle(fontWeight: FontWeight.w900, color: p.complete ? Colors.white : const Color(0xFF14213D)))),
-                  if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text(ar ? 'باقي ${p.left}' : '${p.left} left', style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900, fontSize: 12))),
-                  Icon(ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
-                ]))),
-              ),
+              if (hot) FadeSlideIn(dy: -10, child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                child: Material(
+                  color: Colors.transparent,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: LinearGradient(colors: p.complete ? const [Color(0xFF0E9F6E), Color(0xFF34D399)] : const [Color(0xFFFACC15), Color(0xFFFDE68A)]),
+                      boxShadow: [BoxShadow(color: (p.complete ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))],
+                    ),
+                    child: InkWell(borderRadius: BorderRadius.circular(18), onTap: _openSetup, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Row(children: [
+                      Container(width: 34, height: 34, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.4), shape: BoxShape.circle), child: Icon(p.complete ? Icons.check_rounded : Icons.auto_awesome_rounded, size: 19, color: p.complete ? Colors.white : const Color(0xFF14213D))),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(ar ? 'أهم إعدادات الموقع' : 'Key site settings', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: p.complete ? Colors.white : const Color(0xFF14213D)))),
+                      if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text(ar ? 'باقي ${p.left}' : '${p.left} left', style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900, fontSize: 12))),
+                      const SizedBox(width: 4),
+                      Icon(ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
+                    ]))),
+                  ),
+                ),
+              )),
               Expanded(child: PanelShell(ctx: ctx, setupLeft: p?.left ?? 0, setupDone: p?.complete ?? false, onSetupChanged: _loadSetup,
                 profile: () => LawyerProfilePage(ctx: ctx, officeName: '${b['name']}', canSwitch: widget.canSwitch, onSwitch: () { Navigator.of(context).pop(); widget.onSwitch(); }, onSignOut: () { Navigator.of(context).pop(); widget.onSignOut(); }, embedded: true))),
             ]);

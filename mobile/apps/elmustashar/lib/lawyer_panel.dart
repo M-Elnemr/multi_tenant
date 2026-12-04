@@ -218,27 +218,34 @@ class _LawyerScheduleState extends State<LawyerSchedule> {
           TextButton(onPressed: () { setState(() { _day = DateTime(now.year, now.month, now.day); _weekStart = _startOfWeek(_day); _items = null; }); _load(); }, child: Text(_l('اليوم', 'Today'))),
           IconButton(onPressed: () => _week(1), icon: Icon(_ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded)),
         ])),
-        SizedBox(height: 84, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
-          for (final d in days) Padding(padding: const EdgeInsets.all(4), child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+        Padding(padding: const EdgeInsets.fromLTRB(10, 2, 10, 6), child: Row(children: [
+          for (final d in days) Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: InkWell(
+            borderRadius: BorderRadius.circular(18),
             onTap: () => setState(() => _day = d),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200), width: 54,
-              decoration: BoxDecoration(color: d == _day ? const Color(0xFF14213D) : Theme.of(context).cardColor, borderRadius: BorderRadius.circular(16), border: Border.all(color: d.year == now.year && d.month == now.month && d.day == now.day ? const Color(0xFFB08D57) : Colors.transparent, width: 2)),
+              duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, height: 78,
+              decoration: BoxDecoration(
+                color: d == _day ? const Color(0xFF14213D) : Theme.of(context).cardColor,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: d.year == now.year && d.month == now.month && d.day == now.day && d != _day ? const Color(0xFFB08D57) : Colors.transparent, width: 1.6),
+                boxShadow: [BoxShadow(color: const Color(0xFF14213D).withValues(alpha: d == _day ? 0.25 : 0.07), blurRadius: d == _day ? 14 : 8, offset: const Offset(0, 4))],
+              ),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Text(_ar ? const ['ن', 'ث', 'ر', 'خ', 'ج', 'س', 'ح'][d.weekday - 1] : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d.weekday - 1], style: TextStyle(fontSize: 12, color: d == _day ? Colors.white70 : const Color(0xFF6B7C8D))),
-                Text('${d.day}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: d == _day ? Colors.white : null)),
-                if (countOn(d) > 0) Container(margin: const EdgeInsets.only(top: 2), padding: const EdgeInsets.symmetric(horizontal: 6), decoration: BoxDecoration(color: const Color(0xFFB08D57), borderRadius: BorderRadius.circular(8)), child: Text('${countOn(d)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF14213D)))),
+                const SizedBox(height: 2),
+                Text('${d.day}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: d == _day ? Colors.white : null)),
+                const SizedBox(height: 3),
+                AnimatedContainer(duration: const Duration(milliseconds: 200), width: countOn(d) > 0 ? 18 : 6, height: 6, decoration: BoxDecoration(color: countOn(d) > 0 ? const Color(0xFFB08D57) : Colors.transparent, borderRadius: BorderRadius.circular(6))),
               ]),
             ),
-          )),
+          ))),
         ])),
         Expanded(child: _error != null ? errorState(_error!, _load) : _items == null ? const Center(child: CircularProgressIndicator()) : RefreshIndicator(
           onRefresh: _load,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 6, 16, 96), children: [
             Text(_dayLabel(_day), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
             const SizedBox(height: 6),
-            if (todays.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Center(child: Text(_l('لا شيء في هذا اليوم — اضغط إضافة', 'Nothing on this day — tap Add'), style: const TextStyle(color: Color(0xFF6B7C8D))))),
+            if (todays.isEmpty) templateEmpty(context, _l('لا شيء في هذا اليوم — اضغط إضافة', 'Nothing on this day — tap Add'), icon: Icons.event_available_rounded),
             for (final i in todays) _CalTile(ctx: widget.ctx, item: i, onChanged: _load),
           ]),
         )),
@@ -573,7 +580,7 @@ class _LawyerCasesState extends State<LawyerCases> {
         return TemplateListCard(
           edge: k['outcome'] != 'NONE' ? legalTone(k['outcome']) : legalTone(k['status']),
           title: '${k['title']}',
-          subtitle: dotted(['${_no(k['number'])}${'${k['courtCaseNo'] ?? ''}'.isNotEmpty ? ' · ${k['courtCaseNo']}' : ''}', caseType(k['caseType']), k['court'], if ('${k['clientNames'] ?? ''}'.isNotEmpty) '👤 ${k['clientNames']}']),
+          subtitle: dotted(['${_no(k['number'])}', caseType(k['caseType']), if ('${k['clientNames'] ?? ''}'.isNotEmpty) '👤 ${k['clientNames']}']),
           trailing: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [legalPill(k['status']), if (k['outcome'] != 'NONE') Padding(padding: const EdgeInsets.only(top: 4), child: legalPill(k['outcome']))]),
           footer: next == null && due <= 0 ? null : Row(children: [
             if (next != null) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0x226366F1), borderRadius: BorderRadius.circular(8)), child: Text('📅 ${_dayLabel(next)} ${_hm(next)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF4338CA)))),
@@ -856,7 +863,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
       appBar: AppBar(
         title: Text('${c['title']}'),
         actions: [if (write) IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () async { if (await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => CaseFormPage(ctx: ctx, initial: c))) != null) await _load(); })],
-        bottom: TabBar(isScrollable: true, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
+        bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: const Color(0xFFD9B97F), unselectedLabelColor: const Color(0xB3FBF8F1), indicatorColor: const Color(0xFFD9B97F), dividerColor: Colors.transparent, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
       ),
       body: TabBarView(children: [
         RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -871,7 +878,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             const SizedBox(height: 8),
             LinearProgressIndicator(value: billed > 0 ? (paid / billed).clamp(0, 1).toDouble() : 0, minHeight: 6, borderRadius: BorderRadius.circular(6)),
           ]))),
-          if (write && closed) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0x22F59E0B), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF59E0B))), child: Row(children: [Expanded(child: Text(_l('القضية مغلقة. أعد فتحها للإضافة.', 'Closed case. Reopen it to add more.'), style: const TextStyle(fontWeight: FontWeight.w800))), FilledButton(onPressed: () => _set({'status': 'OPEN', 'outcome': 'NONE'}), child: Text(_l('إعادة فتح', 'Reopen')))])),
+          if (write && closed) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0x22F59E0B), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFF59E0B))), child: Row(children: [Expanded(child: Text(_l('القضية مغلقة. أعد فتحها للإضافة.', 'Closed case. Reopen it to add more.'), style: const TextStyle(fontWeight: FontWeight.w800))), FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: () => _set({'status': 'OPEN', 'outcome': 'NONE'}), child: Text(_l('إعادة فتح', 'Reopen')))])),
           if (write) ...[
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [

@@ -19,7 +19,7 @@ ap.add_argument("--slug", default="elhosseiny")
 ap.add_argument("--phone", required=True)
 ap.add_argument("--password", default=os.environ.get("DEMO_PASSWORD"))
 ap.add_argument("--connect", help="send requests here (e.g. http://localhost:8080) with the lawyer's Host header; for local runs")
-ap.add_argument("--stage", choices=["onboard", "seed", "all"], default="all")
+ap.add_argument("--stage", choices=["onboard", "seed", "all", "finish"], default="all")
 a = ap.parse_args()
 if not a.password:
     sys.exit("pass --password or set DEMO_PASSWORD")
@@ -180,7 +180,7 @@ def seed():
     k1 = api("POST", "/lawyer/cases", {"title": "نزاع توريد مع شركة الدلتا", "caseType": "COMMERCIAL", "court": "المحكمة الاقتصادية بالقاهرة", "circuit": "الدائرة الثالثة", "courtCaseNo": "1452 / 2026",
                                       "opponent": "شركة الدلتا للمقاولات", "clientRole": "PLAINTIFF", "agreedFeeMinor": 2500000, "clientIds": [c1["id"]], "description": "مطالبة بقيمة توريدات غير مسددة وتعويض عن التأخير."})
     k2 = api("POST", "/lawyer/cases", {"title": "دعوى حضانة ونفقة", "caseType": "FAMILY", "court": "محكمة الأسرة بمدينة نصر", "courtCaseNo": "873 / 2026", "clientRole": "PLAINTIFF", "agreedFeeMinor": 1200000, "clientIds": [c2["id"]]})
-    k3 = api("POST", "/lawyer/cases", {"title": "جنحة شيك بدون رصيد", "caseType": "CRIMINAL", "court": "محكمة جنح قصر النيل", "status": "CLOSED", "outcome": "WON", "agreedFeeMinor": 800000, "clientIds": [c3["id"]], "clientRole": "ACCUSED"})
+    k3 = api("POST", "/lawyer/cases", {"title": "جنحة شيك بدون رصيد", "caseType": "CRIMINAL", "court": "محكمة جنح قصر النيل", "agreedFeeMinor": 800000, "clientIds": [c3["id"]], "clientRole": "ACCUSED"})
     k4 = api("POST", "/lawyer/cases", {"title": "دراسة عقد شراكة", "caseType": "CONTRACTS", "status": "UNDER_STUDY", "agreedFeeMinor": 300000, "clientIds": [c1["id"]]})
     for k, steps in [(k1, [(2, "HEARING", "الجلسة الثانية — تقديم مستندات التوريد", "المحكمة الاقتصادية — قاعة ٤"), (16, "DEADLINE", "آخر ميعاد لتقديم المذكرة الختامية", "")]),
                      (k2, [(1, "HEARING", "جلسة سماع الشهود", "محكمة الأسرة بمدينة نصر"), (9, "MEETING", "اجتماع مع الموكلة لمراجعة تقرير الأخصائي", "المكتب")])]:
@@ -194,11 +194,37 @@ def seed():
     api("POST", f"/lawyer/cases/{k2['id']}/payments", {"amountMinor": 600000, "method": "INSTAPAY", "clientId": c2["id"]})
     api("POST", f"/lawyer/cases/{k3['id']}/payments", {"amountMinor": 800000, "method": "CASH", "clientId": c3["id"]})
     api("POST", "/lawyer/schedule/notes", {"startsAt": iso((now + timedelta(days=1)).replace(hour=6, minute=0)), "title": "تجهيز مذكرة الدفاع في قضية الدلتا", "caseId": k1["id"]})
+    api("PUT", f"/lawyer/cases/{k3['id']}/status", {"status": "CLOSED", "outcome": "WON"})   # closed last: a closed case takes no more steps, actions or payments
     _ = k4
     print("seeded", site)
+
+
+def finish():
+    """Resumes a seed that stopped half way (e.g. before the closed-case rule): adds what is missing to the cases already created, then closes the won case."""
+    tok = call("POST", site, "/api/v1/auth/login", {"identifier": PHONE, "password": a.password})["accessToken"]
+    api = lambda m, path, body=None: call(m, site, "/api/v1" + path, body, tok)
+    now = datetime.now(timezone.utc)
+    iso = lambda d: d.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    rowsof = lambda r: r if isinstance(r, list) else r.get("data") or r.get("items") or r.get("content") or []
+    rows = rowsof(api("GET", "/lawyer/cases?pageSize=100"))
+    by = {r["title"]: r for r in rows}
+    k1, k2, k3 = by["نزاع توريد مع شركة الدلتا"], by["دعوى حضانة ونفقة"], by["جنحة شيك بدون رصيد"]
+    cby = {c["name"]: c for c in rowsof(api("GET", "/lawyer/clients?pageSize=100"))}
+    c1, c2, c3 = cby["شركة النيل للتوريدات"], cby["منى السيد إبراهيم"], cby["خالد عبد الرحمن"]
+    if k3.get("status") == "CLOSED":
+        api("PUT", f"/lawyer/cases/{k3['id']}/status", {"status": "UNDER_STUDY"})   # reopen to finish its record
+    api("POST", f"/lawyer/cases/{k3['id']}/actions", {"title": "حضور جلسة الحكم — براءة", "notes": "صدر الحكم ببراءة الموكل."})
+    api("POST", f"/lawyer/cases/{k1['id']}/payments", {"amountMinor": 1500000, "method": "TRANSFER", "clientId": c1["id"], "note": "دفعة أولى"})
+    api("POST", f"/lawyer/cases/{k2['id']}/payments", {"amountMinor": 600000, "method": "INSTAPAY", "clientId": c2["id"]})
+    api("POST", f"/lawyer/cases/{k3['id']}/payments", {"amountMinor": 800000, "method": "CASH", "clientId": c3["id"]})
+    api("POST", "/lawyer/schedule/notes", {"startsAt": iso((now + timedelta(days=1)).replace(hour=6, minute=0)), "title": "تجهيز مذكرة الدفاع في قضية الدلتا", "caseId": k1["id"]})
+    api("PUT", f"/lawyer/cases/{k3['id']}/status", {"status": "CLOSED", "outcome": "WON"})
+    print("finished", site)
 
 
 if a.stage in ("onboard", "all"):
     onboard()
 if a.stage in ("seed", "all"):
     seed()
+if a.stage == "finish":
+    finish()
