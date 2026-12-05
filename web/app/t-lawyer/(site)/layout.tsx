@@ -19,7 +19,7 @@ import { LN_TEMPLATES } from "@/components/lawyer/templates/registry"; // DR-B
 export default async function LawyerSiteLayout({ children }: { children: React.ReactNode }) {
   // DR-B: the five new templates bring their own header, footer and fonts
   const ln = await buildLnCtx();
-  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell>; }
+  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <><SiteThemeStyle theme={(ln.p as WithSiteTheme).siteTheme} /><T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell></>; } // the owner's colours apply to every ln-* design (they read the --c-* tokens)
   const { t, locale } = await getT();
   const info = await resolveHost(await currentHost());
   const p = await backendJson<LawyerSite>("/lawyer/public/profile").catch(() => null);

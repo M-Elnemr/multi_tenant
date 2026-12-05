@@ -16,6 +16,7 @@ import BrandingCard from "@/components/dashboard/branding";
 import { useToast } from "@/components/toast";
 import { Eyebrow, LinkButton } from "@/components/lawyer/kit";
 import { SeoCard } from "@/components/lawyer/seo-card";
+import ThemeEditor from "@/components/dashboard/theme-editor";
 import { Button, ErrorText, Field, Input, Loading, PageHeader, Section, Select, Textarea } from "@/components/ui";
 
 type Area = { key: string; title: string; description: string; icon: string };
@@ -29,7 +30,7 @@ type Profile = {
 type Meta = { practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] };
 
 // the original ten designs plus IMPERIUM, ATELIER, NOIR and LEGACY (listed first): the other four ln-* designs are not offered (still valid ids, still render if a site has one)
-const TEMPLATES = [...LAWYER_TEMPLATE_IDS.filter((id) => id === "ln-imperium" || id === "ln-atelier" || id === "ln-noir" || id === "ln-legacy"), ...LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-"))].map((id) => ({ id, bg: LAWYER_LOOKS[id].bg, accent: LAWYER_LOOKS[id].accent, hero: LAWYER_LOOKS[id].hero }));
+const TEMPLATES = [...LAWYER_TEMPLATE_IDS.filter((id) => id === "ln-imperium" || id === "ln-atelier" || id === "ln-noir" || id === "ln-legacy"), ...LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-") && id !== "marble")].map((id) => ({ id, bg: LAWYER_LOOKS[id].bg, accent: LAWYER_LOOKS[id].accent, hero: LAWYER_LOOKS[id].hero }));
 const AREA_ICONS = ["⚖️", "🛡️", "👪", "🏢", "👷", "🏠", "🏛️", "📊", "📜", "✍️", "💡", "🧾", "🤝", "🔨", "📁"];
 
 /** List editor: rows of small inputs with add / remove / move up. */
@@ -107,6 +108,8 @@ function Website() {
             ))}
           </div>
         </Section>
+
+        <ThemeEditor key={p.template} />
 
         <Section title={t("lw.web.identity")} icon="doctor">
           <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
@@ -188,7 +191,7 @@ function Website() {
           </div>
         </Section>
       </fieldset>
-      <div className="mt-5"><BrandingCard /></div>
+      <div className="mt-5"><BrandingCard theme={false} /></div>
       <div className="sticky bottom-3 z-10 mt-5 flex items-center gap-3 rounded-[16px] bg-surface/90 p-2 shadow-card backdrop-blur">
         {saved && !draft && <span className="ps-2 inline-flex items-center gap-1 text-[13px] font-semibold text-emerald-700"><Icon name="check" className="h-4 w-4" />{t("lw.web.saved")}</span>}
         {fe.any ? <p className="text-sm font-medium text-red-700">{t("form.fixMarked")}</p> : <ErrorText error={save.error} />}

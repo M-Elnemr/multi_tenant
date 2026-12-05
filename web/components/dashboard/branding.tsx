@@ -11,7 +11,7 @@ import ThemeEditor from "./theme-editor";
 type B = { primaryColor: string; secondaryColor: string; logoFileId?: string; locale: string };
 
 /** Colours + logo + default language. Branding only changes design tokens; it can never inject code. */
-export default function BrandingCard() {
+export default function BrandingCard({ theme = true }: { theme?: boolean }) {
   const t = useT();
   const { data, reload } = useApi<B>("tenant/branding");
   const [edited, setF] = useState<B | null>(null);
@@ -39,7 +39,7 @@ export default function BrandingCard() {
       {saved && <Alert tone="green">{t("common.saved")}</Alert>}
       <Button loading={save.loading} onClick={() => { setSaved(false); void save.run(); }}>{t("common.save")}</Button>
     </Card>
-    <ThemeEditor />
+    {theme && <ThemeEditor />}
     </div>
   );
 }
