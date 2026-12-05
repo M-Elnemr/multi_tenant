@@ -8,6 +8,7 @@ import { lnHeritage } from "./ln-heritage";
 import { lnLegacy } from "./ln-legacy";
 import { lnNoir } from "./ln-noir";
 import { lnAtelier } from "./ln-atelier";
+import { lnImperium } from "./ln-imperium";
 
 /**
  * The five ln-* lawyer templates. Each has its own shell (header and footer) and home page; ln-global also has its own inner pages, the other four
@@ -22,4 +23,5 @@ export const LN_TEMPLATES: Record<LnId, LnTemplate> = {
   "ln-legacy": lnLegacy,
   "ln-noir": lnNoir,
   "ln-atelier": lnAtelier,
+  "ln-imperium": lnImperium,
 };

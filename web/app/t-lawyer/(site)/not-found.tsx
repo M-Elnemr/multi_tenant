@@ -2,11 +2,21 @@ import Link from "next/link";
 import RootNotFound from "@/app/not-found";
 import { buildLnCtx } from "@/components/lawyer/templates/shared/ctx";
 
-/** A missing page of a law office's site: branded like the office's design when it is on LEGACY, NOIR or ATELIER, the platform's plain 404 otherwise. */
+/** A missing page of a law office's site: branded like the office's design when it is on LEGACY, NOIR, ATELIER or IMPERIUM, the platform's plain 404 otherwise. */
 export default async function SiteNotFound() {
   const ctx = await buildLnCtx();
-  if (!ctx || !ctx.isLn || (ctx.id !== "ln-legacy" && ctx.id !== "ln-noir" && ctx.id !== "ln-atelier")) return <RootNotFound />;
+  if (!ctx || !ctx.isLn || (ctx.id !== "ln-legacy" && ctx.id !== "ln-noir" && ctx.id !== "ln-atelier" && ctx.id !== "ln-imperium")) return <RootNotFound />;
   const { t } = ctx;
+  if (ctx.id === "ln-imperium") return (
+    <section className="im-nf"><div className="im-wrap">
+      <p className="im-nf-n" aria-hidden="true">404</p>
+      <h1>{t("common.notFound")}</h1>
+      <div className="im-cta-row">
+        <Link href="/" className="im-btn"><span>{t("lnx.home")}</span></Link>
+        {ctx.p.practiceAreas.length > 0 && <Link href="/areas" className="im-btn im-btn-line"><span>{t("lws.areasEyebrow")}</span></Link>}
+      </div>
+    </div></section>
+  );
   if (ctx.id === "ln-atelier") return (
     <section className="at-nf"><div className="at-wrap">
       <p className="at-nf-n" aria-hidden="true">404</p>

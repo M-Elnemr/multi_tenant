@@ -28,8 +28,8 @@ type Profile = {
 };
 type Meta = { practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] };
 
-// the original ten designs plus ATELIER, NOIR and LEGACY (listed first): the other four ln-* designs are not offered (still valid ids, still render if a site has one)
-const TEMPLATES = [...LAWYER_TEMPLATE_IDS.filter((id) => id === "ln-atelier" || id === "ln-noir" || id === "ln-legacy"), ...LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-"))].map((id) => ({ id, bg: LAWYER_LOOKS[id].bg, accent: LAWYER_LOOKS[id].accent, hero: LAWYER_LOOKS[id].hero }));
+// the original ten designs plus IMPERIUM, ATELIER, NOIR and LEGACY (listed first): the other four ln-* designs are not offered (still valid ids, still render if a site has one)
+const TEMPLATES = [...LAWYER_TEMPLATE_IDS.filter((id) => id === "ln-imperium" || id === "ln-atelier" || id === "ln-noir" || id === "ln-legacy"), ...LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-"))].map((id) => ({ id, bg: LAWYER_LOOKS[id].bg, accent: LAWYER_LOOKS[id].accent, hero: LAWYER_LOOKS[id].hero }));
 const AREA_ICONS = ["⚖️", "🛡️", "👪", "🏢", "👷", "🏠", "🏛️", "📊", "📜", "✍️", "💡", "🧾", "🤝", "🔨", "📁"];
 
 /** List editor: rows of small inputs with add / remove / move up. */
