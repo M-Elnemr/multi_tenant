@@ -8,7 +8,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
 import type { LawyerSite } from "@/app/t-lawyer/(site)/types";
 
-export const LN_IDS = ["ln-global", "ln-boutique", "ln-advisory", "ln-digital", "ln-heritage"] as const;
+export const LN_IDS = ["ln-global", "ln-boutique", "ln-advisory", "ln-digital", "ln-heritage", "ln-legacy", "ln-noir", "ln-atelier"] as const;
 export type LnId = (typeof LN_IDS)[number];
 export const isLnId = (v: unknown): v is LnId => typeof v === "string" && (LN_IDS as readonly string[]).includes(v);
 

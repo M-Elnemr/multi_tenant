@@ -2,7 +2,7 @@
  * The ten website designs of a law office: the three original ones (kept, so no published office changes) and seven more. They differ in composition (how the hero is built) and in palette,
  * type and finish (lawyer.css, scoped to .lw[data-tpl]). The list must match LegalProfileService.TEMPLATES and V110.
  */
-export const LAWYER_TEMPLATE_IDS = ["classic", "modern", "heritage", "chambers", "justice", "marble", "gavel", "minimal", "emerald", "nocturne", "ln-global", "ln-boutique", "ln-advisory", "ln-digital", "ln-heritage"] as const; // DR-B: the last five are the new multi-page templates (components/lawyer/templates)
+export const LAWYER_TEMPLATE_IDS = ["classic", "modern", "heritage", "chambers", "justice", "marble", "gavel", "minimal", "emerald", "nocturne", "ln-global", "ln-boutique", "ln-advisory", "ln-digital", "ln-heritage", "ln-legacy", "ln-noir", "ln-atelier"] as const; // DR-B: the last five are the new multi-page templates (components/lawyer/templates)
 export type LawyerTemplateId = (typeof LAWYER_TEMPLATE_IDS)[number];
 export const isLawyerTemplate = (v: unknown): v is LawyerTemplateId => typeof v === "string" && (LAWYER_TEMPLATE_IDS as readonly string[]).includes(v);
 
@@ -30,5 +30,8 @@ export const LAWYER_LOOKS: Record<LawyerTemplateId, LawyerLook> = {
   "ln-boutique": { hero: "split", areas: "cards", services: "cards", process: "cards", reviews: "single", header: "center", bg: "linear-gradient(135deg,#fbf1e8,#eed6c4)", accent: "#5b2447" },
   "ln-advisory": { hero: "split", areas: "tiles", services: "table", process: "timeline", reviews: "grid", header: "slim", bg: "linear-gradient(135deg,#eef2f7,#cfd9e6)", accent: "#12467a" },
   "ln-digital": { hero: "center", areas: "chips", services: "cards", process: "inline", reviews: "grid", header: "slim", bg: "linear-gradient(135deg,#f3f1ff,#d9fbef)", accent: "#5b4bff" },
+  "ln-legacy": { hero: "editorial", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#101c2c,#17283b)", accent: "#b89a62" },
+  "ln-noir": { hero: "band", areas: "rows", services: "cards", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#0b0b0d,#1c1912)", accent: "#c9a96a" },
+  "ln-atelier": { hero: "editorial", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#f1eee7,#d9d5cc)", accent: "#263b32" },
   "ln-heritage": { hero: "editorial", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "center", bg: "linear-gradient(135deg,#f3eee3,#ded2b8)", accent: "#6e1423" },
 };

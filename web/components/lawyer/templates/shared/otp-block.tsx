@@ -5,7 +5,7 @@ import type { useLnBooking } from "./booking";
 type B = ReturnType<typeof useLnBooking>;
 
 /** WhatsApp number box (highlighted, with its hint) plus the code step when the office asks to confirm the number. `field` is the template's own label+input wrapper. */
-export function WaPhoneField({ b, prefix, children }: { b: B; prefix: "kx" | "lg"; children: React.ReactNode }) {
+export function WaPhoneField({ b, prefix, children }: { b: B; prefix: "kx" | "lg" | "lc" | "nx" | "at"; children: React.ReactNode }) {
   const { t, fe, otp } = b;
   return (
     <div className="wa-hl" data-field="phone">
