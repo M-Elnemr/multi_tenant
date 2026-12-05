@@ -23,6 +23,17 @@ export const TEMPLATE_PALETTES: Record<string, PaletteEntry> = {
   "cn-medtech": n("clinic", "#0891b2 #0e3a4a #22d3ee #f6fbfd #e6f4f8 #ffffff #0a2530 #4b6674 #0e7490 #ffffff #cfe6ee"),
   "cn-family": n("clinic", "#e8744f #7a3b2a #f6b73c #fffaf5 #fdeee0 #ffffff #3a241b #7a5d50 #bd4a28 #ffffff #f3dccb"),
   "cn-atelier": n("clinic", "#1c1c1c #8c7b66 #b89b6b #f7f5f1 #edeae4 #ffffff #1c1c1c #6a655d #1c1c1c #f7f5f1 #ded9d0"),
+  // the original ten lawyer designs: their own colours as a palette (so the colour picker starts from them), retired from the new-design list
+  "classic": { ...n("lawyer", "#0b1d3a #13294d #b8892b #f7f5f0 #e7e2d6 #ffffff #0f172a #5b6476 #b8892b #1a1405 #e7e2d6"), active: false },
+  "modern": { ...n("lawyer", "#ffffff #eef6f5 #0f766e #f8fafc #e2e8f0 #ffffff #0b1220 #5a6475 #0f766e #ffffff #e2e8f0"), active: false },
+  "heritage": { ...n("lawyer", "#2b1d14 #4a3221 #b07a3c #f4ece1 #e3d3bf #fffaf3 #2b1d14 #6b5646 #b07a3c #ffffff #e3d3bf"), active: false },
+  "chambers": { ...n("lawyer", "#1c2430 #2f3947 #b9985a #f3f1ec #ddd8cc #ffffff #1c2430 #5d6672 #b9985a #1a1405 #ddd8cc"), active: false },
+  "justice": { ...n("lawyer", "#4a0f1c #7a1f33 #c99a3e #faf4ef #ecd9d0 #fffdfa #2a0d14 #7a5a60 #c99a3e #2a1a00 #ecd9d0"), active: false },
+  "marble": { ...n("lawyer", "#f3f1ec #dedad1 #141414 #f7f6f3 #e4e1da #ffffff #141414 #66625c #141414 #ffffff #e4e1da"), active: false },
+  "gavel": { ...n("lawyer", "#17181c #2b2d34 #d64545 #f4f4f5 #e1e2e6 #ffffff #17181c #62656e #d64545 #ffffff #e1e2e6"), active: false },
+  "minimal": { ...n("lawyer", "#ffffff #f3f3f3 #111111 #ffffff #ececec #ffffff #111111 #6b6b6b #111111 #ffffff #ececec"), active: false },
+  "emerald": { ...n("lawyer", "#0c3a31 #14604f #c9a93f #f4f7f4 #d9e3dd #ffffff #0c2a24 #546a63 #c9a93f #1a1500 #d9e3dd"), active: false },
+  "nocturne": { ...n("lawyer", "#120f2b #2a2160 #8a78ff #f6f5fb #e1def2 #ffffff #17143a #615e86 #8a78ff #ffffff #e1def2"), active: false },
   // lawyers
   "ln-global": { ...n("lawyer", "#0f2a4a #1f3d63 #b08d3c #ffffff #f3f5f8 #ffffff #0e1a2b #4d5b70 #0f2a4a #ffffff #dce2ea"), active: false },
   "ln-boutique": { ...n("lawyer", "#5b2333 #3a1620 #c19a5b #fbf8f5 #f2ebe4 #fffdfb #2a1a1e #6e5a5f #5b2333 #ffffff #e5d9d0"), active: false },
@@ -59,7 +70,6 @@ export const TEMPLATE_PALETTES: Record<string, PaletteEntry> = {
     ...old("service", ["lumiere", "barbershop", "homefix", "fixit", "aqua", "sparkle", "garage", "pro", "slot", "bazaar"]),
     ...old("clinic", ["luxe", "persona", "dental", "derma", "center"]),
     ...kept("clinic", ["clear"]),   // kept on request (2026-11-23): the clinic now offers 5 new designs + this one
-    ...old("lawyer", ["classic", "modern", "heritage", "chambers", "justice", "marble", "gavel", "minimal", "emerald", "nocturne"]),
   ]),
 };
 

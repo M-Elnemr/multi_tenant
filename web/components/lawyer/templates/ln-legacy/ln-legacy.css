@@ -379,3 +379,12 @@
 .lc-btn-gold:hover .lc-arrow { transform: translateX(3px); }
 [dir="rtl"] .lc-btn-gold:hover .lc-arrow { transform: scaleX(-1) translateX(3px); }
 .lc-head .lc-btn-gold { min-block-size: 46px; padding-inline: 8px 18px; } .lc-head .lc-btn-gold .lc-arrow { padding: 7px; }
+
+/* Owner colours stay readable whatever is picked: the design is ivory with deep navy sections, so each colour is pulled into the range that works for its role. */
+@supports (color: oklch(from red l c h)) {
+  .lc {
+    --navy: oklch(from var(--c-primary, #101c2c) min(l, .3) c h); --navy2: oklch(from var(--c-secondary, #17283b) min(l, .34) c h); --gold: oklch(from var(--c-accent, #b89a62) clamp(.52, l, .78) c h);
+    --ivory: oklch(from var(--c-bg, #f7f4ee) max(l, .9) c h); --ivory2: oklch(from var(--c-bg-2, #ede8dd) clamp(.84, l, .96) c h); --paper: oklch(from var(--c-surface, #ffffff) max(l, .95) c h);
+    --ink: oklch(from var(--c-text, #282b30) min(l, .3) c h); --ink2: oklch(from var(--c-text-2, #5d6168) min(l, .5) c h); --line: oklch(from var(--c-border, #d9d2c5) max(l, .76) c h); --btn: oklch(from var(--c-btn-bg, #101c2c) min(l, .32) c h); --btn-on: #f7f4ee;
+  }
+}

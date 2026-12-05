@@ -325,3 +325,12 @@
 @media (max-width: 899px) { .at-lines-svg { inset-block-end: auto; inset-block-start: 90px; inline-size: 92vw; opacity: .55; } }
 /* the counting figure is always fully visible (the shared counter starts it faint, which fails contrast checks before it is seen) */
 .at-big span { opacity: 1 !important; }
+
+/* Owner colours stay readable whatever is picked: the design is light, so page tones stay pale, the forest and wine tones stay deep, text stays dark. */
+@supports (color: oklch(from red l c h)) {
+  .at {
+    --forest: oklch(from var(--c-primary, #263b32) min(l, .38) c h); --olive: oklch(from var(--c-secondary, #777d65) clamp(.45, l, .62) c h); --wine: oklch(from var(--c-accent, #713c45) min(l, .42) c h);
+    --stone-bg: oklch(from var(--c-bg, #f1eee7) max(l, .9) c h); --ivory: oklch(from var(--c-bg-2, #faf9f5) max(l, .94) c h); --paper: oklch(from var(--c-surface, #faf9f5) max(l, .94) c h); --stone: oklch(from var(--stone-bg) calc(l * .96) c h);
+    --ink: oklch(from var(--c-text, #292a27) min(l, .3) c h); --ink2: oklch(from var(--c-text-2, #5e6058) min(l, .48) c h); --line: oklch(from var(--c-border, #d9d5cc) max(l, .78) c h); --btn: oklch(from var(--c-btn-bg, #263b32) min(l, .38) c h); --btn-on: #faf9f5;
+  }
+}

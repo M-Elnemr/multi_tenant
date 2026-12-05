@@ -404,3 +404,12 @@ select.nx-in { appearance: auto; } .nx-in::placeholder { color: var(--text2); op
   .nx-mq-t { animation: none; } .nx-ent, .nx-w > span { animation: none; opacity: 1; transform: none; filter: none; }
 }
 .nx:lang(ar) .nx-foot-big { -webkit-text-stroke: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--gold2) 24%, transparent), transparent 80%); -webkit-background-clip: text; background-clip: text; }
+
+/* Owner colours stay readable whatever is picked: the design is dark, so each colour is pulled into the range that works on a dark page (page and panels dark, text light, accents bright). */
+@supports (color: oklch(from red l c h)) {
+  .nx {
+    --bg: oklch(from var(--c-bg, #0b0b0d) min(l, .24) c h); --bg2: oklch(from var(--c-bg-2, #131316) min(l, .28) c h); --surface: oklch(from var(--c-surface, #17171b) min(l, .3) c h);
+    --text: oklch(from var(--c-text, #f4efe6) max(l, .84) c h); --text2: oklch(from var(--c-text-2, #a39d92) max(l, .66) c h); --line: oklch(from var(--c-border, #2a2a2f) min(l, .4) c h);
+    --gold: oklch(from var(--c-accent, #c9a96a) max(l, .68) c h); --gold2: oklch(from var(--c-secondary, #e8d3a2) max(l, .8) c h); --btn: oklch(from var(--c-btn-bg, #c9a96a) max(l, .66) c h); --btn-on: #0b0b0d;
+  }
+}

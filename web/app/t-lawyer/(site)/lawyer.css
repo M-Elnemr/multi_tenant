@@ -101,3 +101,13 @@
 .lw[data-header="slim"] .lw-header { border-bottom: 2px solid var(--lw-accent); }
 .lw[data-header="slim"] .lw-header .lw-container { padding-block: .35rem; }
 .lw[data-header="slim"] .lw-nav a { text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; }
+
+/* The owner's colours reach the original designs too: when a palette is saved (or previewed) the layout sets data-themed and every --lw-* variable follows the --c-* tokens.
+   Where the browser supports relative colours each colour is also pulled into the range that stays readable for its role (pale page, dark text, button text chosen from the button colour). */
+.lw[data-themed][data-tpl] { --lw-bg: var(--c-bg); --lw-surface: var(--c-surface); --lw-ink: var(--c-text); --lw-mute: var(--c-text-2); --lw-line: var(--c-border); --lw-accent: var(--c-accent); --lw-accent-ink: var(--c-btn-text); --lw-hero: var(--c-primary); --lw-hero-2: var(--c-secondary); }
+@supports (color: oklch(from red l c h)) {
+  .lw[data-themed][data-tpl] {
+    --lw-bg: oklch(from var(--c-bg) max(l, .9) c h); --lw-surface: oklch(from var(--c-surface) max(l, .94) c h); --lw-ink: oklch(from var(--c-text) min(l, .3) c h); --lw-mute: oklch(from var(--c-text-2) min(l, .5) c h);
+    --lw-accent: oklch(from var(--c-accent) clamp(.4, l, .74) c h); --lw-accent-ink: oklch(from var(--lw-accent) clamp(0, (.62 - l) * 999, 1) 0 h); --lw-hero-ink: oklch(from var(--lw-hero) clamp(0, (.62 - l) * 999, 1) 0 h);
+  }
+}

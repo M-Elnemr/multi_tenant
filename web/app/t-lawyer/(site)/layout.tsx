@@ -8,7 +8,15 @@ import { getT } from "@/lib/i18n-server";
 import { fileUrl } from "@/lib/media";
 import { PreviewLinks } from "@/components/shop/templates/preview-links";
 import { resolveHost } from "@/lib/tenant";
-import { SiteThemeStyle, type WithSiteTheme } from "@/lib/site-theme";
+import { SiteThemeStyle, themeCss, type WithSiteTheme } from "@/lib/site-theme";
+import { defaultTokens } from "@/lib/template-palettes";
+import { sanitizeTokens, type SiteTheme } from "@/lib/theme";
+
+/** The saved colours laid over the design's own palette, so every token is always defined (a partial saved set never leaves a hole). */
+function mergedTheme(saved: SiteTheme | null | undefined, tpl: string): SiteTheme | null {
+  const s = sanitizeTokens(saved?.tokens);
+  return Object.keys(s).length ? { tokens: { ...defaultTokens(tpl), ...s } } : null;
+}
 import { whatsappLink } from "@/lib/whatsapp";
 import type { LawyerSite } from "./types";
 import "./lawyer.css";
@@ -19,7 +27,7 @@ import { LN_TEMPLATES } from "@/components/lawyer/templates/registry"; // DR-B
 export default async function LawyerSiteLayout({ children }: { children: React.ReactNode }) {
   // DR-B: the five new templates bring their own header, footer and fonts
   const ln = await buildLnCtx();
-  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <><SiteThemeStyle theme={(ln.p as WithSiteTheme).siteTheme} /><T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell></>; } // the owner's colours apply to every ln-* design (they read the --c-* tokens)
+  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <><SiteThemeStyle theme={mergedTheme((ln.p as WithSiteTheme).siteTheme, ln.id)} /><T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell></>; } // the owner's colours apply to every ln-* design (they read the --c-* tokens)
   const { t, locale } = await getT();
   const info = await resolveHost(await currentHost());
   const p = await backendJson<LawyerSite>("/lawyer/public/profile").catch(() => null);
@@ -31,10 +39,11 @@ export default async function LawyerSiteLayout({ children }: { children: React.R
     ...(p?.testimonials.length ? [{ href: "/#reviews", label: t("lws.nav.reviews") }] : []), { href: "/#contact", label: t("lws.nav.contact") },
   ];
   const year = new Date().getFullYear();
+  const themed = (await themeCss(mergedTheme((p as WithSiteTheme | null)?.siteTheme, tpl))) !== "";
   return (
-    <div className={`lw flex min-h-dvh flex-col ${templateFontVars}`} data-tpl={tpl} data-header={LAWYER_LOOKS[tpl as keyof typeof LAWYER_LOOKS]?.header ?? "bar"}>
+    <div className={`lw flex min-h-dvh flex-col ${templateFontVars}`} data-tpl={tpl} data-themed={themed ? "" : undefined} data-header={LAWYER_LOOKS[tpl as keyof typeof LAWYER_LOOKS]?.header ?? "bar"}>
       {inFrame && <PreviewLinks tpl={tpl} />}
-      <SiteThemeStyle theme={(p as WithSiteTheme | null)?.siteTheme} />
+      <SiteThemeStyle theme={mergedTheme((p as WithSiteTheme | null)?.siteTheme, tpl)} />
       <header className="lw-header">
         <div className="lw-container flex items-center justify-between gap-3 py-3">
           <Link href="/" className="flex min-w-0 items-center gap-3">

@@ -16,7 +16,7 @@ import BrandingCard from "@/components/dashboard/branding";
 import { useToast } from "@/components/toast";
 import { Eyebrow, LinkButton } from "@/components/lawyer/kit";
 import { SeoCard } from "@/components/lawyer/seo-card";
-import ThemeEditor from "@/components/dashboard/theme-editor";
+import { DesignPicker } from "@/components/lawyer/design-picker";
 import { Button, ErrorText, Field, Input, Loading, PageHeader, Section, Select, Textarea } from "@/components/ui";
 
 type Area = { key: string; title: string; description: string; icon: string };
@@ -25,7 +25,7 @@ type Profile = {
   officeAddress: string; officeCity: string; mapUrl: string; phone: string; whatsapp: string; email: string; template: string;
   practiceAreas: Area[]; languages: string[]; education: { title: string; place: string; year: string }[]; achievements: { value: string; label: string }[];
   testimonials: { name: string; text: string; rating: number }[]; faq: { q: string; a: string }[]; social: Record<string, string>;
-  governorate?: string; listedInDirectory?: boolean; googleReviewUrl?: string;
+  governorate?: string; listedInDirectory?: boolean; googleReviewUrl?: string; siteTheme?: { tokens: Record<string, string> } | null;
 };
 type Meta = { practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] };
 
@@ -95,21 +95,10 @@ function Website() {
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("lw.nav.website")} subtitle={t("lw.web.subtitle")} actions={<LinkButton href="/" icon="globe" external>{t("lw.web.view")}</LinkButton>} />
       <fieldset disabled={!write} className="min-w-0 space-y-5">
         <Section title={t("lw.web.design")} icon="palette">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {TEMPLATES.map((tp) => (
-              <button key={tp.id} type="button" onClick={() => void setNow({ template: tp.id })} className={`overflow-hidden rounded-2xl text-start ring-2 transition ${p.template === tp.id ? "ring-[var(--rail-accent)]" : "ring-line hover:ring-line-strong"}`}>
-                <div className="relative h-28 p-4" style={{ background: tp.bg }}>
-                  <div className="h-2 w-16 rounded-full" style={{ background: tp.accent }} /><div className="mt-3 h-3 w-32 rounded-full bg-white/70" /><div className="mt-2 h-2 w-24 rounded-full bg-white/40" />
-                  <div className="absolute bottom-3 end-3 h-7 w-16 rounded-lg" style={{ background: tp.accent }} />
-                  {p.template === tp.id && <span className="absolute start-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-[#14213d] shadow"><Icon name="check" className="h-4 w-4" /></span>}
-                </div>
-                <div className="bg-surface p-3"><p className="font-semibold text-ink">{t(`lw.tpl.${tp.id}`)}</p><p className="text-xs text-muted">{t(`lw.tpl.${tp.id}.d`)}</p><a href={`/?tpl=${tp.id}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline">{t("lw.tpl.preview")}</a></div>
-              </button>
-            ))}
-          </div>
+          <p className="mb-4 text-base text-muted">{t("lw.pick.hint")}</p>
+          <DesignPicker options={TEMPLATES} current={p.template} savedTokens={p.siteTheme?.tokens} write={write}
+            onSaved={(id, tokens) => { set({ template: id, siteTheme: tokens ? { tokens } : null }); toast(t("lw.pick.saved")); void reload(); }} />
         </Section>
-
-        <ThemeEditor key={p.template} />
 
         <Section title={t("lw.web.identity")} icon="doctor">
           <div className="grid gap-4 lg:grid-cols-[220px_1fr]">

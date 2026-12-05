@@ -297,3 +297,12 @@
 /* Arabic: the monumental Kufi is for large inscriptions; small headings are set in the text face so they stay easy to read */
 .im:lang(ar) :is(.im-step-h h2, .im-sum h3, .im-edu h3, .im-sub > h2, .im-note-b h2, .im-pil h3, .im-acc-i button, .im-sm, .im-empty h2, .im-who b, .im-dec-t h3, .im-seal b, .im-crest-t b, .im-wq blockquote p, .im-sheet nav a) { font-family: var(--sans); }
 .im:lang(ar) :is(.im-step-h h2, .im-sum h3, .im-edu h3, .im-sub > h2, .im-note-b h2, .im-pil h3, .im-sm, .im-empty h2, .im-dec-t h3) { font-weight: 600; }
+
+/* Owner colours stay readable whatever is picked: oxblood tones stay dark, brass and text stay light on the dark sections, the page tones stay deep. */
+@supports (color: oklch(from red l c h)) {
+  .im {
+    --ox: oklch(from var(--c-primary, #3b0d16) min(l, .3) c h); --ox2: oklch(from var(--c-secondary, #561522) min(l, .36) c h); --brass: oklch(from var(--c-accent, #b08d57) clamp(.6, l, .8) c h);
+    --night: oklch(from var(--c-bg, #2a090f) min(l, .24) c h); --night2: oklch(from var(--c-bg-2, #3b0d16) min(l, .3) c h); --deep: oklch(from var(--night) calc(l * .7) c h);
+    --ivory: oklch(from var(--c-text, #efe6d3) max(l, .86) c h); --mute: oklch(from var(--c-text-2, #c9bba0) max(l, .68) c h); --rule: oklch(from var(--c-border, #5c2a33) min(l, .42) c h); --btn: oklch(from var(--c-btn-bg, #b08d57) clamp(.6, l, .8) c h); --btn-on: #1b0609;
+  }
+}
