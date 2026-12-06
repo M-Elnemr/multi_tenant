@@ -2,7 +2,7 @@
  * The ten website designs of a law office: the three original ones (kept, so no published office changes) and seven more. They differ in composition (how the hero is built) and in palette,
  * type and finish (lawyer.css, scoped to .lw[data-tpl]). The list must match LegalProfileService.TEMPLATES and V110.
  */
-export const LAWYER_TEMPLATE_IDS = ["classic", "modern", "heritage", "chambers", "justice", "marble", "gavel", "minimal", "emerald", "nocturne", "ln-global", "ln-boutique", "ln-advisory", "ln-digital", "ln-heritage", "ln-legacy", "ln-noir", "ln-atelier", "ln-imperium"] as const; // DR-B: the last five are the new multi-page templates (components/lawyer/templates)
+export const LAWYER_TEMPLATE_IDS = ["classic", "modern", "heritage", "chambers", "justice", "marble", "gavel", "minimal", "emerald", "nocturne", "ln-global", "ln-boutique", "ln-advisory", "ln-digital", "ln-heritage", "ln-legacy", "ln-noir", "ln-atelier", "ln-imperium", "ln-monument"] as const; // DR-B: the last five are the new multi-page templates (components/lawyer/templates)
 export type LawyerTemplateId = (typeof LAWYER_TEMPLATE_IDS)[number];
 export const isLawyerTemplate = (v: unknown): v is LawyerTemplateId => typeof v === "string" && (LAWYER_TEMPLATE_IDS as readonly string[]).includes(v);
 
@@ -34,5 +34,6 @@ export const LAWYER_LOOKS: Record<LawyerTemplateId, LawyerLook> = {
   "ln-noir": { hero: "band", areas: "rows", services: "cards", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#0b0b0d,#1c1912)", accent: "#c9a96a" },
   "ln-atelier": { hero: "editorial", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#f1eee7,#d9d5cc)", accent: "#263b32" },
   "ln-imperium": { hero: "band", areas: "rows", services: "cards", process: "cards", reviews: "single", header: "center", bg: "linear-gradient(135deg,#3b0d16,#1b0a0e)", accent: "#b08d57" },
+  "ln-monument": { hero: "band", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#0b3a46,#02100f)", accent: "#c98e5e" },
   "ln-heritage": { hero: "editorial", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "center", bg: "linear-gradient(135deg,#f3eee3,#ded2b8)", accent: "#6e1423" },
 };

@@ -1,0 +1,2 @@
+# Theme assets
+- `monument-hero.jpg`: photograph of a bronze Lady Justice against the sky, from Unsplash (photo id `1734640672449-0d65faceb323`), used under the Unsplash License (free for commercial use, no attribution required). It is the default hero of the `ln-monument` lawyer design for offices that have not uploaded their own cover photo. Replace it with a commissioned or licensed image when one is chosen.

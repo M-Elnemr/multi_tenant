@@ -5,8 +5,18 @@ import { buildLnCtx } from "@/components/lawyer/templates/shared/ctx";
 /** A missing page of a law office's site: branded like the office's design when it is on LEGACY, NOIR, ATELIER or IMPERIUM, the platform's plain 404 otherwise. */
 export default async function SiteNotFound() {
   const ctx = await buildLnCtx();
-  if (!ctx || !ctx.isLn || (ctx.id !== "ln-legacy" && ctx.id !== "ln-noir" && ctx.id !== "ln-atelier" && ctx.id !== "ln-imperium")) return <RootNotFound />;
+  if (!ctx || !ctx.isLn || (ctx.id !== "ln-legacy" && ctx.id !== "ln-noir" && ctx.id !== "ln-atelier" && ctx.id !== "ln-imperium" && ctx.id !== "ln-monument")) return <RootNotFound />;
   const { t } = ctx;
+  if (ctx.id === "ln-monument") return (
+    <section className="mn-nf"><div className="mn-wrap">
+      <p className="mn-nf-n" aria-hidden="true">404</p>
+      <h1>{t("common.notFound")}</h1>
+      <div className="mn-cta-row">
+        <Link href="/" className="mn-cta"><span>{t("lnx.home")}</span></Link>
+        {ctx.p.practiceAreas.length > 0 && <Link href="/areas" className="mn-ghost"><span>{t("lws.areasEyebrow")}</span></Link>}
+      </div>
+    </div></section>
+  );
   if (ctx.id === "ln-imperium") return (
     <section className="im-nf"><div className="im-wrap">
       <p className="im-nf-n" aria-hidden="true">404</p>

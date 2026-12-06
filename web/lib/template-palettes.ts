@@ -43,6 +43,7 @@ export const TEMPLATE_PALETTES: Record<string, PaletteEntry> = {
   "ln-noir": n("lawyer", "#c9a96a #e8d3a2 #c9a96a #0b0b0d #131316 #17171b #f4efe6 #a39d92 #c9a96a #0b0b0d #2a2a2f"),
   "ln-atelier": n("lawyer", "#263b32 #777d65 #713c45 #f1eee7 #faf9f5 #faf9f5 #292a27 #5e6058 #263b32 #faf9f5 #d9d5cc"),
   "ln-imperium": n("lawyer", "#3b0d16 #561522 #b08d57 #2a090f #3b0d16 #4a1420 #efe6d3 #c9bba0 #b08d57 #2a090f #5c2a33"),
+  "ln-monument": n("lawyer", "#0b3a46 #124f5e #c98e5e #031314 #062022 #0a2a2d #f4ece0 #a7bcc0 #c98e5e #07171b #1b4147"),
   "ln-heritage": { ...n("lawyer", "#2f3b2f #5a4630 #a68a4b #f6f1e6 #ece4d2 #fbf8f0 #231f16 #675d49 #2f3b2f #f6f1e6 #ddd2b9"), active: false },
   // large shops
   "sn-editorial": n("store", "#141210 #6b5d4d #b45a3c #faf8f5 #f0ece6 #ffffff #141210 #6a635a #141210 #faf8f5 #e3ddd3"),
