@@ -7,6 +7,7 @@ import { statusTone, type Booking } from "@/lib/lawyer";
 import { Page, useAction, useApi, useMe } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
+import { BookingLawyer } from "@/components/lawyer/firm";
 import { Menu } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Chips, SearchBox } from "@/components/dashboard/filters";
@@ -84,6 +85,7 @@ export default function Bookings() {
                   {b.caseType && <p className="mt-2 inline-flex rounded-full bg-surface-2 px-2.5 py-0.5 text-[12px] font-semibold text-ink-2 ring-1 ring-line">{t("lws.caseType")}: {areaName(b.caseType)}</p>}
                   {b.topic && <p className="mt-2.5 line-clamp-3 rounded-[10px] bg-surface-2 px-3 py-2 text-[13px] leading-relaxed text-ink-2">“{b.topic}”</p>}
                   {b.decisionNote && <p className="mt-1.5 text-xs text-muted">{b.decisionNote}</p>}
+                  <BookingLawyer bookingId={b.id} assignedTo={b.assignedTo} lawyerName={b.lawyerName} onChanged={() => void reload()} />
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <span onClick={(e) => e.stopPropagation()}><ContactButtons phone={b.guestPhone} waText={t("lw.bk.waText", { name: b.guestName, code: b.code })} /></span>
                     <span dir="ltr" className="text-xs text-muted tnum">{b.guestPhone}</span>

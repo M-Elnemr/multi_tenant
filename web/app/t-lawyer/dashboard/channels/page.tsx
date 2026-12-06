@@ -38,7 +38,7 @@ function Channels() {
   const sp = useSearchParams();
   const router = useRouter();
   const { canWrite } = useMe();
-  const write = canWrite("settings");
+  const write = canWrite("channels");
   const [tab, setTab] = useState<Tab>((sp.get("tab") as Tab) || "meta");
   // a connect started from «ابدأ موقعك» returns there to pick the page
   useEffect(() => {

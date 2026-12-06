@@ -101,16 +101,16 @@ public class LegalClientPortalExtras {
 
     /** One line per client who wrote: the last message and how many are unread. */
     public List<Map<String, Object>> conversations(UUID tenantId) {
-        return Rows.camel(jdbc.sql("""
+        return Rows.camel(jdbc.sql(FirmScope.sc("""
                 SELECT c.id AS client_id, c.name, c.phone, m.body AS last_body, m.sender AS last_sender, m.created_at AS last_at,
                        (SELECT count(*) FROM legal.portal_messages u WHERE u.client_id = c.id AND u.sender = 'CLIENT' AND u.read_at IS NULL) AS unread
                 FROM legal.clients c JOIN LATERAL (SELECT body, sender, created_at FROM legal.portal_messages x WHERE x.client_id = c.id ORDER BY created_at DESC LIMIT 1) m ON TRUE
-                WHERE c.tenant_id = :t ORDER BY m.created_at DESC LIMIT 100
-                """).param("t", tenantId).query().listOfRows());
+                WHERE c.tenant_id = :t /*C:c.id*/ ORDER BY m.created_at DESC LIMIT 100
+                """)).param("t", tenantId).query().listOfRows());
     }
 
     public long unread(UUID tenantId) {
-        return jdbc.sql("SELECT count(*) FROM legal.portal_messages WHERE tenant_id = :t AND sender = 'CLIENT' AND read_at IS NULL").param("t", tenantId).query(Long.class).single();
+        return jdbc.sql(FirmScope.sc("SELECT count(*) FROM legal.portal_messages WHERE tenant_id = :t AND sender = 'CLIENT' AND read_at IS NULL /*C:portal_messages.client_id*/")).param("t", tenantId).query(Long.class).single();
     }
 
     public List<Map<String, Object>> officeThread(UUID tenantId, UUID clientId) {

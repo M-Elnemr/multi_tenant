@@ -18,6 +18,8 @@ public final class ScreenCatalog {
         Screen(String key, List<String> read, List<String> write) { this(key, read, write, List.of()); }
     }
 
+    /** Seeing (and writing) amounts of money: fees, payments, prices, totals. Hidden by default for hand-picked staff so a secretary can work without seeing the money. */
+    private static final Screen MONEY = new Screen("money", List.of("money.view"), List.of("money.manage"));
     private static final Screen REPORTS = new Screen("reports", List.of("report.read"), List.of());
     private static final Screen DOMAINS = new Screen("domains", List.of("domain.read"), List.of("domain.manage"));
     private static final Screen BILLING = new Screen("billing", List.of("billing.read"), List.of("billing.manage"));
@@ -36,7 +38,7 @@ public final class ScreenCatalog {
                     new Screen("shipping", List.of("carrier.read"), List.of("carrier.manage"), List.of("order.read")),
                     REPORTS,
                     new Screen("settings", List.of("settings.read", "shipping.read"), List.of("settings.manage", "shipping.manage")),
-                    DOMAINS, BILLING);
+                    DOMAINS, BILLING, MONEY);
 
     /** A service business: the same screens, with appointments (bookings) first. */
     private static final List<Screen> SERVICE = java.util.stream.Stream.concat(SHOP.stream().filter(x -> x.key().equals("bookings")), SHOP.stream().filter(x -> !x.key().equals("bookings"))).toList();
@@ -53,16 +55,20 @@ public final class ScreenCatalog {
                     new Screen("schedule", List.of("schedule.read"), List.of("schedule.manage")),
                     REPORTS,
                     new Screen("settings", List.of("settings.read"), List.of("settings.manage")),
-                    DOMAINS, BILLING),
+                    DOMAINS, BILLING, MONEY),
             "LAWYER", List.of(
                     new Screen("cases", List.of("legal.case.read"), List.of("legal.case.manage"), List.of("legal.client.read")),
                     new Screen("clients", List.of("legal.client.read"), List.of("legal.client.manage")),
                     new Screen("bookings", List.of("legal.booking.read"), List.of("legal.booking.manage")),
                     new Screen("schedule", List.of("legal.schedule.read"), List.of("legal.schedule.manage"), List.of("legal.case.read")),
-                    new Screen("finance", List.of("legal.finance.read"), List.of("legal.finance.manage")),
-                    REPORTS,
+                    new Screen("money", List.of("money.view", "legal.finance.read"), List.of("money.manage", "legal.finance.manage")),
+                    new Screen("start", List.of("legal.start.read"), List.of("legal.start.manage"), List.of()),
+                    new Screen("website", List.of("legal.website.read"), List.of("legal.website.manage")),
+                    new Screen("services", List.of("legal.services.read"), List.of("legal.services.manage")),
+                    new Screen("channels", List.of("legal.channels.read"), List.of("legal.channels.manage")),
+                    new Screen("whatsapp", List.of("legal.whatsapp.read"), List.of("legal.whatsapp.manage")),
                     new Screen("settings", List.of("settings.read"), List.of("settings.manage")),
-                    DOMAINS, BILLING));
+                    REPORTS, DOMAINS, BILLING));
 
     private ScreenCatalog() {}
 

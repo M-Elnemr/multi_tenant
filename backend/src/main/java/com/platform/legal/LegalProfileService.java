@@ -94,6 +94,13 @@ public class LegalProfileService {
         for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest", "waReport", "waBookingMessages", "waHearingReminders", "waReviewRequests", "botWhatsapp", "botWhatsappAll", "botMeta", "botWelcome", "postLibrary")) p.remove(k);
         p.put("services", services(tenantId, true));
         p.put("hours", hours(tenantId));
+        // an office with several lawyers shows them on its website (the owner's own profile stays the main one)
+        p.put("team", jdbc.sql("""
+                SELECT u.id AS key, trim(u.first_name || ' ' || coalesce(u.last_name, '')) AS name
+                FROM core.user_tenant_memberships m JOIN core.users u ON u.id = m.user_id
+                WHERE m.tenant_id = :t AND m.status = 'ACTIVE' AND u.status = 'ACTIVE' AND EXISTS (SELECT 1 FROM core.membership_roles mr JOIN core.roles r ON r.id = mr.role_id WHERE mr.membership_id = m.id AND r.code = 'LAWYER_FIRM')
+                ORDER BY m.created_at
+                """).param("t", tenantId).query().listOfRows().stream().map(r -> Map.of("key", String.valueOf(r.get("key")), "name", String.valueOf(r.get("name")))).toList());
         // SEO: the address search engines should treat as the real one (custom domain when verified, else the sub-domain), and the directory place
         p.put("canonicalHost", jdbc.sql("SELECT host FROM core.tenant_domains WHERE tenant_id = :t AND is_verified ORDER BY is_primary DESC, (kind = 'CUSTOM') DESC, created_at LIMIT 1")
                 .param("t", tenantId).query(String.class).optional().orElse(null));

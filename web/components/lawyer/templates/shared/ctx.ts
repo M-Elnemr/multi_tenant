@@ -55,7 +55,7 @@ export async function buildLnCtx(): Promise<LnCtx | null> {
   const lawyers: LnLawyer[] = [{
     key: "main", name, title: p.title, role: p.barLevel, bio: p.bio, photoUrl: p.photoUrl ?? null, barNumber: p.barNumber, barLevel: p.barLevel,
     years: p.yearsExperience, languages: p.languages, education: p.education,
-  }];
+  }, ...(p.team ?? []).map((m) => ({ key: m.key, name: m.name, title: "", role: "", bio: "", photoUrl: null, barNumber: "", barLevel: "", years: 0, languages: [], education: [] }))];
   const stats = p.achievements.length ? p.achievements : p.yearsExperience ? [{ value: `${p.yearsExperience.toLocaleString(locale === "ar" ? "ar-EG" : "en-US", { useGrouping: false })}+`, label: t("lws.years") }] : [];
   return {
     id, isLn, p, name, firm: info.kind === "TENANT" ? info.name : name, t, locale, currency: info.kind === "TENANT" ? info.currency : "EGP",

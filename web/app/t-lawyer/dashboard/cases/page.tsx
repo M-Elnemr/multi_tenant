@@ -118,7 +118,7 @@ function Cases() {
                   </Link>
                 </Td>
                 <Td><span className="flex flex-wrap gap-1"><Badge tone={statusTone[k.status]}>{t(`lw.status.${k.status}`)}</Badge>{k.outcome !== "NONE" && <Badge tone={statusTone[k.outcome]}>{t(`lw.outcome.${k.outcome}`)}</Badge>}</span></Td>
-                <Td><span className="block max-w-[12rem] truncate text-[13px] text-ink-2">{k.clientNames || "—"}</span></Td>
+                <Td><span className="block max-w-[12rem] truncate text-[13px] text-ink-2">{k.clientNames || "—"}</span>{k.lawyerNames && <span className="block max-w-[12rem] truncate text-[12px] text-muted"><Icon name="users" className="me-1 inline h-3 w-3" />{k.lawyerNames}</span>}</Td>
                 <Td>{k.nextStepAt ? <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2 tnum"><Icon name="calendar" className="h-3.5 w-3.5" style={{ color: BRASS }} />{new Date(k.nextStepAt).toLocaleString(intl, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span> : <span className="text-faint">—</span>}</Td>
                 <Td>{due > 0 ? <span className="text-[13px] font-semibold text-rose-700 tnum">{fmt(due)}</span> : k.billedMinor > 0 ? <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"><Icon name="check" className="h-3.5 w-3.5" />{t("lw.paidUp")}</span> : <span className="text-faint">—</span>}</Td>
                 <Td className="w-12 text-end"><span className="inline-block" onClick={(e) => e.stopPropagation()}>{items.length > 0 && <Menu items={items} label={t("common.more")} trigger={({ toggle, open }) => <DotsButton onClick={toggle} open={open} label={t("common.more")} />} />}</span></Td>

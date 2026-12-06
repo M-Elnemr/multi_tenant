@@ -43,11 +43,11 @@ public class TenantOnboardingController {
     public TenantOnboardingController(JdbcClient jdbc) { this.jdbc = jdbc; }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('settings.manage') or hasAuthority('settings.read')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','settings.read','legal.start.read','legal.start.manage')")
     public Map<String, Object> get() { return shape(read(TenantContext.require().id(), false)); }
 
     @PatchMapping
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.start.manage')")
     @Transactional
     public Map<String, Object> update(@RequestBody Patch p) {
         UUID tenantId = TenantContext.require().id();

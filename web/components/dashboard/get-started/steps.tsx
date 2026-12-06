@@ -6,7 +6,8 @@ import LawyerServices from "@/app/t-lawyer/dashboard/services/page";
 import ClinicServices from "@/app/t-clinic/dashboard/services/page";
 import { CLINIC_LOOKS, CLINIC_TEMPLATE_IDS } from "@/components/clinic/templates";
 import { api } from "@/lib/client";
-import { LAWYER_LOOKS, LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
+import { LAWYER_PICKER_TEMPLATES } from "@/lib/lawyer-templates";
+import { DesignPicker } from "@/components/lawyer/design-picker";
 import { fileUrl } from "@/lib/media";
 import { exampleServices, type BizType } from "@/lib/get-started/example-content";
 import { useApi } from "../../hooks";
@@ -22,7 +23,6 @@ import { FieldsStep, useStepSave, type FieldDef, type SaveResult, type StepCtx }
 import { DemoNotice, useL } from "./kit";
 import { STEP_KEYS } from "@/lib/get-started/step-keys";
 import { ConnectStep } from "./connect-step";
-import BrandingCard from "../branding";
 import { BookingStep, CredentialsStep, GoogleStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
 import { SalesStep, StoreGoogleStep, StorePostsStep, StoreWhatsAppStep } from "./shop-steps";
 import { ClinicBookingStep, ClinicDirectoryStep, ClinicWebsiteStep } from "./clinic-steps";
@@ -207,32 +207,16 @@ function AreasStep({ ctx }: { ctx: StepCtx }) {
   );
 }
 
-const LAWYER_DESIGNS = LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-"));
 function LawyerDesignStep({ ctx }: { ctx: StepCtx }) {
   const { L } = useL();
   const toast = useToast();
-  const profile = useApi<{ template?: string }>("lawyer/profile");
-  const [err, setErr] = useState<unknown>(null);
-  const pick = async (id: string) => { setErr(null); try { await api("lawyer/profile", { method: "PATCH", body: { template: id } }); await profile.reload(); await ctx.markDone(); toast(L("اتغيّر التصميم", "Design changed")); } catch (e) { setErr(e); } };
+  const profile = useApi<{ template?: string; siteTheme?: { tokens: Record<string, string> } | null }>("lawyer/profile");
   if (!profile.data) return <Loading variant="cards" />;
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">{L("اختار تصميم موقعك وبعدين اضغط «شاهد موقعك» تشوفه.", "Pick your website design, then press «See your website».")}</p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {LAWYER_DESIGNS.map((id) => {
-          const look = LAWYER_LOOKS[id], on = profile.data?.template === id;
-          return (
-            <button key={id} type="button" onClick={() => void pick(id)} className={`overflow-hidden rounded-2xl text-start ring-2 transition ${on ? "ring-amber-500" : "ring-line hover:ring-line-strong"}`}>
-              <div className="relative h-24 p-4" style={{ background: look.bg }}>
-                <div className="h-2 w-14 rounded-full" style={{ background: look.accent }} /><div className="mt-3 h-3 w-28 rounded-full bg-white/70" /><div className="mt-2 h-2 w-20 rounded-full bg-white/40" />
-                {on ? <span className="absolute start-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-white text-[#14213d] shadow"><Icon name="check" className="h-4 w-4" /></span> : null}
-              </div>
-              <div className="bg-surface p-3 text-sm font-semibold capitalize text-ink">{id}</div>
-            </button>
-          );
-        })}
-      </div>
-      <ErrorText error={err} />
+      <p className="text-sm text-muted">{L("اختار تصميم موقعك، وشوفه على موقعك الحقيقي وانت بتجرّب ألوانه، وبعدين احفظ.", "Pick your design, preview it on your own site while you try its colours, then save.")}</p>
+      <DesignPicker options={LAWYER_PICKER_TEMPLATES} current={profile.data.template ?? "classic"} savedTokens={profile.data.siteTheme?.tokens} write
+        onSaved={() => { void profile.reload(); void ctx.markDone(); toast(L("اتغيّر التصميم", "Design changed")); }} />
     </div>
   );
 }
@@ -303,7 +287,7 @@ const LAWYER_STEPS: StepDef[] = [
   { key: "proof", title: T("آراء الموكلين والأسئلة", "Testimonials and FAQ"), hint: T("آراء حقيقية وأسئلة شائعة بتزوّد ثقة الزائر وظهورك في جوجل.", "Real testimonials and common questions that raise trust and help Google."), icon: "star", render: (c) => <ProofStep ctx={c} /> },
   { key: "google", title: T("الظهور في جوجل والدليل", "Google and the directory"), hint: T("خلّي مكتبك يظهر في جوجل وفي دليل المحامين العام.", "Make your office appear on Google and in the public lawyers' directory."), icon: "globe", render: (c) => <GoogleStep ctx={c} /> },
   { key: "design", title: T("القالب والألوان", "Design and colours"), hint: T("اختار تصميم الموقع وألوانه.", "Pick the website design and its colours."), icon: "palette", siteHref: (_c, s) => (s.template ? `/?tpl=${s.template}` : "/"),
-    render: (c) => <div className="space-y-6"><LawyerDesignStep ctx={c} /><BrandingCard /></div> },
+    render: (c) => <Embedded ctx={c}><LawyerDesignStep ctx={c} /></Embedded> },
   { key: "connect", title: T("الربط والرد الآلي", "Connect and auto-reply"), hint: T("اربط فيسبوك وإنستجرام وفعّل البوت المجاني.", "Connect Facebook and Instagram and turn on the free bot."), icon: "chat", render: (c) => <ConnectStep ctx={c} /> },
 ];
 

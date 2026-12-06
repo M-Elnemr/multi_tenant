@@ -33,6 +33,8 @@ export type NavItem = {
   rail?: string; badge?: { path: string; field: string; tone?: "red" | "brand" };
   /** Highlighted (warm gradient) while the owner has neither finished nor dismissed «ابدأ موقعك»; used by that one item. */
   accent?: boolean;
+  /** Hidden for anyone who can already open this screen (the item is a shortcut for those who cannot). */
+  hideWhenScreen?: string;
 };
 
 /** One icon of the rail: a section of the menu. */
@@ -122,11 +124,11 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const canPay = ready && !!me && can("billing.manage");
   useEffect(() => { if (disabled && canPay && !onPay) router.replace("/dashboard/billing/pay"); }, [disabled, canPay, onPay, router]);
 
-  const open_ = useCallback((n: NavItem) => (!n.screen || canSee(n.screen)) && (!n.write || !n.screen || canWrite(n.screen)) && (!n.perm || (Array.isArray(n.perm) ? n.perm.some(can) : can(n.perm))), [can, canSee, canWrite]);
+  const open_ = useCallback((n: NavItem) => (!n.hideWhenScreen || !canSee(n.hideWhenScreen)) && (!n.screen || canSee(n.screen)) && (!n.write || !n.screen || canWrite(n.screen)) && (!n.perm || (Array.isArray(n.perm) ? n.perm.some(can) : can(n.perm))), [can, canSee, canWrite]);
   const allowed = useMemo(() => (me ? nav.filter((n) => (!disabled || n.href.startsWith("/dashboard/billing")) && open_(n)) : []), [nav, disabled, open_, me]);
   const baseBadge = useBadges(allowed);
   // «ابدأ موقعك»: highlighted while it is open, and the owner lands on it once per browser session until it is finished or dismissed
-  const ob = useApi<{ active: boolean; steps?: Record<string, { state?: string }> }>(ready && me && can("settings.manage") ? "tenant/onboarding" : null);
+  const ob = useApi<{ active: boolean; steps?: Record<string, { state?: string }> }>(ready && me && (can("settings.manage") || can("legal.start.read") || can("legal.start.manage")) ? "tenant/onboarding" : null);
   const progress = stepProgress(tenantType, ob.data?.steps);
   // law offices: the item is always highlighted (yellow with the steps left, green once everything is done) and the owner lands on it at every sign-in until it is complete.
   // Other businesses keep the older rule: highlighted while open (not finished or dismissed).
@@ -337,7 +339,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
           </header>
         )}
         <motion.main key={bleed ? "bleed" : path} initial={reduce || bleed ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
-          className={bleed ? "relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden pb-[var(--tabbar-h)] lg:pb-0" : "mx-auto w-full min-w-0 max-w-[90rem] flex-1 overflow-x-clip p-4 pb-24 sm:p-6 lg:px-10 lg:py-8 print:p-0"}>
+          className={bleed ? "relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden pb-[var(--tabbar-h)] lg:pb-0" : "mx-auto w-full min-w-0 max-w-[90rem] flex-1 overflow-x-clip p-4 pb-[calc(var(--tabbar-h)+var(--safe-b)+2.5rem)] sm:p-6 sm:pb-[calc(var(--tabbar-h)+var(--safe-b)+2.5rem)] lg:px-10 lg:py-8 print:p-0"}>
           <SwRegister />
           {!online && <div className="mb-4 flex shrink-0 items-center gap-2 rounded-[12px] bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-inset ring-amber-600/20 print:hidden"><Icon name="alert" className="h-4 w-4" />{t("offline.dashboard")}</div>}
           {disabled && !canPay
@@ -460,9 +462,9 @@ function Bell({ dark }: { dark?: boolean }) {
   const close = useCallback(() => setOpen(false), []);
   const btn = (
     <button ref={ref} type="button" onClick={() => setOpen((v) => !v)} aria-label={t("nav.notifications")}
-      className={dark ? "relative grid h-11 w-11 place-items-center rounded-[13px] text-[var(--rail-fg)] transition hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]" : "relative grid h-11 w-11 place-items-center rounded-[10px] text-muted"}>
+      className={dark ? "relative grid h-11 w-11 place-items-center overflow-hidden rounded-[13px] text-[var(--rail-fg)] transition hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]" : "relative grid h-11 w-11 place-items-center overflow-hidden rounded-[10px] text-muted"}>
       <Icon name="bell" className="h-[19px] w-[19px]" />
-      {count > 0 && <span aria-hidden className="absolute inset-0 animate-ping rounded-[13px] bg-amber-400/30" />}
+      {count > 0 && <span aria-hidden className="absolute inset-0 animate-pulse rounded-[13px] bg-amber-400/25 motion-reduce:animate-none" />}
       {count > 0 && <span className={`absolute end-1.5 top-1.5 flex h-4 min-w-4 animate-pop items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ${dark ? "ring-[var(--rail-bg)]" : "ring-surface"}`}>{count > 99 ? "99+" : count}</span>}
     </button>
   );

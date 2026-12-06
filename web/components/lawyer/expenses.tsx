@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { dateOnly, money } from "@/lib/format";
+import { dateOnly, moneyRaw } from "@/lib/format";
 import { useFieldErrors } from "@/lib/use-field-errors";
 import { useAction, useApi } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
@@ -21,7 +21,7 @@ export function ExpensesSection({ query, write, onChange }: { query: string; wri
   const fe = useFieldErrors();
   const [f, setF] = useState({ amount: "", category: "OTHER", spentOn: "", note: "" });
   const [del, setDel] = useState<Row | null>(null);
-  const fmt = (m: number) => money(m, currency, locale);
+  const fmt = (m: number) => moneyRaw(m, currency, locale);
   const add = useAction(async () => {
     const amountMinor = Math.round(Number(f.amount.replace(/[^\d.]/g, "")) * 100);
     if (!fe.check({ amountMinor: !(amountMinor > 0) && t("srv.Enter the amount spent") })) return;

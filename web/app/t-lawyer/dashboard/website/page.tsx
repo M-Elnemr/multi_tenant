@@ -2,7 +2,7 @@
 "use client";
 
 import { StarRating } from "@/components/lawyer/star-rating";
-import { LAWYER_LOOKS, LAWYER_TEMPLATE_IDS } from "@/lib/lawyer-templates";
+import { LAWYER_PICKER_TEMPLATES } from "@/lib/lawyer-templates";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
@@ -30,7 +30,7 @@ type Profile = {
 type Meta = { practiceAreas: { key: string; nameAr: string; nameEn: string; icon: string }[] };
 
 // the original ten designs plus MONUMENT, IMPERIUM, ATELIER, NOIR and LEGACY (listed first): the other four ln-* designs are not offered (still valid ids, still render if a site has one)
-const TEMPLATES = [...LAWYER_TEMPLATE_IDS.filter((id) => id === "ln-monument" || id === "ln-imperium" || id === "ln-atelier" || id === "ln-noir" || id === "ln-legacy"), ...LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-") && id !== "marble")].map((id) => ({ id, bg: LAWYER_LOOKS[id].bg, accent: LAWYER_LOOKS[id].accent, hero: LAWYER_LOOKS[id].hero }));
+const TEMPLATES = LAWYER_PICKER_TEMPLATES;
 const AREA_ICONS = ["⚖️", "🛡️", "👪", "🏢", "👷", "🏠", "🏛️", "📊", "📜", "✍️", "💡", "🧾", "🤝", "🔨", "📁"];
 
 /** List editor: rows of small inputs with add / remove / move up. */
@@ -89,7 +89,7 @@ function Website() {
   });
   if (loading && !data) return <Loading />;
   if (!p) return <ErrorText error={error} />;
-  const write = canWrite("settings");
+  const write = canWrite("website");
   return (
     <>
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("lw.nav.website")} subtitle={t("lw.web.subtitle")} actions={<LinkButton href="/" icon="globe" external>{t("lw.web.view")}</LinkButton>} />

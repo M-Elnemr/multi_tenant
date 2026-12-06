@@ -58,6 +58,11 @@ public class BillingService {
         if (store) wallet.credit(e.tenantId(), WalletService.WELCOME_POINTS_MINOR, "GIFT", "welcome-100", "100 free points", null);
     }
 
+    /** Value added tax on lawyers' subscriptions: 14%, added on the invoice and paid by the lawyer (the plan price is before tax). */
+    public static final int LAWYER_VAT_PERCENT = 14;
+
+    public static long vat(String tenantType, long netMinor) { return "LAWYER".equals(tenantType) ? Math.round(netMinor * LAWYER_VAT_PERCENT / 100.0) : 0; }
+
     public List<Map<String, Object>> plans(String tenantType) {
         return jdbc.sql("""
                 SELECT p.code, p.name, p.tenant_type, p.price_minor, p.currency, p.interval,
@@ -101,7 +106,9 @@ public class BillingService {
             throw BusinessException.badRequest("ALREADY_ON_PLAN", "You are already on this plan");
 
         UUID planId = (UUID) plan.get("id");
-        long price = ((Number) plan.get("price_minor")).longValue();
+        long net = ((Number) plan.get("price_minor")).longValue();
+        long vatMinor = vat(tenantType, net);
+        long price = net + vatMinor;
         String currency = (String) plan.get("currency");
         UUID invoiceId = UUID.randomUUID();
         String number = "INV-" + Instant.now().atZone(ZoneOffset.UTC).toLocalDate().toString().replace("-", "") + "-" + invoiceId.toString().substring(0, 6).toUpperCase();
@@ -111,7 +118,9 @@ public class BillingService {
                 """).param("id", invoiceId).param("t", tenantId).param("s", current.get("id")).param("n", number)
                 .param("c", currency).param("total", price).param("p", planId).update();
         jdbc.sql("INSERT INTO billing.subscription_invoice_items (invoice_id, description, amount_minor) VALUES (:i, :d, :a)")
-                .param("i", invoiceId).param("d", plan.get("name") + " - 1 month").param("a", price).update();
+                .param("i", invoiceId).param("d", plan.get("name") + " - 1 month").param("a", net).update();
+        if (vatMinor > 0) jdbc.sql("INSERT INTO billing.subscription_invoice_items (invoice_id, description, amount_minor) VALUES (:i, :d, :a)")
+                .param("i", invoiceId).param("d", "VAT " + LAWYER_VAT_PERCENT + "%").param("a", vatMinor).update();
 
         if (price == 0) {
             applyPaid(invoiceId);
@@ -227,7 +236,7 @@ public class BillingService {
      * upgrade now (the unused days of the current plan are credited against the new price) or from the next period.
      */
     public Map<String, Object> upgradeQuote(UUID tenantId, String planCode) {
-        var plan = jdbc.sql("SELECT code, price_minor, currency FROM billing.subscription_plans WHERE code = :c AND is_active").param("c", planCode).query().listOfRows().stream().findFirst()
+        var plan = jdbc.sql("SELECT code, price_minor, currency, tenant_type FROM billing.subscription_plans WHERE code = :c AND is_active").param("c", planCode).query().listOfRows().stream().findFirst()
                 .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Plan not found"));
         long full = ((Number) plan.get("price_minor")).longValue();
         Map<String, Object> out = new java.util.LinkedHashMap<>();
@@ -235,7 +244,10 @@ public class BillingService {
         out.put("fullMinor", full);
         out.put("currency", plan.get("currency"));
         var cur = runningPaid(tenantId);
-        if (cur == null || planCode.equals(cur.get("plan_code"))) { out.put("upgrade", false); out.put("creditMinor", 0L); out.put("dueNowMinor", full); return out; }
+        String type = String.valueOf(plan.get("tenant_type"));
+        out.put("vatPercent", "LAWYER".equals(type) ? LAWYER_VAT_PERCENT : 0);
+        out.put("fullVatMinor", vat(type, full));
+        if (cur == null || planCode.equals(cur.get("plan_code"))) { out.put("upgrade", false); out.put("creditMinor", 0L); out.put("dueNowMinor", full); out.put("dueNowVatMinor", vat(type, full)); return out; }
         Instant start = ((java.sql.Timestamp) cur.get("current_period_start")).toInstant(), end = ((java.sql.Timestamp) cur.get("current_period_end")).toInstant();
         long totalDays = Math.max(1, Math.round((end.toEpochMilli() - start.toEpochMilli()) / 86_400_000.0));
         long remaining = Math.min(totalDays, Math.max(0, (long) Math.ceil((end.toEpochMilli() - System.currentTimeMillis()) / 86_400_000.0)));
@@ -247,6 +259,7 @@ public class BillingService {
         out.put("totalDays", totalDays);
         out.put("creditMinor", credit);
         out.put("dueNowMinor", Math.max(0, full - credit));
+        out.put("dueNowVatMinor", vat(type, Math.max(0, full - credit)));
         return out;
     }
 

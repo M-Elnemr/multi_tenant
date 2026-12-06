@@ -5,8 +5,9 @@ export const OUTCOMES = ["WON", "LOST", "SETTLED"] as const;
 export const STEP_KINDS = ["HEARING", "DEADLINE", "FILING", "MEETING", "OTHER"] as const;
 export const PAY_METHODS = ["CASH", "TRANSFER", "INSTAPAY", "WALLET", "CHEQUE", "OTHER"] as const;
 
-export type CaseRow = { id: string; number: string; title: string; caseType: string; court: string; courtCaseNo: string; opponent: string; status: string; outcome: string; openedOn: string; closedOn?: string | null; clientNames?: string | null; nextStepAt?: string | null; billedMinor: number; paidMinor: number };
-export type Client = { id: string; name: string; phone: string; phone2?: string; email: string; nationalId?: string; address?: string; kind: "PERSON" | "COMPANY"; notes?: string; tags: string[]; caseCount?: number; openCases?: number; balanceMinor?: number; createdAt: string; portalEnabled?: boolean; portalLastLoginAt?: string | null };
+export type OfficeLawyer = { id: string; name: string };
+export type CaseRow = { id: string; lawyerNames?: string | null; lawyers?: OfficeLawyer[]; number: string; title: string; caseType: string; court: string; courtCaseNo: string; opponent: string; status: string; outcome: string; openedOn: string; closedOn?: string | null; clientNames?: string | null; nextStepAt?: string | null; billedMinor: number; paidMinor: number };
+export type Client = { lawyers?: OfficeLawyer[]; id: string; name: string; phone: string; phone2?: string; email: string; nationalId?: string; address?: string; kind: "PERSON" | "COMPANY"; notes?: string; tags: string[]; caseCount?: number; openCases?: number; balanceMinor?: number; createdAt: string; portalEnabled?: boolean; portalLastLoginAt?: string | null };
 export type Step = { id: string; kind: string; startsAt: string; durationMinutes: number; description: string; location: string; done: boolean; result: string };
 export type Action = { id: string; actionDate: string; title: string; notes: string; feeMinor: number; sharedWithClient?: boolean };
 export type Payment = { id: string; amountMinor: number; paidOn: string; method: string; note: string; clientId?: string | null; clientName?: string | null };
@@ -16,7 +17,7 @@ export type CaseDetail = Omit<CaseRow, "clientNames" | "nextStepAt"> & {
   clients: { id: string; name: string; phone: string; email: string; kind: string }[]; actions: Action[]; steps: Step[]; payments: Payment[]; documents: Doc[];
   notes: { id: string; startsAt: string; title: string; body: string }[]; actionFeesMinor: number; balanceMinor: number;
 };
-export type Booking = { id: string; code: string; guestName: string; guestPhone: string; topic: string; caseType?: string; startsAt: string; endsAt: string; status: string; decisionNote: string; clientId?: string | null; caseId?: string | null; serviceName?: string | null; mode?: string | null; priceMinor?: number | null; createdAt: string };
+export type Booking = { assignedTo?: string | null; lawyerName?: string | null; id: string; code: string; guestName: string; guestPhone: string; topic: string; caseType?: string; startsAt: string; endsAt: string; status: string; decisionNote: string; clientId?: string | null; caseId?: string | null; serviceName?: string | null; mode?: string | null; priceMinor?: number | null; createdAt: string };
 export type CalItem = { kind: "BOOKING" | "STEP" | "NOTE"; id: string; startsAt: string; endsAt: string; title: string; status?: string; stepKind?: string; location?: string; done?: boolean; body?: string; phone?: string; color?: string; allDay?: boolean; caseId?: string | null; caseNumber?: string | null; caseTitle?: string | null; code?: string };
 export type Service = { id: string; name: string; description: string; durationMinutes: number; priceMinor: number | null; mode: "OFFICE" | "ONLINE" | "PHONE"; isActive: boolean; sortOrder: number };
 

@@ -73,8 +73,9 @@ export default function BillingPage() {
                 <div key={p.code} className={`flex flex-col rounded-[18px] bg-surface p-5 ring-1 ${current ? "ring-2 ring-brand" : "ring-line"}`}>
                   <p className="text-[13px] font-semibold text-muted">{planLabel(t, p.code)}</p>
                   <p className="my-2 font-display text-[1.9rem] font-semibold leading-none text-ink tnum">{money(p.priceMinor, p.currency, locale)}<span className="ms-1.5 text-sm font-normal text-muted"> / {p.interval === "YEAR" ? t("billing.perYear") : t("pricing.month")}</span></p>
+                  {p.code.startsWith("LAWYER") && <p className="mb-2 text-xs text-muted">{t("pay.vatNote", { percent: "14", total: money(Math.round(p.priceMinor * 1.14), p.currency, locale) })}</p>}
                   {p.interval === "YEAR" && <p className="mb-2 text-sm font-semibold text-emerald-700">{t("billing.twoFree")} · {t("billing.orMonthly", { amount: money(Math.round(p.priceMinor / 12), p.currency, locale) })}</p>}
-                  <div className="mb-5 flex-1"><PlanBenefits type={p.code.startsWith("STORE") ? "STORE" : "CLINIC"} domain={p.features.custom_domain !== false && "custom_domain" in p.features} /></div>
+                  <div className="mb-5 flex-1"><PlanBenefits type={p.code.startsWith("STORE") ? "STORE" : p.code.startsWith("LAWYER") ? "LAWYER" : "CLINIC"} domain={p.features.custom_domain !== false && "custom_domain" in p.features} /></div>
                   <Link href={`/dashboard/billing/pay?plan=${p.code}`} className={`block rounded-[11px] py-2.5 text-center text-sm font-semibold transition active:scale-[.97] ${current ? "bg-surface-2 text-ink-2 ring-1 ring-line" : "bg-brand text-white hover:bg-brand-dark"}`}>
                     {current ? t("billing.current") : t("billing.choose")}
                   </Link>

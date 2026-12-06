@@ -9,6 +9,7 @@ import { statusTone, type CaseDetail, type Client } from "@/lib/lawyer";
 import { useAction, useApi, useMe } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
+import { LawyerAssign } from "@/components/lawyer/firm";
 import { CaseModal } from "@/components/lawyer/case-form";
 import { ClientModal } from "@/components/lawyer/client-modal";
 import { ClientAppCard } from "@/components/lawyer/client-app-card";
@@ -58,6 +59,7 @@ export default function ClientPage({ params }: { params: Promise<{ id: string }>
           </div>
         </div>
       </section>
+      <div className="print:hidden"><LawyerAssign path={`lawyer/clients/${id}`} current={c.lawyers ?? []} onSaved={() => void reload()} /></div>
       <div className="print:hidden"><KpiStrip items={[
         { label: t("lw.fin.billed"), value: fmt(c.billedMinor), icon: "receipt", tone: "slate" },
         { label: t("lw.fin.collected"), value: fmt(c.paidMinor), icon: "wallet", tone: "green" },

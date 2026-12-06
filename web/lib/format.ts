@@ -17,7 +17,20 @@ export function num(n: number, locale: Locale): string {
 }
 
 /** Money is stored as integer minor units (piastres): 19999 -> 199.99. A whole amount drops the ",00" (450 EGP, not 450.00 EGP): shorter and easier to read on a phone. */
+let moneyHidden = false;
+/** The signed-in staff member may not see money (the owner's choice): every amount on screen shows "—" instead. Set by the dashboard when it knows who is signed in. */
+export function setMoneyHidden(hidden: boolean) { moneyHidden = hidden; }
+export const MONEY_HIDDEN = "—";
+
 export function money(minor: number | null | undefined, currency: string, locale: Locale): string {
+  if (moneyHidden) return MONEY_HIDDEN;
+  if (minor === null || minor === undefined) return "-";
+  const whole = Math.abs(minor) % 100 === 0;
+  return stable(new Intl.NumberFormat(intl(locale), { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(minor / 100));
+}
+
+/** An amount the person typed or owns themselves (their own expenses): shown even when other amounts are hidden from them. */
+export function moneyRaw(minor: number | null | undefined, currency: string, locale: Locale): string {
   if (minor === null || minor === undefined) return "-";
   const whole = Math.abs(minor) % 100 === 0;
   return stable(new Intl.NumberFormat(intl(locale), { style: "currency", currency, minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(minor / 100));

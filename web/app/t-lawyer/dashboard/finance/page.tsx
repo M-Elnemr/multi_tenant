@@ -61,7 +61,7 @@ export default function Finance() {
             )}
           </Section>
         </div>
-        <ExpensesSection query={query} write={canWrite("finance")} onChange={() => void reload()} />
+        <ExpensesSection query={query} write={canWrite("money")} onChange={() => void reload()} />
       </Rise>}
     </div>
   );

@@ -59,9 +59,19 @@ public class StaffService {
 
     @Transactional
     public Invited invite(UUID actor, String firstName, String lastName, String phoneRaw, String email, String role, Map<String, String> access) {
+        return invite(actor, firstName, lastName, phoneRaw, email, role, access, false);
+    }
+
+    /** {@code firmLawyer}: a lawyer of a law office. They keep their own fixed role (so the data they see is limited to theirs) and do not count against the staff limit (the office plan counts lawyers instead). */
+    @Transactional
+    public Invited invite(UUID actor, String firstName, String lastName, String phoneRaw, String email, String role, Map<String, String> access, boolean firmLawyer) {
         TenantContext.Current t = TenantContext.require();
         boolean custom = access != null && !access.isEmpty();
-        if (custom) {
+        if (firmLawyer) {
+            access = validAccess(t.type(), access == null ? Map.of() : access);
+            role = "LAWYER_FIRM";
+            custom = true;
+        } else if (custom) {
             access = validAccess(t.type(), access);
             role = customStaffRole(t.type());
         } else if (role == null || !ASSIGNABLE.getOrDefault(t.type(), Set.of()).contains(role)) {
@@ -71,9 +81,9 @@ public class StaffService {
         long staffCount = jdbc.sql("""
                 SELECT count(DISTINCT m.id) FROM core.user_tenant_memberships m
                 JOIN core.membership_roles mr ON mr.membership_id = m.id JOIN core.roles r ON r.id = mr.role_id
-                WHERE m.tenant_id = :t AND m.status = 'ACTIVE' AND r.code NOT IN ('CUSTOMER','PATIENT','GUARDIAN')
+                WHERE m.tenant_id = :t AND m.status = 'ACTIVE' AND r.code NOT IN ('CUSTOMER','PATIENT','GUARDIAN','LAWYER_FIRM')
                 """).param("t", t.id()).query(Long.class).single();
-        entitlements.requireCapacity(t.id(), "max_staff", staffCount);
+        if (!firmLawyer) entitlements.requireCapacity(t.id(), "max_staff", staffCount);
         User u = users.findByPhone(phone).orElse(null);
         boolean needsActivation = false;
         if (u == null) {
@@ -135,6 +145,7 @@ public class StaffService {
         Membership m = memberships.findByUserIdAndTenantId(userId, t.id()).filter(x -> x.getStatus() != Membership.Status.REMOVED)
                 .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Member not found"));
         java.util.List<String> roles = rbac.roleCodes(m.getId());
+        if (roles.contains("LAWYER_FIRM")) throw BusinessException.badRequest("USE_OFFICE_LAWYERS", "Manage office lawyers from the office lawyers page");
         if (roles.stream().anyMatch(r -> r.endsWith("_OWNER"))) throw BusinessException.forbidden("CANNOT_EDIT_OWNER", "The owner always has full access");
         Map<String, String> clean = validAccess(t.type(), access == null ? Map.of() : access);
         // move off the fixed roles so the chosen screens are exactly what the employee gets
@@ -152,7 +163,7 @@ public class StaffService {
                        (SELECT string_agg(r.code, ',' ORDER BY r.code) FROM core.membership_roles mr JOIN core.roles r ON r.id = mr.role_id WHERE mr.membership_id = m.id) AS roles
                 FROM core.user_tenant_memberships m JOIN core.users u ON u.id = m.user_id
                 WHERE m.tenant_id = :t AND m.status <> 'REMOVED' AND EXISTS (
-                    SELECT 1 FROM core.membership_roles mr JOIN core.roles r ON r.id = mr.role_id WHERE mr.membership_id = m.id AND r.code NOT IN ('CUSTOMER','PATIENT','GUARDIAN'))
+                    SELECT 1 FROM core.membership_roles mr JOIN core.roles r ON r.id = mr.role_id WHERE mr.membership_id = m.id AND r.code NOT IN ('CUSTOMER','PATIENT','GUARDIAN','LAWYER_FIRM'))
                 ORDER BY m.created_at
                 """).param("t", tenantId).query().listOfRows());
         return rows.stream().map(r -> {

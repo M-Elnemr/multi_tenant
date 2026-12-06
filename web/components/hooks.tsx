@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/client";
+import { setMoneyHidden } from "@/lib/format";
 
 export type Page<T> = { data: T[]; meta: { page: number; pageSize: number; total: number; hasNext: boolean } };
 
@@ -48,6 +49,12 @@ export function useAction<A extends unknown[], R>(fn: (...args: A) => Promise<R>
 
 export type Me = { id: string; firstName: string; lastName: string; phone?: string; email?: string; roles: string[]; permissions: string[]; mustChangePassword?: boolean; screens?: Record<string, "READ" | "WRITE"> };
 
+/** A staff member of a business who was not given the "money" screen sees no amounts anywhere (the owner decides). Platform staff and customers are never affected. */
+function hideMoneyFor(me: Me | null) {
+  const screens = me?.screens ?? {};
+  setMoneyHidden(Object.keys(screens).length > 0 && !screens.money);
+}
+
 /** The signed-in person as last seen online (cleared on logout), so the dashboard opens with no internet. */
 export const ME_KEY = "dash-me";
 
@@ -57,7 +64,7 @@ export function useMe() {
     let alive = true;
     const load = () => {
       api<Me>("auth/me")
-        .then((me) => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch { /* private mode */ } if (alive) setState({ me, ready: true }); })
+        .then((me) => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch { /* private mode */ } hideMoneyFor(me); if (alive) setState({ me, ready: true }); })
         .catch((e: ApiError) => {
           // no internet: the dashboard keeps working read-only as the person last seen signed in (only a real "signed out" answer signs them out)
           let last: Me | null = null;

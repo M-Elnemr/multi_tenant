@@ -66,48 +66,48 @@ public class LawyerController {
 
     // ---- profile & website ---------------------------------------------------------------------------------------
     @GetMapping("/profile")
-    @PreAuthorize("hasAuthority('settings.read') or hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.read','settings.manage','legal.website.read','legal.website.manage','legal.start.read','legal.start.manage','legal.channels.read','legal.channels.manage','legal.services.read','legal.whatsapp.read','legal.whatsapp.manage')")
     public Map<String, Object> profile() { return profiles.profile(t()); }
 
     @PatchMapping("/profile")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.website.manage','legal.start.manage','legal.whatsapp.manage','legal.channels.manage')")
     public Map<String, Object> updateProfile(@RequestBody Map<String, Object> body, Authentication a) { return profiles.update(t(), user(a), body); }
 
     @GetMapping("/services")
-    @PreAuthorize("hasAuthority('settings.read') or hasAuthority('settings.manage') or hasAuthority('legal.booking.read')")
+    @PreAuthorize("hasAnyAuthority('settings.read','settings.manage','legal.booking.read','legal.services.read','legal.services.manage','legal.start.read','legal.start.manage')")
     public List<Map<String, Object>> services() { return profiles.services(t(), false); }
 
     @PostMapping("/services")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.services.manage','legal.start.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> createService(@RequestBody LegalProfileService.ServiceReq r, Authentication a) { return profiles.createService(t(), user(a), r); }
 
     @PutMapping("/services/{id}")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.services.manage','legal.start.manage')")
     public Map<String, Object> updateService(@PathVariable UUID id, @RequestBody LegalProfileService.ServiceReq r, Authentication a) { return profiles.updateService(t(), user(a), id, r); }
 
     @DeleteMapping("/services/{id}")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.services.manage','legal.start.manage')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteService(@PathVariable UUID id, Authentication a) { profiles.deleteService(t(), user(a), id); }
 
     @GetMapping("/hours")
-    @PreAuthorize("hasAuthority('legal.schedule.read') or hasAuthority('settings.read')")
+    @PreAuthorize("hasAnyAuthority('legal.schedule.read','settings.read','legal.start.read','legal.start.manage')")
     public Map<String, Object> hours() { return Map.of("hours", profiles.hours(t()), "timeOff", profiles.timeOff(t())); }
 
     public record HoursPut(List<LegalProfileService.HourReq> hours) {}
 
     @PutMapping("/hours")
-    @PreAuthorize("hasAuthority('legal.schedule.manage') or hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('legal.schedule.manage','settings.manage','legal.start.manage')")
     public List<Map<String, Object>> setHours(@RequestBody HoursPut r, Authentication a) { return profiles.setHours(t(), user(a), r.hours()); }
 
     @PostMapping("/time-off")
-    @PreAuthorize("hasAuthority('legal.schedule.manage') or hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('legal.schedule.manage','settings.manage','legal.start.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> addTimeOff(@RequestBody LegalProfileService.TimeOffReq r, Authentication a) { return profiles.addTimeOff(t(), user(a), r); }
 
     @DeleteMapping("/time-off/{id}")
-    @PreAuthorize("hasAuthority('legal.schedule.manage') or hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('legal.schedule.manage','settings.manage','legal.start.manage')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteTimeOff(@PathVariable UUID id) { profiles.deleteTimeOff(t(), id); }
 
@@ -206,7 +206,7 @@ public class LawyerController {
     public record WaEnableReq(Boolean acceptedRisk) {}
 
     @GetMapping("/whatsapp")
-    @PreAuthorize("hasAuthority('settings.read') or hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.read','settings.manage','legal.whatsapp.read','legal.whatsapp.manage','legal.start.read','legal.start.manage')")
     public Map<String, Object> whatsapp() {
         Map<String, Object> m = new java.util.LinkedHashMap<>(evolution.refresh(t()));
         m.put("waReport", profiles.profile(t()).get("waReport"));
@@ -214,20 +214,20 @@ public class LawyerController {
     }
 
     @PostMapping("/whatsapp/enable")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.whatsapp.manage','legal.start.manage')")
     public Map<String, Object> whatsappEnable(@RequestBody WaEnableReq r, Authentication a) { return evolution.enable(t(), user(a), Boolean.TRUE.equals(r.acceptedRisk())); }
 
     @GetMapping("/whatsapp/qr")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.whatsapp.manage','legal.start.manage')")
     public Map<String, Object> whatsappQr() { return evolution.qr(t()); }
 
     @PostMapping("/whatsapp/disable")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.whatsapp.manage','legal.start.manage')")
     public Map<String, Object> whatsappDisable(Authentication a) { return evolution.disable(t(), user(a)); }
 
     /** Sends tomorrow's report to the lawyer's own WhatsApp now (to try it). */
     @PostMapping("/whatsapp/report/send-now")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.whatsapp.manage','legal.start.manage')")
     public Map<String, Object> whatsappReportNow() { return Map.of("sent", reminders.sendWhatsAppReportNow(t())); }
 
     @DeleteMapping("/clients/{id}")
@@ -313,23 +313,23 @@ public class LawyerController {
     public Map<String, Object> finance(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to) { return cases.finance(t(), from, to); }
 
     @GetMapping("/expenses")
-    @PreAuthorize("hasAuthority('legal.finance.read')")
+    @PreAuthorize("hasAnyAuthority('legal.finance.read','legal.expense.own')")
     public Map<String, Object> expenses(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to, @RequestParam(required = false) String category,
                                         @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer pageSize) {
         return cases.expenses(t(), Page.of(page, pageSize), from, to, category);
     }
 
     @PostMapping("/expenses")
-    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    @PreAuthorize("hasAnyAuthority('legal.finance.manage','legal.expense.own')")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> addExpense(@RequestBody LegalCaseService.ExpenseReq r, Authentication a) { return cases.addExpense(t(), user(a), r); }
 
     @PutMapping("/expenses/{id}")
-    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    @PreAuthorize("hasAnyAuthority('legal.finance.manage','legal.expense.own')")
     public Map<String, Object> updateExpense(@PathVariable UUID id, @RequestBody LegalCaseService.ExpenseReq r, Authentication a) { return cases.updateExpense(t(), user(a), id, r); }
 
     @DeleteMapping("/expenses/{id}")
-    @PreAuthorize("hasAuthority('legal.finance.manage')")
+    @PreAuthorize("hasAnyAuthority('legal.finance.manage','legal.expense.own')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteExpense(@PathVariable UUID id, Authentication a) { cases.deleteExpense(t(), user(a), id); }
 
@@ -378,42 +378,42 @@ public class LawyerController {
 
     /** Whether the office's WhatsApp is linked, and the latest client messages with their state. */
     @GetMapping("/whatsapp/messages")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.whatsapp.manage','legal.start.manage')")
     public Map<String, Object> whatsappMessages() { UUID tenant = t(); return Map.of("linked", whatsapp.linked(tenant), "items", whatsapp.recent(tenant)); }
 
     // ---- Facebook / Instagram pages, comments and the menu assistant (no AI) ---------------------------------------
     @GetMapping("/social/channels")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public Map<String, Object> socialChannels() { UUID tenant = t(); return Map.of("channels", meta.channels(tenant), "loginAvailable", oauth.available()); }
 
     @PostMapping("/social/meta/start")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public Map<String, Object> socialStart(Authentication a) { return Map.of("url", oauth.startUrl(t(), user(a))); }
 
     @GetMapping("/social/meta/pending/{id}")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public List<Map<String, Object>> socialPending(@PathVariable UUID id, Authentication a) { return oauth.pending(t(), user(a), id); }
 
     public record ChooseReq(List<String> keys) {}
 
     @PostMapping("/social/meta/pending/{id}/connect")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public List<Map<String, Object>> socialChoose(@PathVariable UUID id, @RequestBody ChooseReq r, Authentication a) { return oauth.connectChosen(t(), user(a), id, r.keys()); }
 
     @DeleteMapping("/social/channels/{id}")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void socialDisconnect(@PathVariable UUID id, Authentication a) { meta.disconnect(t(), user(a), id); }
 
     @GetMapping("/social/comments/settings")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public Map<String, Object> commentSettings() { return comments.settings(t()); }
 
     public record CommentSettingsReq(String publicReply, String stampText, Boolean dmEnabled) {}
 
     /** Lawyers: the public reply is OFF or a fixed text (never AI); the private message opens the menu assistant. */
     @PutMapping("/social/comments/settings")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public Map<String, Object> saveCommentSettings(@RequestBody CommentSettingsReq r) {
         String mode = "STAMP".equalsIgnoreCase(r.publicReply()) ? "STAMP" : "OFF";
         return comments.saveSettings(t(), mode, r.stampText(), r.dmEnabled(), false);
@@ -421,7 +421,7 @@ public class LawyerController {
 
     /** The shared post library: what will be posted, the office's own signature line, and its library posts so far. */
     @GetMapping("/social/library")
-    @PreAuthorize("hasAuthority('settings.manage')")
+    @PreAuthorize("hasAnyAuthority('settings.manage','legal.channels.manage','legal.start.manage')")
     public Map<String, Object> library() { return library.overview(t()); }
 
     // ---- the client portal: messages and what is shared ------------------------------------------------------------
@@ -458,14 +458,14 @@ public class LawyerController {
 
     /** People who asked the assistant for the lawyer in the last days. */
     @GetMapping("/bot/handoffs")
-    @PreAuthorize("hasAuthority('legal.booking.read')")
+    @PreAuthorize("(hasAuthority('legal.booking.read')) and !hasAuthority('ROLE_LAWYER_FIRM')")
     public List<Map<String, Object>> botHandoffs() { return bot.handoffs(t()); }
 
     public record ResumeReq(String channel, String userKey) {}
 
     /** The lawyer is done: the assistant answers this person again. */
     @PostMapping("/bot/handoffs/resume")
-    @PreAuthorize("hasAuthority('legal.booking.manage')")
+    @PreAuthorize("(hasAuthority('legal.booking.manage')) and !hasAuthority('ROLE_LAWYER_FIRM')")
     public Map<String, Object> botResume(@RequestBody ResumeReq r) { bot.resume(t(), r.channel(), r.userKey()); return Map.of("ok", true); }
 
     private void requireLinked(UUID tenant) {

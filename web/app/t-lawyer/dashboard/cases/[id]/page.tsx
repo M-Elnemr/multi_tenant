@@ -10,6 +10,7 @@ import { useFieldErrors } from "@/lib/use-field-errors";
 import { useAction, useApi, useMe } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
+import { LawyerAssign } from "@/components/lawyer/firm";
 import { ConfirmDialog, Menu } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { uploadFile } from "@/components/uploader";
@@ -105,6 +106,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
             : <Button onClick={() => { setTab("timeline"); setStepEdit("new"); }}><Icon name="calendar" className="h-4 w-4" />{t("lw.step.add")}</Button>}
           <Menu items={caseMenu} label={t("common.more")} trigger={({ toggle, open }) => <Button variant="secondary" onClick={toggle} aria-expanded={open}><Icon name="edit" className="h-4 w-4" />{t("common.more")}</Button>} />
         </>} />
+      <LawyerAssign path={`lawyer/cases/${id}`} current={k.lawyers ?? []} onSaved={() => void reload()} />
 
       {/* Case file summary: next date in the diary, fees and balance */}
       <div className="grid gap-3 md:grid-cols-3">

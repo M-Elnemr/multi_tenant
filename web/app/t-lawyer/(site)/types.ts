@@ -1,4 +1,6 @@
 export type LawyerSite = {
+  /** The other lawyers of an office (the owner is the main profile). */
+  team?: { key: string; name: string }[];
   displayName: string; title: string; headline: string; bio: string; photoUrl?: string | null; coverUrl?: string | null; barNumber: string; barLevel: string; yearsExperience: number;
   officeAddress: string; officeCity: string; mapUrl: string; phone: string; whatsapp: string; email: string; template: string; bookingEnabled: boolean; slotMinutes: number;
   practiceAreas: { key: string; title: string; description: string; icon: string }[]; languages: string[]; education: { title: string; place: string; year: string }[];

@@ -37,3 +37,7 @@ export const LAWYER_LOOKS: Record<LawyerTemplateId, LawyerLook> = {
   "ln-monument": { hero: "band", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "bar", bg: "linear-gradient(135deg,#0b3a46,#02100f)", accent: "#c98e5e" },
   "ln-heritage": { hero: "editorial", areas: "rows", services: "table", process: "timeline", reviews: "single", header: "center", bg: "linear-gradient(135deg,#f3eee3,#ded2b8)", accent: "#6e1423" },
 };
+
+/** The designs offered in the owner's picker (the new ln-* designs first, then the original ones); other ln-* ids stay valid but are not offered. */
+export const LAWYER_PICKER_TEMPLATES = [...LAWYER_TEMPLATE_IDS.filter((id) => id === "ln-monument" || id === "ln-imperium" || id === "ln-atelier" || id === "ln-noir" || id === "ln-legacy"), ...LAWYER_TEMPLATE_IDS.filter((id) => !id.startsWith("ln-") && id !== "marble")]
+  .map((id) => ({ id, bg: LAWYER_LOOKS[id].bg, accent: LAWYER_LOOKS[id].accent, hero: LAWYER_LOOKS[id].hero }));

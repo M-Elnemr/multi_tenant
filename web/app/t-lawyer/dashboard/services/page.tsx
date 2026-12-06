@@ -19,7 +19,7 @@ export default function Services() {
   const { t, locale, currency } = useI18n();
   const toast = useToast();
   const { canWrite } = useMe();
-  const write = canWrite("settings");
+  const write = canWrite("services");
   const { data, loading, error, reload } = useApi<Service[]>("lawyer/services");
   const [edit, setEdit] = useState<Service | "new" | null>(null);
   const [confirm, setConfirm] = useState<Service | null>(null);

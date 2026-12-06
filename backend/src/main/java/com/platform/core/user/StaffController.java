@@ -50,7 +50,7 @@ public class StaffController {
     @org.springframework.web.bind.annotation.GetMapping("/screens")
     public java.util.List<Map<String, Object>> screens() {
         return com.platform.core.rbac.ScreenCatalog.screens(TenantContext.require().type()).stream()
-                .map(s -> Map.<String, Object>of("key", s.key(), "writable", !s.write().isEmpty())).toList();
+                .map(s -> Map.<String, Object>of("key", s.key(), "writable", !s.write().isEmpty(), "type", TenantContext.require().type())).toList();
     }
 
     @PostMapping("/{userId}/activation-pin")

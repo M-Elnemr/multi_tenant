@@ -197,17 +197,17 @@ public class LegalBookingService {
         DateRange.check(from, to);
         List<String> st = status == null || status.isBlank() ? List.of() : java.util.Arrays.stream(status.split(",")).map(String::trim).toList();
         String like = q == null || q.isBlank() ? null : "%" + q.trim() + "%";
-        String where = """
-                FROM legal.bookings b LEFT JOIN legal.services s ON s.id = b.service_id WHERE b.tenant_id = :t AND (:sn = 0 OR b.status = ANY(string_to_array(:ss, ',')))
+        String where = FirmScope.sc("""
+                FROM legal.bookings b LEFT JOIN legal.services s ON s.id = b.service_id WHERE b.tenant_id = :t /*B:b*/ AND (:sn = 0 OR b.status = ANY(string_to_array(:ss, ',')))
                 AND (CAST(:q AS varchar) IS NULL OR b.guest_name ILIKE CAST(:q AS varchar) OR b.guest_phone LIKE CAST(:q AS varchar) OR b.code ILIKE CAST(:q AS varchar) OR b.topic ILIKE CAST(:q AS varchar))
-                AND (NOT :up OR b.starts_at > now() - interval '1 hour') AND """ + DateRange.sql("b.starts_at", "t");
+                AND (NOT :up OR b.starts_at > now() - interval '1 hour') AND """) + DateRange.sql("b.starts_at", "t");
         java.util.function.UnaryOperator<JdbcClient.StatementSpec> bind = x -> x.param("t", tenantId).param("sn", st.size()).param("ss", String.join(",", st)).param("q", like).param("up", upcoming).param("from", from).param("to", to);
         long total = bind.apply(jdbc.sql("SELECT count(*) " + where)).query(Long.class).single();
-        var rows = bind.apply(jdbc.sql("SELECT b.id, b.code, b.guest_name, b.guest_phone, b.topic, b.case_type, b.starts_at, b.ends_at, b.status, b.decision_note, b.client_id, b.case_id, b.created_at, s.name AS service_name, s.mode, s.price_minor "
+        var rows = bind.apply(jdbc.sql("SELECT b.id, b.code, b.guest_name, b.guest_phone, b.topic, b.case_type, b.starts_at, b.ends_at, b.status, b.decision_note, b.client_id, b.case_id, b.assigned_to, (SELECT u.first_name FROM core.users u WHERE u.id = b.assigned_to) AS lawyer_name, b.created_at, s.name AS service_name, s.mode, s.price_minor "
                 + where + " ORDER BY CASE WHEN b.status = 'PENDING' THEN 0 ELSE 1 END, b.starts_at " + (upcoming ? "ASC" : "DESC") + " LIMIT :lim OFFSET :off"))
                 .param("lim", page.pageSize()).param("off", page.offset()).query().listOfRows();
         Map<String, Object> out = new LinkedHashMap<>(page.wrap(Rows.camel(rows), total));
-        out.put("counts", Rows.camel(jdbc.sql("SELECT count(*) FILTER (WHERE status = 'PENDING' AND starts_at > now()) AS pending, count(*) FILTER (WHERE status = 'APPROVED' AND starts_at > now()) AS approved FROM legal.bookings WHERE tenant_id = :t")
+        out.put("counts", Rows.camel(jdbc.sql(FirmScope.sc("SELECT count(*) FILTER (WHERE status = 'PENDING' AND starts_at > now()) AS pending, count(*) FILTER (WHERE status = 'APPROVED' AND starts_at > now()) AS approved FROM legal.bookings WHERE tenant_id = :t /*B:bookings*/"))
                 .param("t", tenantId).query().singleRow()));
         return out;
     }
@@ -280,13 +280,26 @@ public class LegalBookingService {
         if (caseId != null) cases.requireCase(tenantId, caseId);
         UUID client = cases.clientForPhone(tenantId, r.name(), phone);
         UUID id = jdbc.sql("""
-                INSERT INTO legal.bookings (tenant_id, code, service_id, client_id, case_id, guest_name, guest_phone, topic, starts_at, ends_at, status, source)
-                VALUES (:t, :c, :s, :cl, :k, :n, :p, :tp, :st, :en, 'APPROVED', 'OFFICE') RETURNING id
+                INSERT INTO legal.bookings (tenant_id, code, service_id, client_id, case_id, guest_name, guest_phone, topic, starts_at, ends_at, status, source, assigned_to)
+                VALUES (:t, :c, :s, :cl, :k, :n, :p, :tp, :st, :en, 'APPROVED', 'OFFICE', :as) RETURNING id
                 """).param("t", tenantId).param("c", code()).param("s", r.serviceId()).param("cl", client).param("k", caseId).param("n", r.name().trim()).param("p", phone)
-                .param("tp", r.topic() == null ? "" : r.topic().trim()).param("st", ts(r.startsAt())).param("en", ts(r.startsAt().plus(duration, ChronoUnit.MINUTES))).query(UUID.class).single();
+                .param("tp", r.topic() == null ? "" : r.topic().trim()).param("st", ts(r.startsAt())).param("en", ts(r.startsAt().plus(duration, ChronoUnit.MINUTES))).param("as", FirmScope.lawyerOnly()).query(UUID.class).single();
+        if (FirmScope.lawyerOnly() != null && client != null) jdbc.sql("INSERT INTO legal.client_lawyers (client_id, user_id, tenant_id) VALUES (:c, :u, :t) ON CONFLICT DO NOTHING").param("c", client).param("u", FirmScope.lawyerOnly()).param("t", tenantId).update();
         audit.record(actor, tenantId, "LEGAL_BOOKING_APPROVED", "legal_booking", id, "{\"by\":\"staff\"}");
         if (!phone.isEmpty()) events.publishEvent(new LegalEvents.BookingDecided(tenantId, id, client, "APPROVED", r.startsAt(), false, null));   // the client hears the time
         return Rows.camel(jdbc.sql("SELECT * FROM legal.bookings WHERE id = :i").param("i", id).query().singleRow());
+    }
+
+    /** The owner hands an appointment to one of the office's lawyers (or takes it back with null). */
+    @Transactional
+    public void assignBooking(UUID tenantId, UUID id, UUID lawyerId) {
+        if (lawyerId != null && jdbc.sql("""
+                SELECT count(*) FROM core.user_tenant_memberships m JOIN core.membership_roles mr ON mr.membership_id = m.id JOIN core.roles r ON r.id = mr.role_id
+                WHERE m.tenant_id = :t AND m.user_id = :u AND m.status = 'ACTIVE' AND r.code IN ('LAWYER_OWNER','LAWYER_FIRM')
+                """).param("t", tenantId).param("u", lawyerId).query(Long.class).single() == 0)
+            throw BusinessException.badRequest("NOT_AN_OFFICE_LAWYER", "Choose a lawyer of this office");
+        if (jdbc.sql("UPDATE legal.bookings SET assigned_to = :a, updated_at = now() WHERE id = :i AND tenant_id = :t").param("a", lawyerId).param("i", id).param("t", tenantId).update() == 0)
+            throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Booking not found");
     }
 
     // ---- schedule ------------------------------------------------------------------------------------------------------
@@ -299,21 +312,21 @@ public class LegalBookingService {
         if (ChronoUnit.DAYS.between(f, t) > 400) throw BusinessException.badRequest("VALIDATION_ERROR", "Choose up to a year").field("to");
         Instant s = f.atStartOfDay(tz).toInstant(), e = t.plusDays(1).atStartOfDay(tz).toInstant();
         List<Map<String, Object>> out = new ArrayList<>();
-        for (var r : jdbc.sql("""
+        for (var r : jdbc.sql(FirmScope.sc("""
                 SELECT b.id, b.starts_at, b.ends_at, b.status, b.guest_name, b.guest_phone, b.topic, b.code, b.case_id, k.number AS case_number, sv.name AS service_name
                 FROM legal.bookings b LEFT JOIN legal.cases k ON k.id = b.case_id LEFT JOIN legal.services sv ON sv.id = b.service_id
-                WHERE b.tenant_id = :t AND b.status IN ('PENDING','APPROVED','DONE') AND b.starts_at < :e AND b.ends_at > :s
-                """).param("t", tenantId).param("s", ts(s)).param("e", ts(e)).query().listOfRows()) {
+                WHERE b.tenant_id = :t /*B:b*/ AND b.status IN ('PENDING','APPROVED','DONE') AND b.starts_at < :e AND b.ends_at > :s
+                """)).param("t", tenantId).param("s", ts(s)).param("e", ts(e)).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("kind", "BOOKING"); m.put("id", r.get("id")); m.put("startsAt", inst(r.get("starts_at"))); m.put("endsAt", inst(r.get("ends_at")));
             m.put("title", r.get("guest_name") + (r.get("service_name") == null ? "" : " — " + r.get("service_name"))); m.put("status", r.get("status"));
             m.put("phone", r.get("guest_phone")); m.put("body", r.get("topic")); m.put("caseId", r.get("case_id")); m.put("caseNumber", r.get("case_number")); m.put("code", r.get("code"));
             out.add(m);
         }
-        for (var r : jdbc.sql("""
+        for (var r : jdbc.sql(FirmScope.sc("""
                 SELECT st.id, st.kind AS step_kind, st.starts_at, st.duration_minutes, st.description, st.location, st.done, k.id AS case_id, k.number, k.title
-                FROM legal.case_steps st JOIN legal.cases k ON k.id = st.case_id WHERE st.tenant_id = :t AND st.starts_at >= :s AND st.starts_at < :e
-                """).param("t", tenantId).param("s", ts(s)).param("e", ts(e)).query().listOfRows()) {
+                FROM legal.case_steps st JOIN legal.cases k ON k.id = st.case_id WHERE st.tenant_id = :t /*K:st.case_id*/ AND st.starts_at >= :s AND st.starts_at < :e
+                """)).param("t", tenantId).param("s", ts(s)).param("e", ts(e)).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             Instant st = inst(r.get("starts_at"));
             m.put("kind", "STEP"); m.put("id", r.get("id")); m.put("stepKind", r.get("step_kind")); m.put("startsAt", st); m.put("endsAt", st.plus(((Number) r.get("duration_minutes")).longValue(), ChronoUnit.MINUTES));
@@ -321,10 +334,10 @@ public class LegalBookingService {
             m.put("caseId", r.get("case_id")); m.put("caseNumber", r.get("number")); m.put("caseTitle", r.get("title"));
             out.add(m);
         }
-        for (var r : jdbc.sql("""
+        for (var r : jdbc.sql(FirmScope.sc("""
                 SELECT n.id, n.starts_at, n.all_day, n.title, n.body, n.color, n.case_id, k.number, k.title AS case_title FROM legal.calendar_notes n LEFT JOIN legal.cases k ON k.id = n.case_id
-                WHERE n.tenant_id = :t AND n.starts_at >= :s AND n.starts_at < :e
-                """).param("t", tenantId).param("s", ts(s)).param("e", ts(e)).query().listOfRows()) {
+                WHERE n.tenant_id = :t /*N:n*/ AND n.starts_at >= :s AND n.starts_at < :e
+                """)).param("t", tenantId).param("s", ts(s)).param("e", ts(e)).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
             Instant st = inst(r.get("starts_at"));
             m.put("kind", "NOTE"); m.put("id", r.get("id")); m.put("startsAt", st); m.put("endsAt", st.plus(30, ChronoUnit.MINUTES)); m.put("allDay", r.get("all_day"));

@@ -36,7 +36,7 @@ export function GetStarted() {
   const step = steps[idx];
   const saved = ob.data?.steps ?? {};
 
-  if (!can("settings.manage")) return <Alert tone="blue">{L("ابدأ موقعك متاح لصاحب النشاط فقط.", "Get started is for the owner of the business.")}</Alert>;
+  if (!can("settings.manage") && !can("legal.start.read") && !can("legal.start.manage")) return <Alert tone="blue">{L("ابدأ موقعك متاح لصاحب النشاط فقط.", "Get started is for the owner of the business.")}</Alert>;
   if (!ob.data) return ob.error ? <ErrorText error={ob.error} /> : <Loading variant="detail" />;
 
   const ctx: StepCtx = { type, name: siteName, saved: saved[step.key], markDone: () => ob.setState(step.key, "done"), setDemo: (a, r) => ob.setDemo(step.key, a, r), registerSave };

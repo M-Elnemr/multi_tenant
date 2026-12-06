@@ -69,14 +69,14 @@ function Empty({ ctx }: { ctx: LnCtx }) {
 }
 
 /** The lawyer's portrait in a frame with bronze corners. Without a photo: the monogram on a lit plate (nothing invented). */
-function Plate({ ctx, eager }: { ctx: LnCtx; eager?: boolean }) {
-  const l = ctx.lawyers[0];
+function Plate({ ctx, eager, who }: { ctx: LnCtx; eager?: boolean; who?: LnCtx["lawyers"][number] }) {
+  const l = who ?? ctx.lawyers[0];
   return (
     <div className="mn-plate">
       {l.photoUrl
         /* eslint-disable-next-line @next/next/no-img-element */
         ? <img src={l.photoUrl} width={720} height={900} alt={`${l.name}${ctx.p.officeCity ? ` – ${ctx.locale === "ar" ? "محامي في" : "lawyer in"} ${ctx.p.officeCity}` : ""}`} loading={eager ? "eager" : "lazy"} decoding="async" />
-        : <span className="mn-plate-m" aria-hidden="true">{initials(ctx.p.displayName)}</span>}
+        : <span className="mn-plate-m" aria-hidden="true">{initials(l.name)}</span>}
     </div>
   );
 }
@@ -301,7 +301,7 @@ export function MnTeam({ ctx }: { ctx: LnCtx }) {
       <section className="mn-sec"><div className="mn-wrap mn-team">
         {ctx.lawyers.map((l, i) => (
           <Reveal key={l.key} className="mn-member">
-            <Plate ctx={ctx} />
+            <Plate ctx={ctx} who={l} />
             <div><span className="mn-eye">{num(ctx, i)}</span><h2>{l.name}</h2>{l.role && <p className="mn-role">{l.role}</p>}
               {l.bio && <p className="mn-lead mn-clamp">{l.bio}</p>}
               {l.languages.length > 0 && <ul className="mn-tags">{l.languages.map((x) => <li key={x}>{x}</li>)}</ul>}

@@ -28,8 +28,8 @@ export default function Settings() {
 function SettingsBody() {
   const { t } = useI18n();
   const { canWrite } = useMe();
-  const write = canWrite("settings");
-  const [tab, go] = useSection<Tab>(TABS, "booking");
+  const [tab] = useSection<Tab>(TABS, "booking");
+  const write = canWrite(tab === "whatsapp" ? "whatsapp" : "settings");
   return (
     <div className="space-y-5">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={tab === "booking" ? t("lw.nav.bookingSettings") : t("lw.nav.waSettings")} />
