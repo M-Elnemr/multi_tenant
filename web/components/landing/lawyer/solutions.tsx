@@ -14,8 +14,8 @@ const OG = (site: boolean) => [{ url: site ? "/brand/mustashar/og.png" : "/brand
 
 export async function solutionsIndexMetadata(): Promise<Metadata> {
   const e = await ENV();
-  const title = "برنامج المستشار لإدارة مكاتب المحاماة: القضايا والجلسات والأتعاب والموقع";
-  const description = "كل ما يقدمه برنامج المستشار للمحامي ومكتب المحاماة في مصر: إدارة القضايا والجلسات، الأتعاب والمدفوعات، موقع للمحامي، حجز الاستشارات، وواتساب. أول شهر مجانًا.";
+  const title = "منصة المستشار للمحامين: موقع ونظام وبرنامج لإدارة مكتب المحاماة";
+  const description = "كل ما تقدمه منصة المستشار ونظامها وبرنامجها للمحامي ومكتب المحاماة في مصر: عمل موقع للمحامي، إدارة القضايا والجلسات، الأتعاب، حجز الاستشارات، وواتساب. أول شهر مجانًا.";
   const url = `${e.base}/solutions`;
   return { title: { absolute: title }, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: OG(e.site) }, twitter: { card: "summary_large_image", title, description } };
 }
@@ -33,16 +33,16 @@ export async function SolutionsIndex() {
   const e = await ENV();
   const url = `${e.origin}${e.base}/solutions`;
   const ld = [
-    { "@context": "https://schema.org", "@type": "CollectionPage", name: "برنامج المستشار لإدارة مكاتب المحاماة", url, hasPart: SOLUTIONS.map((s) => ({ "@type": "WebPage", name: s.title, url: `${e.origin}${e.base}/solutions/${s.slug}` })) },
-    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "المستشار", item: `${e.origin}/` }, { "@type": "ListItem", position: 2, name: "برنامج المستشار", item: url }] },
+    { "@context": "https://schema.org", "@type": "CollectionPage", name: "منصة المستشار للمحامين", url, hasPart: SOLUTIONS.map((s) => ({ "@type": "WebPage", name: s.title, url: `${e.origin}${e.base}/solutions/${s.slug}` })) },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "المستشار", item: `${e.origin}/` }, { "@type": "ListItem", position: 2, name: "منصة المستشار", item: url }] },
   ];
   return (
     <Frame ld={ld}>
       <section className="lp-law-navy relative isolate overflow-hidden pt-16">
         <div className="lp-law-lines" aria-hidden />
         <div className="relative mx-auto max-w-5xl px-4 pb-14 pt-12 text-center sm:px-6">
-          <h1 className="lp-h1 lp-classic text-[clamp(2rem,5vw,3.4rem)]">برنامج المستشار لإدارة مكاتب المحاماة</h1>
-          <p className="lp-lead mx-auto mt-4 max-w-2xl">كل ما يحتاجه المحامي ومكتب المحاماة في مصر في مكان واحد: القضايا والجلسات والموكلون والأتعاب وموقع باسمك على جوجل وحجز الاستشارات وواتساب.</p>
+          <h1 className="lp-h1 lp-classic text-[clamp(2rem,5vw,3.4rem)]">منصة المستشار للمحامين: موقع ونظام وبرنامج</h1>
+          <p className="lp-lead mx-auto mt-4 max-w-2xl">كل ما يحتاجه المحامي ومكتب المحاماة في مصر في مكان واحد: موقع باسمك يظهر على جوجل، وإدارة القضايا والجلسات والموكلين والأتعاب، وحجز الاستشارات وواتساب.</p>
           <Link href="/register?type=LAWYER" className="lp-cta lp-cta-lg mt-8 inline-flex">ابدأ شهرك المجاني</Link>
         </div>
       </section>
@@ -71,10 +71,10 @@ export async function SolutionPage({ slug }: { slug: string }) {
   const url = `${e.origin}${e.base}/solutions/${s.slug}`;
   const related = s.related.map((r) => solutionBySlug(r)).filter((x): x is NonNullable<typeof x> => !!x);
   const ld = [
-    { "@context": "https://schema.org", "@type": "WebPage", name: s.title, description: s.description, url, inLanguage: "ar", dateModified: s.updated, about: { "@type": "SoftwareApplication", name: "برنامج المستشار", alternateName: ["Elmustashar", "المستشار لإدارة مكاتب المحاماة"] } },
+    { "@context": "https://schema.org", "@type": "WebPage", name: s.title, description: s.description, url, inLanguage: "ar", dateModified: s.updated, about: { "@type": "SoftwareApplication", name: "المستشار", alternateName: ["Elmustashar", "منصة المستشار", "نظام المستشار", "برنامج المستشار", "المستشار لإدارة مكاتب المحاماة"] } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: s.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
-      { "@type": "ListItem", position: 1, name: "المستشار", item: `${e.origin}/` }, { "@type": "ListItem", position: 2, name: "برنامج المستشار", item: `${e.origin}${e.base}/solutions` }, { "@type": "ListItem", position: 3, name: s.h1, item: url }] },
+      { "@type": "ListItem", position: 1, name: "المستشار", item: `${e.origin}/` }, { "@type": "ListItem", position: 2, name: "منصة المستشار", item: `${e.origin}${e.base}/solutions` }, { "@type": "ListItem", position: 3, name: s.h1, item: url }] },
   ];
   return (
     <Frame ld={ld}>
@@ -82,7 +82,7 @@ export async function SolutionPage({ slug }: { slug: string }) {
         <header className="lp-law-navy relative isolate overflow-hidden pt-16">
           <div className="lp-law-lines" aria-hidden />
           <div className="relative mx-auto max-w-3xl px-4 pb-12 pt-10 sm:px-6">
-            <nav aria-label="breadcrumb" className="text-sm text-[#f5efe0]/60"><Link href={`${e.base}/solutions`} className="hover:text-[#d9b97f]">برنامج المستشار</Link></nav>
+            <nav aria-label="breadcrumb" className="text-sm text-[#f5efe0]/60"><Link href={`${e.base}/solutions`} className="hover:text-[#d9b97f]">منصة المستشار</Link></nav>
             <p className="mt-4 text-sm font-semibold text-[#d9b97f]">{s.eyebrow}</p>
             <h1 className="lp-h1 lp-classic mt-2 text-[clamp(1.8rem,4.5vw,3rem)] leading-snug">{s.h1}</h1>
           </div>

@@ -57,7 +57,7 @@ export async function Frame({ children, ld }: { children: React.ReactNode; ld: o
         <LandingFooter brand={e.site ? "المستشار" : t("brand.name")} logo={e.logo} tag="دليل المحامين ومكاتب المحاماة في مصر." copyright={e.site ? "المستشار" : t("brand.name")}
           cols={[{ title: "المقالات", links: ARTICLES.slice(0, 5).map((a) => ({ href: `${e.articles}/${a.slug}`, label: a.title })) },
             { title: "الدليل", links: [{ href: dirHref(DIR_ALL, undefined, e.base), label: "كل المحامين" }, { href: e.articles, label: "كل المقالات" }] },
-            { title: "برنامج المستشار", links: SOLUTIONS.slice(0, 5).map((x) => ({ href: `${e.base}/solutions/${x.slug}`, label: x.h1 })) }]} />
+            { title: "منصة المستشار", links: SOLUTIONS.slice(0, 5).map((x) => ({ href: `${e.base}/solutions/${x.slug}`, label: x.h1 })) }]} />
       </div>
     </div>
   );
