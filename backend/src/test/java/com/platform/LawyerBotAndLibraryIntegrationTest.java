@@ -40,28 +40,33 @@ class LawyerBotAndLibraryIntegrationTest extends IntegrationTestBase {
         assertThat(first.text()).contains("المساعد الآلي").contains("نرحب بكم").contains("1) حجز استشارة").contains("التحدث مع المحامي");
         assertThat(first.buttons()).extracting(b -> b.value()).contains("حجز استشارة");
 
-        // a tapped button sends its title; a typed number works the same
+        // a tapped button sends its title; a typed number works the same. The assistant first collects who the person is and what they need
         String r = say(t, "FACEBOOK", user, "حجز استشارة");
         if (r.contains("نوع قضيتك")) r = say(t, "FACEBOOK", user, "1");
-        assertThat(r).contains("اختر اليوم");
-        assertThat(say(t, "FACEBOOK", user, "99")).contains("اختر رقمًا من القائمة");
-        assertThat(say(t, "FACEBOOK", user, "١")).contains("اختر الساعة");
-        assertThat(say(t, "FACEBOOK", user, "1")).contains("اكتب اسمك");
-        assertThat(say(t, "FACEBOOK", user, "منى أحمد")).contains("رقم موبايل");
+        assertThat(r).contains("اكتب اسمك");
+        assertThat(say(t, "FACEBOOK", user, "99")).contains("حرفين على الأقل");
+        assertThat(say(t, "FACEBOOK", user, "منى أحمد")).contains("رقم الواتساب");
         assertThat(say(t, "FACEBOOK", user, "123")).contains("الرقم غير صحيح");
         String phone = nextPhone();
-        assertThat(say(t, "FACEBOOK", user, phone)).contains("موضوع قضيتك");
-        assertThat(say(t, "FACEBOOK", user, "نزاع على إيجار")).contains("راجع بيانات الحجز").contains("منى أحمد");
+        assertThat(say(t, "FACEBOOK", user, phone)).contains("تفاصيل مشكلتك");
+        assertThat(say(t, "FACEBOOK", user, "قص")).contains("اكتب باختصار تفاصيل مشكلتك");
+        assertThat(say(t, "FACEBOOK", user, "نزاع على إيجار شقة منذ سنة")).contains("كيف تفضّل");
+        assertThat(say(t, "FACEBOOK", user, "99")).contains("اختر رقمًا من القائمة");
+        assertThat(say(t, "FACEBOOK", user, "حجز موعد استشارة")).contains("اختر اليوم");
+        assertThat(say(t, "FACEBOOK", user, "99")).contains("اختر رقمًا من القائمة");
+        assertThat(say(t, "FACEBOOK", user, "١")).contains("اختر الساعة");
+        assertThat(say(t, "FACEBOOK", user, "1")).contains("راجع بيانات الحجز").contains("منى أحمد").contains("نزاع على إيجار");
         String done = say(t, "FACEBOOK", user, "تأكيد الحجز");
         assertThat(done).containsAnyOf("تم إرسال طلب الحجز", "تم تأكيد موعدك").contains("رقم الحجز");
         var b = jdbc.sql("SELECT guest_name, source, topic FROM legal.bookings WHERE tenant_id = :t").param("t", t).query().singleRow();
         assertThat(b.get("guest_name")).isEqualTo("منى أحمد");
         assertThat(b.get("source")).isEqualTo("FACEBOOK");
-        assertThat(b.get("topic")).isEqualTo("نزاع على إيجار");
+        assertThat(b.get("topic")).isEqualTo("نزاع على إيجار شقة منذ سنة");
 
         // «0» goes back to the menu; the lawyer: the office is told and the assistant goes quiet until resumed
         assertThat(say(t, "FACEBOOK", user, "0")).contains("اختر رقم الخدمة");
-        assertThat(say(t, "FACEBOOK", user, "التحدث مع المحامي")).contains("تم إبلاغ");
+        assertThat(say(t, "FACEBOOK", user, "التحدث مع المحامي")).contains("اكتب باختصار سبب طلبك");   // name and number are already known
+        assertThat(say(t, "FACEBOOK", user, "أحتاج مكالمة عاجلة")).contains("تم إبلاغ");
         assertThat(say(t, "FACEBOOK", user, "؟")).isNull();
         onHost(law.host(), law.access(), "GET", "/api/v1/lawyer/bot/handoffs", null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
         onHost(law.host(), law.access(), "POST", "/api/v1/lawyer/bot/handoffs/resume", "{\"channel\":\"FACEBOOK\",\"userKey\":\"%s\"}".formatted(user)).andExpect(status().isOk());

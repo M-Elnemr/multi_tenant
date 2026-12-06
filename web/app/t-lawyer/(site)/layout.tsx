@@ -21,13 +21,14 @@ import { whatsappLink } from "@/lib/whatsapp";
 import type { LawyerSite } from "./types";
 import "./lawyer.css";
 import { LawyerNameLine } from "@/components/lawyer/name-line";
+import { LawyerSiteChat } from "@/components/lawyer/site-chat";
 import { buildLnCtx } from "@/components/lawyer/templates/shared/ctx"; // DR-B
 import { LN_TEMPLATES } from "@/components/lawyer/templates/registry"; // DR-B
 
 export default async function LawyerSiteLayout({ children }: { children: React.ReactNode }) {
   // DR-B: the five new templates bring their own header, footer and fonts
   const ln = await buildLnCtx();
-  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <><SiteThemeStyle theme={mergedTheme((ln.p as WithSiteTheme).siteTheme, ln.id)} /><T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell></>; } // the owner's colours apply to every ln-* design (they read the --c-* tokens)
+  if (ln?.isLn) { const T = LN_TEMPLATES[ln.id]; return <><SiteThemeStyle theme={mergedTheme((ln.p as WithSiteTheme).siteTheme, ln.id)} /><T.Shell ctx={ln}>{children}<LawyerNameLine p={ln.p} locale={ln.locale} /></T.Shell>{!ln.inFrame && <LawyerSiteChat />}</>; } // the owner's colours apply to every ln-* design (they read the --c-* tokens)
   const { t, locale } = await getT();
   const info = await resolveHost(await currentHost());
   const p = await backendJson<LawyerSite>("/lawyer/public/profile").catch(() => null);
@@ -88,6 +89,7 @@ export default async function LawyerSiteLayout({ children }: { children: React.R
       {p?.whatsapp && <a href={whatsappLink(p.whatsapp, t("lws.waHello"))} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="fixed bottom-5 end-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-[#25d366] text-2xl text-white shadow-xl transition hover:scale-105">
         <svg viewBox="0 0 24 24" className="h-7 w-7" fill="currentColor"><path d="M20.5 3.5A11.8 11.8 0 0 0 1.9 17.6L.4 23.5l6-1.6A11.8 11.8 0 0 0 20.5 3.5Zm-8.6 18.2c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.6.9 1-3.5-.2-.4a9.8 9.8 0 1 1 8.2 4.6Zm5.4-7.3c-.3-.1-1.7-.9-2-1s-.5-.1-.7.1-.8 1-1 1.2-.4.2-.6.1a8 8 0 0 1-4-3.5c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.8.4 3.5 3.5 0 0 0-1.1 2.6 6.1 6.1 0 0 0 1.3 3.2 13.9 13.9 0 0 0 5.3 4.7c2 .8 2.8.9 3.8.7.6-.1 1.7-.7 2-1.4s.2-1.2.2-1.4-.3-.2-.6-.3Z" /></svg>
       </a>}
+      {!inFrame && <LawyerSiteChat />}
     </div>
   );
 }

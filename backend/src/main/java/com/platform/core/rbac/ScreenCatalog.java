@@ -63,6 +63,7 @@ public final class ScreenCatalog {
                     new Screen("schedule", List.of("legal.schedule.read"), List.of("legal.schedule.manage"), List.of("legal.case.read")),
                     new Screen("money", List.of("money.view", "legal.finance.read"), List.of("money.manage", "legal.finance.manage")),
                     new Screen("start", List.of("legal.start.read"), List.of("legal.start.manage"), List.of()),
+                    new Screen("inbox", List.of("legal.inbox.read"), List.of("legal.inbox.manage")),
                     new Screen("website", List.of("legal.website.read"), List.of("legal.website.manage")),
                     new Screen("services", List.of("legal.services.read"), List.of("legal.services.manage")),
                     new Screen("channels", List.of("legal.channels.read"), List.of("legal.channels.manage")),

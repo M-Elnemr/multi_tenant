@@ -19,7 +19,7 @@ import { Alert, Badge, Button, Empty, ErrorText, Field, Input, Loading, PageHead
 
 type Tab = "meta" | "whatsapp" | "assistant" | "comments" | "library";
 type Channel = { id: string; platform: string; externalId: string; name?: string; status: string };
-type Profile = { botWhatsapp: boolean; botWhatsappAll: boolean; botMeta: boolean; botWelcome: string; postLibrary: boolean; bookingEnabled: boolean };
+type Profile = { webChat: boolean; botWeb: boolean; waInbox: boolean; botWhatsapp: boolean; botWhatsappAll: boolean; botMeta: boolean; botWelcome: string; postLibrary: boolean; bookingEnabled: boolean };
 type Comments = { publicReply: string; stampText?: string | null; dmEnabled: boolean };
 type Handoff = { channel: string; userKey: string; name?: string | null; handedOffAt: string };
 type Library = { connected: boolean; signature: string; items: { id: string; kind: string; seq: number; caption: string; imagePath?: string; videoPath?: string }[];
@@ -122,6 +122,9 @@ function Assistant({ write }: { write: boolean }) {
       <div className="space-y-5">
         <Section title={t("lw.bot.title")} icon="chat" subtitle={t("lw.bot.what")}>
           <div className="space-y-2">
+            {row("webChat", t("lw.bot.webChat"), t("lw.bot.webChat.d"))}
+            {row("botWeb", t("lw.bot.web"), t("lw.bot.web.d"), !d.webChat)}
+            {row("waInbox", t("lw.bot.waInbox"), t("lw.bot.waInbox.d"))}
             {row("botMeta", t("lw.bot.meta"), t("lw.bot.meta.d"))}
             {row("botWhatsapp", t("lw.bot.wa"), t("lw.bot.wa.d"))}
           </div>

@@ -56,12 +56,15 @@ export function ClientAppCard({ clientId, phone, enabled, lastLogin, write, onCh
               <span className="text-muted">{t("lw.app.tempPw")}</span><b dir="ltr" className="text-end font-mono text-lg tracking-widest">{shown.password}</b>
             </div>
             {shown.whatsappQueued && <p className="flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><Icon name="check" className="h-4 w-4" />{t("lw.cm.portalSent")}</p>}
+            {shown.whatsappQueued ? <p className="text-xs text-muted">{t("lw.app.autoSent")}</p> : <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">{t("lw.app.sendByHand")}</p>}
+            {!shown.whatsappQueued && (<>
             <p className="text-xs text-muted">{t("lw.app.onceHint")}</p>
             <pre className="whitespace-pre-wrap rounded-xl border border-line p-3 font-sans text-sm text-ink-2">{shown.message}</pre>
             <div className="flex flex-wrap gap-2">
               <a href={`https://wa.me/${shown.whatsapp}?text=${encodeURIComponent(shown.message ?? "")}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#25d366] px-4 py-2.5 text-sm font-bold text-white">{t("lw.app.sendWa")}</a>
               <Button variant="secondary" onClick={async () => { try { await navigator.clipboard.writeText(shown.message ?? ""); setCopied(true); } catch { /* copy blocked: the text is on screen */ } }}>{copied ? t("lw.app.copied") : t("lw.app.copy")}</Button>
             </div>
+            </>)}
           </div>
         </Modal>
       )}

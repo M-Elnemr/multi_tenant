@@ -20,8 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
 @PreAuthorize("hasAuthority('staff.manage')")
 public class StaffController {
     private final StaffService staff;
+    private final StaffInvites invites;
 
-    public StaffController(StaffService staff) { this.staff = staff; }
+    public StaffController(StaffService staff, StaffInvites invites) { this.staff = staff; this.invites = invites; }
 
     public record InviteRequest(@NotBlank String firstName, String lastName, @NotBlank String phone, String email, String role, Map<String, String> access) {}
 
@@ -37,8 +38,15 @@ public class StaffController {
     /** Creates the member and returns the one-time activation PIN to hand to them (shown only once). */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public StaffService.Invited invite(@Valid @RequestBody InviteRequest r, Authentication a) {
-        return staff.invite((UUID) a.getPrincipal(), r.firstName(), r.lastName(), r.phone(), r.email(), r.role(), r.access());
+    public Map<String, Object> invite(@Valid @RequestBody InviteRequest r, Authentication a) {
+        var inv = staff.invite((UUID) a.getPrincipal(), r.firstName(), r.lastName(), r.phone(), r.email(), r.role(), r.access());
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("userId", inv.userId());
+        out.put("membershipId", inv.membershipId());
+        out.put("needsActivation", inv.needsActivation());
+        out.put("activationPin", inv.activationPin());
+        out.put("sentOnWhatsApp", invites.sendOnWhatsApp(TenantContext.require().id(), r.phone(), r.firstName(), inv.activationPin()));
+        return out;
     }
 
     @org.springframework.web.bind.annotation.PutMapping("/{userId}/access")
@@ -54,8 +62,9 @@ public class StaffController {
     }
 
     @PostMapping("/{userId}/activation-pin")
-    public Map<String, String> reissue(@PathVariable UUID userId, Authentication a) {
-        TenantContext.require();
-        return Map.of("activationPin", staff.reissuePin((UUID) a.getPrincipal(), userId));
+    public Map<String, Object> reissue(@PathVariable UUID userId, Authentication a) {
+        UUID tenant = TenantContext.require().id();
+        String pin = staff.reissuePin((UUID) a.getPrincipal(), userId);
+        return Map.of("activationPin", pin, "sentOnWhatsApp", invites.sendOnWhatsApp(tenant, userId, pin));
     }
 }

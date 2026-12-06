@@ -22,10 +22,10 @@ public class FirmService {
     private final StaffService staff;
     private final RbacService rbac;
     private final AuditService audit;
-    private final LegalWhatsApp whatsapp;
+    private final com.platform.core.user.StaffInvites invites;
 
-    public FirmService(JdbcClient jdbc, StaffService staff, RbacService rbac, AuditService audit, LegalWhatsApp whatsapp) {
-        this.jdbc = jdbc; this.staff = staff; this.rbac = rbac; this.audit = audit; this.whatsapp = whatsapp;
+    public FirmService(JdbcClient jdbc, StaffService staff, RbacService rbac, AuditService audit, com.platform.core.user.StaffInvites invites) {
+        this.jdbc = jdbc; this.staff = staff; this.rbac = rbac; this.audit = audit; this.invites = invites;
     }
 
     /** What an office lawyer can open: their cases, clients, appointments and calendar. Money is the owner's choice per lawyer. */
@@ -138,11 +138,9 @@ public class FirmService {
     }
 
     /** Sends the activation code to the lawyer on the office's own linked WhatsApp, when it is linked. Returns whether it was sent. */
-    public boolean sendPin(UUID tenantId, String phone, String firstName, String pin, String officeName) {
-        if (pin == null || !whatsapp.linked(tenantId)) return false;
-        String text = "أهلاً " + firstName + "، تمت إضافتك محاميًا في " + officeName + ".\nكود التفعيل: " + pin + "\nادخل لوحة التحكم من رابط المكتب (صفحة /dashboard/login) برقم موبايلك والكود، وبعدها اختر كلمة مرورك.";
-        try { return whatsapp.sendNow(tenantId, phone, text); } catch (RuntimeException e) { return false; }
-    }
+    public boolean sendPin(UUID tenantId, String phone, String firstName, String pin, String officeName) { return invites.sendOnWhatsApp(tenantId, phone, firstName, pin); }
+
+    public boolean sendPinTo(UUID tenantId, UUID userId, String pin) { return invites.sendOnWhatsApp(tenantId, userId, pin); }
 
     private UUID firmMembership(UUID tenantId, UUID userId) {
         return jdbc.sql("""

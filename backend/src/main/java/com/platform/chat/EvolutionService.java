@@ -334,11 +334,35 @@ public class EvolutionService {
             if (!event.equals("messages.upsert")) return;
             // a law office links its own number for free notifications and reports only: its chats stay its own (the menu assistant runs on the
             // official WhatsApp Business number, Messenger and Instagram — see MetaChannelService), and never the AI seller
-            if (lawyer) return;
+            if (lawyer) { for (JsonNode m : data.isArray() ? data : List.of(data)) lawyerMessage(tenantId, m); return; }
             for (JsonNode m : data.isArray() ? data : List.of(data)) message(tenantId, m);
         } catch (Exception e) {
             log.warn("Could not handle an Evolution event: {}", e.toString());
         }
+    }
+
+    private volatile com.platform.legal.LegalBot lawyerBot;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void lawyerBot(@Lazy com.platform.legal.LegalBot lawyerBot) { this.lawyerBot = lawyerBot; }
+
+    /** What a client wrote to a law office's own linked number: shown in the office's inbox (no assistant answers on that number; the lawyer replies from the inbox or the phone). */
+    private void lawyerMessage(UUID tenantId, JsonNode m) {
+        JsonNode key = m.path("key");
+        if (key.path("fromMe").asBoolean(false) || lawyerBot == null) return;
+        if (Boolean.FALSE.equals(jdbc.sql("SELECT wa_inbox FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query(Boolean.class).optional().orElse(true))) return;   // the office chose to keep this number out of the inbox
+        String jid = key.path("remoteJid").asText("");
+        if (jid.endsWith("@lid")) jid = key.path("remoteJidAlt").asText(key.path("senderPn").asText(jid));
+        if (!jid.endsWith("@s.whatsapp.net")) return;
+        String sender = jid.replaceAll("\\D", ""), id = key.path("id").asText("");
+        if (sender.length() < 8 || id.isEmpty()) return;
+        if (jdbc.sql("INSERT INTO chat.meta_events (mid) VALUES (:m) ON CONFLICT DO NOTHING").param("m", "evo:" + id).update() == 0) return;
+        JsonNode msg = m.path("message");
+        if (msg.has("reactionMessage") || msg.has("protocolMessage") || msg.has("pollUpdateMessage")) return;
+        String text = msg.hasNonNull("conversation") ? msg.path("conversation").asText() : msg.path("extendedTextMessage").hasNonNull("text") ? msg.path("extendedTextMessage").path("text").asText()
+                : msg.has("imageMessage") ? "📷 " + msg.path("imageMessage").path("caption").asText("صورة") : msg.has("audioMessage") ? "🎤 رسالة صوتية" : msg.has("documentMessage") ? "📎 ملف" : null;
+        if (text == null || text.isBlank()) return;
+        lawyerBot.record(tenantId, "WHATSAPP", sender, text, m.path("pushName").asText(""));
     }
 
     private void message(UUID tenantId, JsonNode m) {

@@ -37,7 +37,7 @@ public class LegalProfileService {
     private static final Map<String, String> BOOL = Map.ofEntries(Map.entry("autoApprove", "auto_approve"), Map.entry("bookingEnabled", "booking_enabled"), Map.entry("dailyDigest", "daily_digest"),
             Map.entry("waReport", "wa_report"), Map.entry("listedInDirectory", "listed_in_directory"), Map.entry("waBookingMessages", "wa_booking_messages"),
             Map.entry("waHearingReminders", "wa_hearing_reminders"), Map.entry("waReviewRequests", "wa_review_requests"),
-            Map.entry("botWhatsapp", "bot_whatsapp"), Map.entry("botWhatsappAll", "bot_whatsapp_all"), Map.entry("botMeta", "bot_meta"),
+            Map.entry("botWhatsapp", "bot_whatsapp"), Map.entry("botWhatsappAll", "bot_whatsapp_all"), Map.entry("botMeta", "bot_meta"), Map.entry("botWeb", "bot_web"), Map.entry("webChat", "web_chat"), Map.entry("waInbox", "wa_inbox"),
             Map.entry("postLibrary", "post_library"), Map.entry("requireBookingOtp", "require_booking_otp"));
     private static final Map<String, String> JSON_COL = Map.of("practiceAreas", "practice_areas", "languages", "languages", "education", "education", "achievements", "achievements",
             "testimonials", "testimonials", "faq", "faq", "social", "social", "siteLayout", "site_layout");
@@ -91,7 +91,7 @@ public class LegalProfileService {
     /** What visitors see: the profile without internal booking numbers, plus services, working days and the booking switch. */
     public Map<String, Object> publicProfile(UUID tenantId) {
         Map<String, Object> p = new LinkedHashMap<>(profile(tenantId));
-        for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest", "waReport", "waBookingMessages", "waHearingReminders", "waReviewRequests", "botWhatsapp", "botWhatsappAll", "botMeta", "botWelcome", "postLibrary")) p.remove(k);
+        for (String k : List.of("bufferMinutes", "minNoticeHours", "maxPerDay", "autoApprove", "reminderDaysBefore", "dailyDigest", "waReport", "waBookingMessages", "waHearingReminders", "waReviewRequests", "botWeb", "botWhatsapp", "botWhatsappAll", "botMeta", "botWelcome", "postLibrary")) p.remove(k);
         p.put("services", services(tenantId, true));
         p.put("hours", hours(tenantId));
         // an office with several lawyers shows them on its website (the owner's own profile stays the main one)

@@ -98,7 +98,7 @@ export default function FirmLawyersPage() {
     }
   });
   const setMoney = useAction(async (l: FirmLawyer, money: Level) => { await api(`lawyer/firm/lawyers/${l.userId}`, { method: "PUT", body: { money } }); await list.reload(); toast(t("auto.saved")); });
-  const pinFor = useAction(async (l: FirmLawyer) => { const r = await api<{ activationPin: string }>(`lawyer/firm/lawyers/${l.userId}/pin`, { body: {} }); setPin({ pin: r.activationPin, name: l.firstName, sent: false }); });
+  const pinFor = useAction(async (l: FirmLawyer) => { const r = await api<{ activationPin: string; sentOnWhatsApp?: boolean }>(`lawyer/firm/lawyers/${l.userId}/pin`, { body: {} }); setPin({ pin: r.activationPin, name: l.firstName, sent: !!r.sentOnWhatsApp }); });
   const remove = useAction(async (l: FirmLawyer) => { const r = await api<{ casesWithoutLawyer: number }>(`lawyer/firm/lawyers/${l.userId}`, { method: "DELETE" }); setDel(null); await Promise.all([list.reload(), status.reload()]); toast(r.casesWithoutLawyer > 0 ? t("firm.removedOrphans", { n: r.casesWithoutLawyer }) : t("firm.removed")); });
   const s = status.data;
   const startAdd = () => { if (s?.needsFirmPlan) setNeedPlan(true); else setOpen(true); };

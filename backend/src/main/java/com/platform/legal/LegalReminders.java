@@ -33,8 +33,10 @@ public class LegalReminders {
     private final NotificationService notifications;
     private final com.platform.chat.EvolutionService evolution;
     private final LegalWhatsApp whatsapp;
+    private final com.platform.core.rbac.RbacService rbac;
 
-    public LegalReminders(JdbcClient jdbc, NotificationService notifications, @org.springframework.context.annotation.Lazy com.platform.chat.EvolutionService evolution, LegalWhatsApp whatsapp) {
+    public LegalReminders(JdbcClient jdbc, NotificationService notifications, @org.springframework.context.annotation.Lazy com.platform.chat.EvolutionService evolution, LegalWhatsApp whatsapp, com.platform.core.rbac.RbacService rbac) {
+        this.rbac = rbac;
         this.jdbc = jdbc;
         this.notifications = notifications;
         this.evolution = evolution;
@@ -74,7 +76,7 @@ public class LegalReminders {
             String when = when(e.tenantId(), e.startsAt());
             String title = e.autoApproved() ? "حجز جديد مؤكد" : "طلب حجز جديد";
             String body = e.name() + " — " + when + (e.autoApproved() ? "" : ". اضغط للموافقة أو الرفض.");
-            send(e.tenantId(), "legal.booking.read", "LEGAL_BOOKING_REQUESTED", title, body, "{\"type\":\"LEGAL_BOOKING\",\"bookingId\":\"" + e.bookingId() + "\"}");
+            send(e.tenantId(), "legal.booking.manage", "LEGAL_BOOKING_REQUESTED", title, body, "{\"type\":\"LEGAL_BOOKING\",\"bookingId\":\"" + e.bookingId() + "\"}");
         });
         safely(() -> whatsapp.bookingRequested(e.tenantId(), e.bookingId(), e.autoApproved()));
     }
@@ -82,7 +84,7 @@ public class LegalReminders {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onCancel(LegalEvents.BookingCancelled e) {
-        safely(() -> send(e.tenantId(), "legal.booking.read", "LEGAL_BOOKING_CANCELLED", "تم إلغاء حجز", e.name() + " ألغى موعد " + when(e.tenantId(), e.startsAt()),
+        safely(() -> send(e.tenantId(), "legal.booking.manage", "LEGAL_BOOKING_CANCELLED", "تم إلغاء حجز", e.name() + " ألغى موعد " + when(e.tenantId(), e.startsAt()),
                 "{\"type\":\"LEGAL_BOOKING\",\"bookingId\":\"" + e.bookingId() + "\"}"));
     }
 
@@ -251,25 +253,56 @@ public class LegalReminders {
     /** Someone asked the assistant for the lawyer himself: the office's bell and phone hear it. */
     public void handoff(UUID tenantId, String channel, String who, String booking) {
         safely(() -> {
-            send(tenantId, "legal.booking.read", "LEGAL_BOT_HANDOFF", "عميل يطلب التحدث معك", who + " على " + channelAr(channel) + (blank(booking) ? "" : " — " + booking),
+            send(tenantId, "legal.inbox.read", "LEGAL_BOT_HANDOFF", "عميل يطلب التحدث معك", who + " على " + channelAr(channel) + (blank(booking) ? "" : " — " + booking),
                     "{\"type\":\"LEGAL_BOT\",\"channel\":\"" + channel + "\"}");
             notifications.dispatchSoon();
         });
     }
 
     static String channelAr(String c) {
-        return switch (c == null ? "" : c) { case "WHATSAPP" -> "واتساب"; case "FACEBOOK" -> "فيسبوك ماسنجر"; case "INSTAGRAM" -> "إنستجرام"; default -> c; };
+        return switch (c == null ? "" : c) { case "WEB" -> "شات الموقع"; case "WHATSAPP" -> "واتساب"; case "FACEBOOK" -> "فيسبوك ماسنجر"; case "INSTAGRAM" -> "إنستجرام"; default -> c; };
     }
 
+    /**
+     * A notification to everyone allowed to see that kind of thing: members whose roles or hand-picked screens give them the permission. Lawyers of an office
+     * (role LAWYER_FIRM) are left out of office-wide reminders (they see only their own work); they get inbox notices when the owner gave them the inbox screen.
+     */
     private void send(UUID tenantId, String permission, String type, String title, String body, String payload) {
-        for (UUID u : jdbc.sql("""
-                SELECT DISTINCT m.user_id FROM core.user_tenant_memberships m JOIN core.membership_roles mr ON mr.membership_id = m.id
-                JOIN core.role_permissions rp ON rp.role_id = mr.role_id JOIN core.permissions p ON p.id = rp.permission_id
-                WHERE m.tenant_id = :t AND m.status = 'ACTIVE' AND p.code = :p
-                """).param("t", tenantId).param("p", permission).query(UUID.class).list()) {
+        boolean inbox = permission.startsWith("legal.inbox.");
+        for (UUID u : recipients(tenantId, permission, inbox)) {
             notifications.notify(u, tenantId, type, title, body, payload, false);
             notifications.push(u, tenantId, title, body, payload);
         }
+    }
+
+    List<UUID> recipients(UUID tenantId, String permission, boolean includeOfficeLawyers) {
+        List<UUID> out = new java.util.ArrayList<>();
+        for (var m : jdbc.sql("SELECT m.id AS membership, m.user_id FROM core.user_tenant_memberships m WHERE m.tenant_id = :t AND m.status = 'ACTIVE'").param("t", tenantId).query().listOfRows()) {
+            UUID mid = (UUID) m.get("membership");
+            if (!includeOfficeLawyers && rbac.roleCodes(mid).contains("LAWYER_FIRM")) continue;
+            if (rbac.permissionCodes(mid).contains(permission)) out.add((UUID) m.get("user_id"));
+        }
+        return out;
+    }
+
+    /** A customer asked for a callback or for the lawyer himself (from the assistant or the website chat): the people who handle chats hear it. */
+    public void inquiry(UUID tenantId, UUID inquiryId, String kind, String name, String phone, String topic, String channel) {
+        safely(() -> {
+            String who = (name == null || name.isBlank() ? "عميل" : name) + (phone == null || phone.isBlank() ? "" : " (" + phone + ")");
+            String title = "HUMAN".equals(kind) ? "عميل يطلب التحدث معك" : "طلب اتصال من عميل";
+            send(tenantId, "legal.inbox.read", "LEGAL_INQUIRY", title, who + " عبر " + channelAr(channel) + (blank(topic) ? "" : " — " + (topic.length() > 120 ? topic.substring(0, 120) + "…" : topic)),
+                    "{\"type\":\"LEGAL_INQUIRY\",\"inquiryId\":\"" + inquiryId + "\"}");
+            notifications.dispatchSoon();
+        });
+    }
+
+    /** A message nobody answered automatically (the assistant is off, or the chat was handed to a person). */
+    public void chatWaiting(UUID tenantId, String channel, String who, String text) {
+        safely(() -> {
+            send(tenantId, "legal.inbox.read", "LEGAL_CHAT", "رسالة جديدة تنتظر ردك", (blank(who) ? "عميل" : who) + " على " + channelAr(channel) + (blank(text) ? "" : " — " + (text.length() > 120 ? text.substring(0, 120) + "…" : text)),
+                    "{\"type\":\"LEGAL_CHAT\",\"channel\":\"" + channel + "\"}");
+            notifications.dispatchSoon();
+        });
     }
 
     private String when(UUID tenantId, Instant at) {

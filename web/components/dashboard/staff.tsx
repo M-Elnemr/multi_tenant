@@ -89,10 +89,10 @@ export default function StaffPage() {
   const [access, setAccess] = useState<Access>({});
   const [editing, setEditing] = useState<Member | null>(null);
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", email: "" });
-  const [pin, setPin] = useState<{ pin: string; name: string } | null>(null);
+  const [pin, setPin] = useState<{ pin: string; name: string; sent?: boolean } | null>(null);
   const invite = useAction(async () => {
-    const r = await api<{ activationPin?: string }>("tenant/members", { body: { ...form, access } });
-    setPin(r.activationPin ? { pin: r.activationPin, name: form.firstName } : null);
+    const r = await api<{ activationPin?: string; sentOnWhatsApp?: boolean }>("tenant/members", { body: { ...form, access } });
+    setPin(r.activationPin ? { pin: r.activationPin, name: form.firstName, sent: !!r.sentOnWhatsApp } : null);
     setOpen(false);
     setForm({ firstName: "", lastName: "", phone: "", email: "" });
     setAccess({});
@@ -107,8 +107,8 @@ export default function StaffPage() {
   });
   const chosen = Object.entries(access).some(([k, l]) => k !== "money" && l !== "HIDDEN");
   const reissue = useAction(async (m: Member) => {
-    const r = await api<{ activationPin: string }>(`tenant/members/${m.userId}/activation-pin`, { body: {} });
-    setPin({ pin: r.activationPin, name: m.firstName });
+    const r = await api<{ activationPin: string; sentOnWhatsApp?: boolean }>(`tenant/members/${m.userId}/activation-pin`, { body: {} });
+    setPin({ pin: r.activationPin, name: m.firstName, sent: !!r.sentOnWhatsApp });
   });
   const remove = useAction(async (id: string) => { await api(`tenant/members/${id}`, { method: "DELETE" }); setConfirm(null); await reload(); toast(t("common.delete")); });
 
@@ -127,7 +127,7 @@ export default function StaffPage() {
   return (
     <>
       <PageHeader eyebrow={t("nav.settings")} title={t("staff.title")} subtitle={t("staff.subtitle")} actions={<Button onClick={() => { setAccess({}); setOpen(true); }}><Icon name="plus" className="h-4 w-4" />{t("staff.add")}</Button>} />
-      {pin && <div className="mb-5 max-w-xl"><SecretBox label={t("staff.pinFor", { name: pin.name })} value={pin.pin} /><p className="mt-2 text-[13px] text-muted">{t("staff.pinHow")}</p></div>}
+      {pin && <div className="mb-5 max-w-xl"><SecretBox label={t("staff.pinFor", { name: pin.name })} value={pin.pin} /><p className={`mt-2 text-[13px] ${pin.sent ? "font-semibold text-emerald-700" : "text-muted"}`}>{pin.sent ? t("staff.pinSentWa") : t("staff.pinHow")}</p></div>}
       <ErrorText error={error ?? reissue.error ?? remove.error} />
       {loading && !data ? <Loading variant="table" /> : data && data.length === 0 ? <Empty icon="users" action={<Button onClick={() => { setAccess({}); setOpen(true); }}>{t("staff.add")}</Button>}>{t("staff.explain")}</Empty> : (
         <Table head={[t("staff.name"), t("staff.phone"), t("staff.access"), t("admin.status"), ""]}>

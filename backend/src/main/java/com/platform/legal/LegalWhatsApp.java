@@ -211,7 +211,11 @@ public class LegalWhatsApp {
 
     /** The client's sign-in details for the portal and the app, the moment the lawyer turns access on (free, own number). */
     public boolean portalAccess(UUID tenantId, UUID clientId, String phone, String text) {
-        return evolution.connected(tenantId) && enqueue(tenantId, "PORTAL_ACCESS", clientId + ":" + System.currentTimeMillis(), phone, text);
+        if (!evolution.connected(tenantId) || phone == null || phone.replaceAll("\\D", "").length() < 8 || text == null || text.isBlank()) return false;
+        if (evolution.sendFreeMid(tenantId, phone, text) == null) return enqueue(tenantId, "PORTAL_ACCESS", clientId + ":" + System.currentTimeMillis(), phone, text);   // not sent right now: the queue tries again within the minute
+        jdbc.sql("INSERT INTO legal.wa_messages (tenant_id, kind, ref_key, phone, body, status, sent_at) VALUES (:t, 'PORTAL_ACCESS', :r, :p, :b, 'SENT', now()) ON CONFLICT (tenant_id, kind, ref_key) DO NOTHING")
+                .param("t", tenantId).param("r", clientId + ":" + System.currentTimeMillis()).param("p", phone).param("b", "(sign-in details sent)").update();   // the sign-in details are not kept in the log
+        return true;   // delivered at once
     }
 
     /** A friendly reminder of what is still due on a case (the lawyer's button; once a day per case and client). */

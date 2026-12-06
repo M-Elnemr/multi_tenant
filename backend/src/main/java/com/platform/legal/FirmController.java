@@ -57,7 +57,7 @@ public class FirmController {
     @PostMapping("/firm/lawyers/{userId}/pin")
     public Map<String, Object> pin(@PathVariable UUID userId, org.springframework.security.core.Authentication a) {
         String pin = firm.newPin(t(), (UUID) a.getPrincipal(), userId);
-        return Map.of("activationPin", pin);
+        return Map.of("activationPin", pin, "sentOnWhatsApp", firm.sendPinTo(t(), userId, pin));
     }
 
     // ---- hand work over ----------------------------------------------------------------------------------------------

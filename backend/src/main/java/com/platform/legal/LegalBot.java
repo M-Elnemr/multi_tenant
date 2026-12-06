@@ -50,8 +50,10 @@ public class LegalBot {
     private final LegalBookingService bookings;
     private final LegalProfileService profiles;
     private final LegalReminders reminders;
+    private final LegalInbox inbox;
 
-    public LegalBot(JdbcClient jdbc, LegalBookingService bookings, LegalProfileService profiles, @Lazy LegalReminders reminders) {
+    public LegalBot(JdbcClient jdbc, LegalBookingService bookings, LegalProfileService profiles, @Lazy LegalReminders reminders, @Lazy LegalInbox inbox) {
+        this.inbox = inbox;
         this.jdbc = jdbc;
         this.bookings = bookings;
         this.profiles = profiles;
@@ -70,9 +72,20 @@ public class LegalBot {
      * WhatsApp) a first message that is not about the office.
      */
     public Optional<Reply> handle(UUID tenantId, String channel, String userKey, String name, String text) {
+        UUID conv = null;
+        try { conv = inbox.in(tenantId, channel, userKey, name, null, text); } catch (RuntimeException e) { log.warn("Could not record a chat message: {}", e.toString()); }
+        Optional<Reply> r = answer(tenantId, channel, userKey, name, text);
+        try {
+            if (r.isPresent()) inbox.out(conv, r.get().text(), false);
+            else if (conv != null && text != null && !text.isBlank()) inbox.needsPerson(tenantId, conv, channel, name != null && !name.isBlank() ? name : "WHATSAPP".equals(channel) ? "+" + userKey.replaceAll("\\D", "") : null, text);
+        } catch (RuntimeException e) { log.warn("Could not record the assistant's answer: {}", e.toString()); }
+        return r;
+    }
+
+    private Optional<Reply> answer(UUID tenantId, String channel, String userKey, String name, String text) {
         var p = profile(tenantId);
         boolean whatsapp = "WHATSAPP".equals(channel);
-        if (!(whatsapp ? p.botWhatsapp : p.botMeta)) return Optional.empty();
+        if (!(whatsapp ? p.botWhatsapp : "WEB".equals(channel) ? p.botWeb : p.botMeta)) return Optional.empty();
         String in = text == null ? "" : text.trim();
         var s = session(tenantId, channel, userKey);
         if (s != null && s.handedOffAt != null && s.handedOffAt.isAfter(Instant.now().minusSeconds(HANDOFF_HOURS * 3600L))) return Optional.empty();
@@ -80,7 +93,12 @@ public class LegalBot {
         if (fresh) {
             s = new Session("MENU", new LinkedHashMap<>(), null, Instant.now());
             if (name != null && !name.isBlank()) s.data.put("name", name.trim());
-            Reply r = menu(p, true);
+            String wanted = intentKey(in);
+            Reply r;
+            if (wanted != null) {   // «عايز أحجز استشارة» as the very first message: greet and go straight there
+                Reply act = menuAction(wanted, tenantId, channel, userKey, p, s, in, whatsapp);
+                r = new Reply("أهلًا بك 👋 معك المساعد الآلي لمكتب " + p.name + ".\n" + act.text(), act.buttons());
+            } else r = menu(p, true);
             save(tenantId, channel, userKey, s);
             return Optional.of(r);
         }
@@ -96,6 +114,16 @@ public class LegalBot {
         }
         save(tenantId, channel, userKey, s);
         return Optional.of(r);
+    }
+
+    /** A message the assistant does not answer (switched off on this screen): it is kept in the inbox and the people who handle chats are told. */
+    public void record(UUID tenantId, String channel, String userKey, String text) { record(tenantId, channel, userKey, text, null); }
+
+    public void record(UUID tenantId, String channel, String userKey, String text, String name) {
+        try {
+            UUID conv = inbox.in(tenantId, channel, userKey, name, null, text);
+            if (text != null && !text.isBlank()) inbox.needsPerson(tenantId, conv, channel, "WHATSAPP".equals(channel) ? "+" + userKey.replaceAll("\\D", "") : null, text);
+        } catch (RuntimeException e) { log.warn("Could not record a chat message: {}", e.toString()); }
     }
 
     /** The first private message under a comment (Messenger / Instagram «private reply»): the greeting and the menu. Starts a session. */
@@ -119,7 +147,7 @@ public class LegalBot {
                 if (i == null) return again("اختر نوع قضيتك:", opts);
                 s.data.put("area", opts.get(i).key());
                 s.data.put("areaTitle", opts.get(i).label());
-                return days(tenantId, p, s);
+                return startIntake(s, "callback".equals(s.data.get("flow")) ? "callback" : "consult");
             }
             case "DAY" -> {
                 var opts = dayOptions(s);
@@ -133,35 +161,49 @@ public class LegalBot {
                 Integer i = pick(in, opts);
                 if (i == null) return again("اختر الساعة المناسبة:", opts);
                 s.data.put("time", opts.get(i).key());
-                if (s.data.get("name") instanceof String n && !n.isBlank()) {
-                    s.state = "NAME_OK";
-                    return choose("الحجز باسم «" + n + "»؟", List.of(new Option("yes", "نعم"), new Option("no", "اسم آخر")));
-                }
-                s.state = "NAME";
-                return Reply.of("اكتب اسمك كما تحب أن يظهر في الحجز:");
+                s.state = "CONFIRM";
+                return summary(s, p.tz);
             }
             case "NAME_OK" -> {
-                Integer i = pick(in, List.of(new Option("yes", "نعم"), new Option("no", "اسم آخر")));
-                if (i == null) return choose("الحجز باسم «" + s.data.get("name") + "»؟", List.of(new Option("yes", "نعم"), new Option("no", "اسم آخر")));
-                if (i == 1) { s.state = "NAME"; return Reply.of("اكتب اسمك كما تحب أن يظهر في الحجز:"); }
+                var yn = List.of(new Option("yes", "نعم"), new Option("no", "اسم آخر"));
+                Integer i = pick(in, yn);
+                if (i == null) return choose("هل نتواصل معك باسم «" + s.data.get("name") + "»؟", yn);
+                if (i == 1) { s.state = "NAME"; return Reply.of("اكتب اسمك الكريم:"); }
                 return afterName(s, whatsapp);
             }
             case "NAME" -> {
                 if (in.length() < 2 || in.length() > 80 || in.matches("\\d+")) return Reply.of("اكتب اسمك (حرفين على الأقل):");
-                s.data.put("name", in);
+                String clean = in.replaceAll("[<>]", "").trim();   // a name is plain text
+                if (clean.length() < 2) return Reply.of("اكتب اسمك (حرفين على الأقل):");
+                s.data.put("name", clean);
+                inbox.identify(tenantId, channel, userKey, clean, null);
                 return afterName(s, whatsapp);
             }
             case "PHONE" -> {
                 String phone = PhoneNormalizer.tryNormalize(in);
-                if (phone == null) return Reply.of("الرقم غير صحيح، اكتب رقم موبايل للتواصل (مثال: 01012345678):");
+                if (phone == null || (phone.startsWith("+20") ? phone.length() != 13 : phone.length() < 9 || phone.length() > 16)) return Reply.of("الرقم غير صحيح، اكتب رقم الواتساب للتواصل (مثال: 01012345678):");
                 s.data.put("phone", phone);
-                s.state = "TOPIC";
-                return Reply.of("اكتب في سطر واحد موضوع قضيتك باختصار، أو اكتب «تخطي»:");
+                inbox.identify(tenantId, channel, userKey, null, phone);
+                return askTopic(s);
             }
             case "TOPIC" -> {
-                s.data.put("topic", in.matches("(?i)\\s*(تخطي|تخطى|لا|skip|-)\\s*") ? "" : in.length() > 900 ? in.substring(0, 900) : in);
-                s.state = "CONFIRM";
-                return summary(s, p.tz);
+                boolean human = "human".equals(s.data.get("flow"));
+                boolean skip = in.matches("(?i)\\s*(تخطي|تخطى|لا|skip|-)\\s*");
+                if (!human && (skip || in.length() < 4)) return Reply.of("حتى يستعد المحامي لمكالمتك، اكتب باختصار تفاصيل مشكلتك أو استفسارك (جملة أو اثنتين):");
+                String plain = in.replaceAll("[<>]", "");
+                s.data.put("topic", skip ? "" : plain.length() > 900 ? plain.substring(0, 900) : plain);
+                if (human) return finishInquiry(tenantId, channel, userKey, p, s, whatsapp, "HUMAN");
+                if ("callback".equals(s.data.get("flow"))) return finishInquiry(tenantId, channel, userKey, p, s, whatsapp, "CALLBACK");
+                var how = howOptions(p);
+                s.state = "HOW";
+                return choose("شكرًا " + s.data.get("name") + " 🙏 سجّلنا بياناتك. كيف تفضّل أن نكمل؟", how);
+            }
+            case "HOW" -> {
+                var how = howOptions(p);
+                Integer i = pick(in, how);
+                if (i == null) return again("كيف تفضّل أن نكمل؟", how);
+                if ("call".equals(how.get(i).key())) return finishInquiry(tenantId, channel, userKey, p, s, whatsapp, "CALLBACK");
+                return days(tenantId, p, s);
             }
             case "CONFIRM" -> {
                 var opts = List.of(new Option("ok", "تأكيد الحجز"), new Option("edit", "تغيير الموعد"));
@@ -177,34 +219,108 @@ public class LegalBot {
     private Reply menuChoice(UUID tenantId, String channel, String userKey, Profile p, Session s, String in, boolean whatsapp) {
         var opts = menuOptions(p);
         Integer i = pick(in, opts);
-        if (i == null) return menu(p, false, "لم أفهم اختيارك 🙏 اكتب رقم الخدمة:");
-        switch (opts.get(i).key()) {
+        String key = i != null ? opts.get(i).key() : intentKey(in);   // a number or button, or what the person wrote in their own words
+        if (key == null) return menu(p, false, "لم أفهم رسالتك 🙏 اكتب رقم الخدمة، أو اختر من الأزرار:");
+        return menuAction(key, tenantId, channel, userKey, p, s, in, whatsapp);
+    }
+
+    /** What a person asked for in their own words (Arabic, Egyptian dialect, a little English); null when nothing clear. Most specific first. */
+    static String intentKey(String text) {
+        String t = EgyptPlaces.norm(text == null ? "" : text).replaceAll("[^\\p{L}\\p{N} ]", " ").replaceAll("\\s+", " ").trim();
+        if (t.length() < 3 || t.matches("\\d+")) return null;
+        if (t.matches(".*(حجزي|موعدي|ميعادي|قضيتي|جلستي|جلساتي|متابعه|اتابع|عايز اعرف ميعاد|الجلسه الجايه).*")) return "status";
+        if (t.matches(".*(كلمني|كلموني|اتصل بي|اتصلوا بي|اتصل علي|اتصالا|اتصال|مكالمه|رنو|call me|callback|call back).*")) return "callback";
+        if (t.matches(".*(اكلم|اتكلم|اتحدث|التحدث|تحدث مع|كلم المحامي|المحامي نفسه|شخص حقيقي|موظف|انسان|speak to|talk to|human|agent).*")) return "lawyer";
+        if (t.matches(".*(سعر|اسعار|اتعاب|بكام|تكلف|رسوم|price|fees|cost).*")) return "areas";   // «بكام الاستشارة» asks the price, not for an appointment
+        if (t.matches(".*(احجز|حجز|موعد|ميعاد|استشار|مقابله|اقابل|قابله|book|appointment|consult).*")) return "book";
+        if (t.matches(".*(عنوان|فين|مكان|موقع|خريطه|لوكيشن|مواعيد العمل|ساعات|الدوام|بتفتحوا|مفتوح|address|location|hours).*")) return "info";
+        if (t.matches(".*(سعر|اسعار|اتعاب|بكام|تكلف|كشف|رسوم|مجالات|تخصص|خدمات|بتعملوا ايه|price|fees|cost).*")) return "areas";
+        return null;
+    }
+
+    private Reply menuAction(String key, UUID tenantId, String channel, String userKey, Profile p, Session s, String in, boolean whatsapp) {
+        if ("book".equals(key) && !p.bookingEnabled) key = "callback";
+        switch (key) {
+            case "callback" -> {
+                var areas = areaOptions(p);
+                if (areas.size() <= 1) {
+                    if (!areas.isEmpty()) { s.data.put("area", areas.get(0).key()); s.data.put("areaTitle", areas.get(0).label()); }
+                    return startIntake(s, "callback");
+                }
+                s.state = "AREA";
+                s.data.put("flow", "callback");
+                return choose("اختر نوع قضيتك:", areas);
+            }
             case "book" -> {
                 var areas = areaOptions(p);
                 if (areas.size() <= 1) {
                     if (!areas.isEmpty()) { s.data.put("area", areas.get(0).key()); s.data.put("areaTitle", areas.get(0).label()); }
-                    return days(tenantId, p, s);
+                    return startIntake(s, "consult");
                 }
                 s.state = "AREA";
+                s.data.put("flow", "consult");
                 return choose("اختر نوع قضيتك:", areas);
             }
             case "status" -> { return status(tenantId, userKey, whatsapp); }
             case "info" -> { return Reply.of(info(tenantId, p) + "\n\n" + menuHint()); }
             case "areas" -> { return Reply.of(areasAndFees(tenantId, p) + "\n\n" + menuHint()); }
-            default -> {   // the lawyer
-                s.handedOffAt = Instant.now();
-                s.state = "MENU";
-                String who = s.data.get("name") instanceof String n && !n.isBlank() ? n : whatsapp ? "+" + userKey : "عميل";
-                reminders.handoff(tenantId, channel, who, null);
-                return Reply.of("تم إبلاغ " + p.name + " وسيرد عليك بنفسه في أقرب وقت 🙏" + (p.phone.isBlank() ? "" : "\nللضرورة: " + p.phone));
-            }
+            default -> { return startHuman(s, whatsapp); }   // the lawyer
         }
     }
 
+    // ---- collecting who the person is and what they need ------------------------------------------------------------------------------
+
+    private List<Option> howOptions(Profile p) {
+        List<Option> o = new ArrayList<>();
+        if (p.bookingEnabled) o.add(new Option("book", "حجز موعد استشارة"));
+        o.add(new Option("call", "اتصال من المحامي بي"));
+        return o;
+    }
+
+    /** Name, WhatsApp number and the details of the problem, then a choice: an appointment or a call from the lawyer. */
+    private Reply startIntake(Session s, String flow) {
+        s.data.put("flow", flow);
+        if (s.data.get("name") instanceof String n && !n.isBlank()) {
+            s.state = "NAME_OK";
+            return choose("يسعدنا خدمتك 🙏 هل نتواصل معك باسم «" + n + "»؟", List.of(new Option("yes", "نعم"), new Option("no", "اسم آخر")));
+        }
+        s.state = "NAME";
+        return Reply.of("يسعدنا خدمتك 🙏 اكتب اسمك الكريم:");
+    }
+
+    /** «Talk to the lawyer»: only what is missing is asked (name, number), then the lawyer is told at once and the assistant goes quiet. */
+    private Reply startHuman(Session s, boolean whatsapp) {
+        s.data.put("flow", "human");
+        if (!(s.data.get("name") instanceof String n && !n.isBlank())) { s.state = "NAME"; return Reply.of("قبل أن أحوّلك للمحامي، اكتب اسمك الكريم:"); }
+        if (!whatsapp && s.data.get("phone") == null) { s.state = "PHONE"; return Reply.of("اكتب رقم الواتساب ليتواصل معك المحامي (مثال: 01012345678):"); }
+        return askTopic(s);
+    }
+
+    private Reply askTopic(Session s) {
+        s.state = "TOPIC";
+        return "human".equals(s.data.get("flow")) ? Reply.of("اكتب باختصار سبب طلبك ليكون المحامي على دراية، أو اكتب «تخطي»:")
+                : Reply.of("اكتب باختصار تفاصيل مشكلتك أو استفسارك القانوني (جملة أو اثنتين) ليستعد المحامي قبل التواصل معك:");
+    }
+
+    private Reply finishInquiry(UUID tenantId, String channel, String userKey, Profile p, Session s, boolean whatsapp, String kind) {
+        String name = String.valueOf(s.data.getOrDefault("name", ""));
+        String phone = whatsapp ? "+" + userKey.replaceAll("\\D", "") : (String) s.data.get("phone");
+        String topic = String.valueOf(s.data.getOrDefault("topic", ""));
+        UUID conv = inbox.conversation(tenantId, channel, userKey, name, phone);
+        inbox.inquiry(tenantId, kind, name, phone, topic, s.data.get("areaTitle") instanceof String a ? a : "", channel, conv);
+        s.state = "MENU";
+        for (String k : List.of("flow", "topic", "area", "areaTitle", "day", "days", "time", "times")) s.data.remove(k);
+        if ("HUMAN".equals(kind)) {
+            s.handedOffAt = Instant.now();
+            return Reply.of("تم إبلاغ " + p.name + " ✅ وسيرد عليك بنفسه في أقرب وقت" + (phone == null || phone.isBlank() ? "" : " على الرقم " + phone) + " 🙏" + (p.phone.isBlank() ? "" : "\nللضرورة: " + p.phone));
+        }
+        return Reply.of("✅ تم تسجيل طلبك يا " + name + (phone == null || phone.isBlank() ? "" : "، وسيتصل بك المحامي على " + phone) + " في أقرب وقت.\nإن أردت تحديد موعد معين اكتب 0 ثم اختر «حجز استشارة».\n\n" + menuHint());
+    }
+
     private Reply afterName(Session s, boolean whatsapp) {
-        if (whatsapp) { s.state = "TOPIC"; return Reply.of("اكتب في سطر واحد موضوع قضيتك باختصار، أو اكتب «تخطي»:"); }
+        if (whatsapp || s.data.get("phone") != null) return askTopic(s);
         s.state = "PHONE";
-        return Reply.of("اكتب رقم موبايل للتواصل:");
+        return Reply.of("اكتب رقم الواتساب للتواصل (مثال: 01012345678):");
     }
 
     private Reply days(UUID tenantId, Profile p, Session s) {
@@ -328,7 +444,7 @@ public class LegalBot {
     private Reply menu(Profile p, boolean greet, String lead) {
         StringBuilder b = new StringBuilder();
         if (greet) {
-            b.append("أهلًا بك 👋 معك المساعد الآلي لمكتب ").append(p.name).append(".");
+            b.append("أهلًا بك 👋 معك المساعد الآلي لمكتب ").append(p.name).append(". يسعدني مساعدتك في طلب استشارة أو الاتصال بالمحامي.");
             if (!p.welcome.isBlank()) b.append("\n").append(p.welcome.trim());
             b.append("\nاختر رقم الخدمة:");
         } else b.append(lead == null ? "اختر رقم الخدمة:" : lead);
@@ -429,12 +545,12 @@ public class LegalBot {
 
     // ---- profile ---------------------------------------------------------------------------------------------------------------------
 
-    record Profile(String name, String phone, String address, String mapUrl, String site, String welcome, boolean bookingEnabled, boolean botWhatsapp, boolean botWhatsappAll, boolean botMeta,
+    record Profile(String name, String phone, String address, String mapUrl, String site, String welcome, boolean bookingEnabled, boolean botWhatsapp, boolean botWhatsappAll, boolean botMeta, boolean botWeb,
                    List<Object> areas, ZoneId tz) {}
 
     Profile profile(UUID tenantId) {
         var r = jdbc.sql("""
-                SELECT p.title, p.display_name, p.phone, p.office_address, p.office_city, p.map_url, p.bot_welcome, p.booking_enabled, p.bot_whatsapp, p.bot_whatsapp_all, p.bot_meta,
+                SELECT p.title, p.display_name, p.phone, p.office_address, p.office_city, p.map_url, p.bot_welcome, p.booking_enabled, p.bot_whatsapp, p.bot_whatsapp_all, p.bot_meta, p.bot_web,
                        p.practice_areas::text AS areas, t.timezone,
                        (SELECT d.host FROM core.tenant_domains d WHERE d.tenant_id = t.id AND d.is_verified ORDER BY d.is_primary DESC, (d.kind = 'CUSTOM') DESC, d.created_at LIMIT 1) AS host
                 FROM legal.profiles p JOIN core.tenants t ON t.id = p.tenant_id WHERE p.tenant_id = :t
@@ -445,7 +561,7 @@ public class LegalBot {
         String address = String.join("، ", java.util.stream.Stream.of((String) r.get("office_address"), (String) r.get("office_city")).filter(x -> x != null && !x.isBlank()).toList());
         return new Profile((title == null || title.isBlank() ? "" : title + " ") + r.get("display_name"), nz(r.get("phone")), address, nz(r.get("map_url")),
                 r.get("host") == null ? null : "https://" + r.get("host"), nz(r.get("bot_welcome")), Boolean.TRUE.equals(r.get("booking_enabled")),
-                Boolean.TRUE.equals(r.get("bot_whatsapp")), Boolean.TRUE.equals(r.get("bot_whatsapp_all")), Boolean.TRUE.equals(r.get("bot_meta")),
+                Boolean.TRUE.equals(r.get("bot_whatsapp")), Boolean.TRUE.equals(r.get("bot_whatsapp_all")), Boolean.TRUE.equals(r.get("bot_meta")), !Boolean.FALSE.equals(r.get("bot_web")),
                 com.platform.shared.Rows.jsonList(r.get("areas")), tz);
     }
 

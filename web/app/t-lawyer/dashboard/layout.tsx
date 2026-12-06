@@ -6,6 +6,8 @@ const NAV: NavItem[] = [
   { href: "/dashboard", label: "nav.overview", group: "navgrp.office", icon: "dashboard", rail: "home", quick: true },
   { href: "/dashboard/schedule", label: "lw.nav.schedule", group: "navgrp.office", screen: "schedule", icon: "calendar", rail: "office", quick: true },
   { href: "/dashboard/bookings", label: "lw.nav.bookings", group: "navgrp.office", screen: "bookings", icon: "clock", rail: "office" },
+  { href: "/dashboard/inbox", label: "lw.nav.inbox", group: "navgrp.office", screen: "inbox", icon: "chat", rail: "office", quick: true, badge: { path: "lawyer/inbox/counts", field: "unread", tone: "red" } },
+  { href: "/dashboard/inquiries", label: "lw.nav.inquiries", group: "navgrp.office", screen: "inbox", icon: "phone", rail: "office", badge: { path: "lawyer/inbox/counts", field: "newInquiries", tone: "red" } },
   { href: "/dashboard/cases", label: "lw.nav.cases", group: "navgrp.work", screen: "cases", icon: "briefcase", rail: "cases", quick: true },
   { href: "/dashboard/clients", label: "lw.nav.clients", group: "navgrp.work", screen: "clients", icon: "users", rail: "cases", quick: true },
   { href: "/dashboard/messages", label: "lw.nav.messages", group: "navgrp.work", screen: "clients", icon: "chat", rail: "cases" },
