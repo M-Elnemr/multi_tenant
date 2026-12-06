@@ -3,6 +3,7 @@ import { resolveHost } from "@/lib/tenant";
 
 import type { LawyerSite } from "@/app/t-lawyer/(site)/types";
 import { ARTICLES } from "@/lib/articles/lawyer-articles";
+import { SOLUTIONS } from "@/lib/seo/lawyer-solutions";
 import { DIR_ALL, LAWYER_DOMAIN, dirBaseFor, isLawyerSiteHost, type DirFilters, type DirLawyer } from "@/lib/seo/directory";
 
 /** Every listed law office (the directory's public list, 60 a page). */
@@ -58,7 +59,7 @@ export async function GET(req: Request) {
   const lawyerSite = info.kind === "PLATFORM" && isLawyerSiteHost(host);
   const lawyersMoved = info.kind === "PLATFORM" && !lawyerSite && !!LAWYER_DOMAIN;
   if (info.kind === "PLATFORM") {
-    if (lawyerSite) urls.splice(0, urls.length, `${base}/`);
+    if (lawyerSite) urls.splice(0, urls.length, `${base}/`, `${base}/solutions`, ...SOLUTIONS.map((s) => `${base}/solutions/${s.slug}`));
     else urls.splice(1, 1, `${base}/tabib`, ...(lawyersMoved ? [] : [`${base}/mohami`]), `${base}/pricing`, `${base}/register`);
   }
   // the public lawyer directory: only pages that list at least one office (no empty pages)

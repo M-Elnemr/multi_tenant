@@ -137,6 +137,15 @@ export async function lawyerMetadata(page: LawyerPage, areaKey?: string): Promis
   };
 }
 
+/** The pin of a Google Maps link when it carries one («…/@30.04,31.23,17z», «!3d30.04!4d31.23», «?q=30.04,31.23»): lets Google Maps and local search place the office exactly. */
+export function coordsOf(url?: string | null): { latitude: number; longitude: number } | null {
+  if (!url) return null;
+  const m = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(url) ?? /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(url) ?? /[?&](?:q|ll|query)=(-?\d{1,2}\.\d+)(?:,|%2C)(-?\d{1,3}\.\d+)/.exec(url);
+  if (!m) return null;
+  const latitude = Number(m[1]), longitude = Number(m[2]);
+  return Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
+}
+
 /** schema.org day names; the profile's weekday is 1 = Monday … 7 = Sunday (ISO). */
 const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -158,6 +167,7 @@ export async function lawyerJsonLd(page: LawyerPage, areaKey?: string): Promise<
     telephone: p.phone || undefined, email: p.email || undefined,
     address: p.officeAddress || p.officeCity ? { "@type": "PostalAddress", streetAddress: p.officeAddress || undefined, addressLocality: p.officeCity || where || undefined, addressRegion: p.place?.nameAr || undefined, addressCountry: "EG" } : undefined,
     hasMap: p.mapUrl || undefined,
+    geo: coordsOf(p.mapUrl) ? { "@type": "GeoCoordinates", ...coordsOf(p.mapUrl)! } : undefined,
     areaServed: where ? { "@type": "City", name: where } : { "@type": "Country", name: ar ? "مصر" : "Egypt" },
     knowsAbout: p.practiceAreas.map((a) => a.title).filter(Boolean),
     openingHoursSpecification: p.hours.length ? p.hours.map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: DAY[h.weekday], opens: h.start.slice(0, 5), closes: h.end.slice(0, 5) })) : undefined,

@@ -7,6 +7,7 @@ import { backendJson, currentHost } from "@/lib/backend";
 import { getT } from "@/lib/i18n-server";
 import { ARTICLES, articleBySlug, type Article } from "@/lib/articles/lawyer-articles";
 import { JsonLd } from "@/lib/seo/lawyer";
+import { SOLUTIONS } from "@/lib/seo/lawyer-solutions";
 import { DIR_ALL, areaShort, dirBaseFor, dirHref, isLawyerSiteHost, profileHref, type DirArea, type DirCatalog, type DirLawyer } from "@/lib/seo/directory";
 import { LandingFooter } from "../common";
 import { LandingNav } from "../nav";
@@ -16,7 +17,7 @@ import { LandingNav } from "../nav";
  * («كيف أرفع دعوى نفقة», «الشيك بدون رصيد»), each linked to its practice area in the directory and to the real lawyers who handle that kind of case.
  * Never advice: every article says to ask a lawyer about the reader's own case.
  */
-const ENV = async () => {
+export const ENV = async () => {
   const host = await currentHost();
   const site = isLawyerSiteHost(host);
   const base = dirBaseFor(host);
@@ -42,7 +43,7 @@ export async function articleMetadata(slug: string): Promise<Metadata> {
     twitter: { card: "summary_large_image", title: a.title, description: a.description } };
 }
 
-async function Frame({ children, ld }: { children: React.ReactNode; ld: object[] }) {
+export async function Frame({ children, ld }: { children: React.ReactNode; ld: object[] }) {
   const e = await ENV();
   const { t, locale } = await getT();
   const ar = locale === "ar";
@@ -55,7 +56,8 @@ async function Frame({ children, ld }: { children: React.ReactNode; ld: object[]
       <div className="lp-law-navy border-t border-[#d9b97f]/15">
         <LandingFooter brand={e.site ? "المستشار" : t("brand.name")} logo={e.logo} tag="دليل المحامين ومكاتب المحاماة في مصر." copyright={e.site ? "المستشار" : t("brand.name")}
           cols={[{ title: "المقالات", links: ARTICLES.slice(0, 5).map((a) => ({ href: `${e.articles}/${a.slug}`, label: a.title })) },
-            { title: "الدليل", links: [{ href: dirHref(DIR_ALL, undefined, e.base), label: "كل المحامين" }, { href: e.articles, label: "كل المقالات" }] }]} />
+            { title: "الدليل", links: [{ href: dirHref(DIR_ALL, undefined, e.base), label: "كل المحامين" }, { href: e.articles, label: "كل المقالات" }] },
+            { title: "برنامج المستشار", links: SOLUTIONS.slice(0, 5).map((x) => ({ href: `${e.base}/solutions/${x.slug}`, label: x.h1 })) }]} />
       </div>
     </div>
   );

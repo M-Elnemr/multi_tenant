@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HoursList } from "@/components/shop/hours";
 import { ShopProductCard, type ShopProduct } from "@/components/shop/product-card";
@@ -52,6 +53,16 @@ function Grid({ items, locale, labels, card, grid }: { items: ShopProduct[]; loc
   const capped = items.slice(0, max);
   const shown = capped.length >= per && grid !== "rail" ? capped.slice(0, capped.length - (capped.length % per)) : capped;
   return <div className={`s-grid s-grid-home stagger ${GRID_CLASS[grid]}`} data-grid={grid}>{shown.map((p, i) => <div key={p.id} style={{ "--i": i } as React.CSSProperties}><ShopProductCard p={p} locale={locale} labels={labels} variant={card} /></div>)}</div>;
+}
+
+/** The home page's own title, description and canonical (the shop's short description or the start of its «about»): without them every shop showed only its name in Google. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { look } = { look: await shopLook() };
+  const p = look.profile;
+  const name = p?.storeName ?? "";
+  const description = ((p?.shortDescription || p?.about || "").replace(/\s+/g, " ").trim().slice(0, 158)) || undefined;
+  const title = description && name ? `${name} | ${description.split(/[.،\n]/)[0].slice(0, 60)}`.slice(0, 70) : name || undefined;
+  return { ...(title ? { title: { absolute: title } } : {}), description, alternates: { canonical: "/" }, openGraph: { title: title ?? name, description, type: "website" } };
 }
 
 export default async function StoreHome({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {

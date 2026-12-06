@@ -25,6 +25,7 @@ import { ShopHeader } from "@/components/shop/header";
 import { MobileBar } from "@/components/shop/mobile-bar";
 import type { ShopBranch, ShopCategory, ShopProfile } from "@/components/shop/types";
 import { LiveChat } from "@/components/shop/live-chat";
+import { StoreJsonLd } from "@/components/shop/store-jsonld";
 import { MarketingTags } from "@/components/shop/tracking";
 import { WhatsAppFloat } from "@/components/shop/whatsapp-float";
 import { backendJson, currentHost } from "@/lib/backend";
@@ -63,6 +64,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
           {look.previewing && !look.inFrame && <PreviewBar label={t("tpl.previewing", { name: look.template })} exit={t("tpl.exitPreview")} />}
           {look.inFrame && <PreviewLinks tpl={look.template} />}
           <SwRegister />
+          <StoreJsonLd p={p} name={storeName} logoId={logoId} />
           <AffiliateRef />
           <L.Header {...hp} />
           {!look.inFrame && <VisitTracker />}
@@ -81,6 +83,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       {look.previewing && !look.inFrame && <PreviewBar label={t("tpl.previewing", { name: t(`tpl.${look.template}`) })} exit={t("tpl.exitPreview")} />}
       {look.inFrame && <PreviewLinks tpl={look.template} />}
       <SwRegister />
+      <StoreJsonLd p={p} name={storeName} logoId={logoId} />
       <AffiliateRef />
       {vn && vd ? <vn.Header name={storeName} logoUrl={logoUrl} announcement={p.announcement} closedMessage={p.closedMessage} isOpen={p.isOpen !== false} hasProducts={vd.products.length > 0} hasBooking={vd.cfg.services.length > 0} phone={p.supportPhone || p.whatsapp} whatsapp={p.whatsapp} categories={Array.from(new Set(vd.cfg.services.map((s) => s.categoryName).filter((c): c is string => !!c)))} /> : <ShopHeader name={storeName} logoUrl={logoUrl} announcement={p.announcement} closedMessage={p.closedMessage} isOpen={p.isOpen !== false} categories={categories} audiences={audiences} variant={look.look.header} />}
       {!look.inFrame && <VisitTracker />}

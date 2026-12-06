@@ -24,11 +24,12 @@ async function load(slug: string): Promise<(ProductDetail & { taxonomy?: { slug:
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = await load((await params).slug);
+  const slug = (await params).slug;
+  const p = await load(slug);
   if (!p) return {};
   const desc = p.shortDescription ?? p.description.slice(0, 160);
   const image = mediaUrl(p.media[0], "medium");
-  return { title: p.name, description: desc, openGraph: { title: p.name, description: desc, ...(image ? { images: [image] } : {}) } };
+  return { title: p.name, description: desc, alternates: { canonical: `/products/${encodeURIComponent(clean(slug))}` }, openGraph: { title: p.name, description: desc, ...(image ? { images: [image] } : {}) } };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {

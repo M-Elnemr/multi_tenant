@@ -6,6 +6,7 @@ import { getT } from "@/lib/i18n-server";
 import { currentHost } from "@/lib/backend";
 import { DIR_ALL, dirBaseFor, dirHref, isLawyerSiteHost } from "@/lib/seo/directory";
 import { BRAND_SOCIAL } from "@/lib/seo/brand-social";
+import { SOLUTIONS } from "@/lib/seo/lawyer-solutions";
 import { LawyerHostingPricing } from "../hosting-pricing";
 import { Faq, Head, LandingFooter } from "../common";
 import { Reveal, SplitWords } from "../kit";
@@ -46,10 +47,10 @@ export async function LawyerLanding() {
   const ld = [
     // the site name Google shows and matches: «المستشار», «Elmustashar», «elmustashar.net» (WebSite + Organization with the same alternate names)
     ...(site ? [
-      { "@context": "https://schema.org", "@type": "WebSite", "@id": `https://${host}/#website`, name: "المستشار", alternateName: ["Elmustashar", "El Mustashar", "elmustashar.net", "المستشار للمحامين", "دليل المستشار"], url: `https://${host}/`, inLanguage: "ar" },
-      { "@context": "https://schema.org", "@type": "Organization", "@id": `https://${host}/#org`, name: "المستشار", alternateName: ["Elmustashar", "elmustashar.net"], url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag, sameAs: BRAND_SOCIAL.length ? BRAND_SOCIAL : undefined },
+      { "@context": "https://schema.org", "@type": "WebSite", "@id": `https://${host}/#website`, name: "المستشار", alternateName: ["Elmustashar", "El Mustashar", "elmustashar.net", "برنامج المستشار", "المستشار للمحامين", "المستشار لإدارة مكاتب المحاماة", "دليل المستشار"], url: `https://${host}/`, inLanguage: "ar" },
+      { "@context": "https://schema.org", "@type": "Organization", "@id": `https://${host}/#org`, name: "المستشار", alternateName: ["Elmustashar", "elmustashar.net", "برنامج المستشار"], url: `https://${host}/`, logo: `https://${host}/brand/mustashar/mark-512.png`, slogan: c.brand.tag, sameAs: BRAND_SOCIAL.length ? BRAND_SOCIAL : undefined },
     ] : []),
-    { "@context": "https://schema.org", "@type": "SoftwareApplication", name: site ? c.brand.name : `${t("brand.name")} · ${c.hero.eyebrow}`, applicationCategory: "BusinessApplication", applicationSubCategory: "Legal practice management", operatingSystem: "Web, Android, iOS", description: c.meta.description, offers: { "@type": "Offer", price: "250", priceCurrency: "EGP", description: c.pricing.title } },
+    { "@context": "https://schema.org", "@type": "SoftwareApplication", ...(site ? { alternateName: ["Elmustashar", "المستشار لإدارة مكاتب المحاماة", "برنامج إدارة مكاتب المحاماة"] } : {}), name: site ? (locale === "ar" ? "برنامج المستشار" : c.brand.name) : `${t("brand.name")} · ${c.hero.eyebrow}`, applicationCategory: "BusinessApplication", applicationSubCategory: "Legal practice management", operatingSystem: "Web, Android, iOS", description: c.meta.description, offers: { "@type": "Offer", price: "250", priceCurrency: "EGP", description: c.pricing.title } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: c.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
@@ -64,12 +65,12 @@ export async function LawyerLanding() {
         <div className="lp-law-lines" aria-hidden />
         <div className="mx-auto grid max-w-7xl items-center gap-16 px-4 pb-28 pt-12 sm:px-6 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[1.05fr_1fr]">
           <div className="text-center lg:text-start">
-            <Reveal y={10}><p className="lp-eyebrow mx-auto w-fit border-y border-[#b08d57]/40 py-1.5 text-[#d9b97f] lg:mx-0"><Icon name="scale" className="h-4 w-4" />{site ? `${c.brand.name} · Elmustashar — ${c.brand.tag}` : c.hero.eyebrow}</p></Reveal>
-            <h1 className="lp-h1 lp-classic mt-8">
+            <Reveal y={10}><h1 className="lp-eyebrow mx-auto w-fit border-y border-[#b08d57]/40 py-1.5 text-[#d9b97f] lg:mx-0"><Icon name="scale" className="h-4 w-4" />{site ? "برنامج المستشار لإدارة مكاتب المحاماة · Elmustashar" : c.hero.eyebrow}</h1></Reveal>
+            <p className="lp-h1 lp-classic mt-8">
               <SplitWords text={c.hero.title1} className="block" />
               <SplitWords text={c.hero.title2} className="block" delay={0.18} />
               <SplitWords text={c.hero.title3} className="block text-[#d9b97f]" delay={0.36} />
-            </h1>
+            </p>
             <Reveal delay={0.5}><p className="lp-lead mx-auto mt-7 lg:mx-0">{c.hero.sub}</p></Reveal>
             <Reveal delay={0.65}>
               <div className="mt-9 flex flex-wrap justify-center gap-3 lg:justify-start">
@@ -223,10 +224,22 @@ export async function LawyerLanding() {
         </div>
       </section>
 
+      {site && (
+        <section className="bg-[#faf8f3] py-16" aria-labelledby="solutions-h">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <h2 id="solutions-h" className="lp-classic text-center text-3xl font-semibold text-[#14213d]">برنامج المستشار لإدارة مكاتب المحاماة: كل ما تحتاجه في مكان واحد</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-center text-[#14213d]/70">إدارة القضايا والجلسات، الأتعاب والمدفوعات، موقع للمحامي، حجز الاستشارات وواتساب، لمحامٍ فرد أو مكتب به عدة محامين.</p>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {SOLUTIONS.map((s) => <li key={s.slug}><Link href={`/solutions/${s.slug}`} className="block h-full rounded-xl border border-[#14213d]/10 bg-white p-4 font-semibold text-[#14213d] transition hover:border-[#b08d57]/60 hover:shadow-md">{s.h1}<span className="mt-1 block text-xs font-normal text-[#14213d]/60">{s.eyebrow}</span></Link></li>)}
+            </ul>
+          </div>
+        </section>
+      )}
       <div className="lp-law-navy border-t border-[#d9b97f]/15">
         <LandingFooter brand={brand} logo={logo} tag={site ? c.brand.tag : c.footer.tag} copyright={brand}
           cols={[
             { title: c.footer.product, links: [{ href: "#features", label: c.nav.features }, { href: "#cases", label: c.nav.cases }, { href: "#pricing", label: c.nav.pricing }, { href: register, label: c.nav.cta }] },
+            ...(site ? [{ title: "برنامج المستشار", links: SOLUTIONS.slice(0, 6).map((s) => ({ href: `/solutions/${s.slug}`, label: s.h1 })) }] : []),
             { title: c.footer.company, links: [{ href: directory, label: c.brand.directory }, { href: `${dirBaseFor(host)}/articles`, label: locale === "ar" ? "مقالات قانونية" : "Legal articles" }, ...(site ? BRAND_SOCIAL.map((u) => ({ href: u, label: new URL(u).hostname.replace(/^www\./, "").split(".")[0].replace(/^./, (x) => x.toUpperCase()) })) : [{ href: "/", label: c.footer.shops }, { href: "/tabib", label: c.footer.clinics }]), { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }] },
           ]} />
       </div>
