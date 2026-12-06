@@ -24,7 +24,7 @@ export async function lawyerLandingMetadata(): Promise<Metadata> {
     title: { absolute: title },
     description,
     alternates: { canonical },
-    icons: site ? { icon: "/brand/mustashar/mark-64.png", apple: "/brand/mustashar/mark-192.png" } : undefined,
+    icons: site ? { icon: [{ url: "/favicon.ico" }, { url: "/brand/mustashar/mark-192.png", sizes: "192x192", type: "image/png" }, { url: "/brand/mustashar/mark-64.png", sizes: "64x64", type: "image/png" }], shortcut: "/favicon.ico", apple: "/brand/mustashar/apple-icon.png" } : undefined,
     openGraph: { title, description, url: canonical, type: "website", siteName: site ? c.brand.name : undefined, images: [{ url: image, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description },
   };
