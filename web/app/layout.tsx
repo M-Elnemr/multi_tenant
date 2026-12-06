@@ -38,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // A tenant with its own logo uses it as the tab icon; everything else shows the Elmanassa icon (app/icon.png).
   // Icons are set here (not as app/icon files) so a shop never shows the Elmanassa icon: its logo, or a monogram of its name.
   const icons = info.kind === "TENANT"
-    ? { icon: logo ? `/api/bff/files/${logo}/content?variant=thumb` : "/api/monogram", apple: logo ? `/api/bff/files/${logo}/content?variant=medium` : "/api/monogram" }
+    ? { icon: [{ url: "/site-icon.png" }], apple: "/site-icon.png", shortcut: "/favicon.ico" }   // crawlable addresses: /api/ is closed to search engines
     : { icon: [{ url: brand.favicon, sizes: "48x48" }, { url: brand.icon512, sizes: "512x512", type: "image/png" }], apple: brand.apple };   // Elmustashar's own tab icon on elmustashar.net and every page of it
   return {
     metadataBase,
