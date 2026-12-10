@@ -28,6 +28,9 @@ class AccountsIntegrationTest extends IntegrationTestBase {
     @BeforeEach
     void clean() { FakeAiProvider.reset(); FakeEvolutionApi.reset(); FakeMetaGraph.reset(); platform.disable(); }
 
+    @org.junit.jupiter.api.AfterEach
+    void unlink() { platform.disable(); }   // other tests expect no platform number
+
     String ok(ResultActions r) throws Exception { return r.andReturn().getResponse().getContentAsString(); }
 
     String phone() { return "010" + (10_000_000L + System.nanoTime() % 80_000_000L); }
@@ -157,6 +160,11 @@ class AccountsIntegrationTest extends IntegrationTestBase {
         return String.join("\n---\n", texts);
     }
 
+    /** Everything the PLATFORM number sent to this number. */
+    String platformTextTo(String number) {
+        return String.join("\n---\n", FakeEvolutionApi.CALLS.stream().filter(c -> c.path().equals("/message/sendText/platform-main") && number.equals(c.body().get("number"))).map(c -> c.body().get("text").toString()).toList());
+    }
+
     Map<String, Object> order(Shop s, boolean withPhone) {
         Map<String, Object> m = new java.util.LinkedHashMap<>(Map.of("items", List.of(Map.of("variantId", s.variant(), "quantity", 1)), "customerName", "Mona Hassan", "governorateCode", "CAI", "addressLine1", "5 Tahrir St, floor 2", "area", "Dokki", "paymentMethod", "CASH_ON_DELIVERY"));
         if (withPhone) m.put("phone", "01099998888");
@@ -167,6 +175,7 @@ class AccountsIntegrationTest extends IntegrationTestBase {
     void chattingOnWhatsAppUsesThatNumberWithoutAskingAndTheConfirmationCreatesTheAccount() throws Exception {
         Shop s = shop();
         String p = phone();
+        linkPlatformNumber();   // every password and code leaves from the platform's number, never the shop's
         FakeAiProvider.SCRIPT.add(turns -> FakeAiProvider.call("prepare_order", order(s, false)));   // the model does not even pass a phone
         whatsappSays(s, p, "عايزة اطلب قميص");
         assertThat(FakeAiProvider.lastSystem).contains("CHATTING WITH YOU ON WHATSAPP").contains("NEVER ask for a phone number");
@@ -179,8 +188,10 @@ class AccountsIntegrationTest extends IntegrationTestBase {
         assertThat(order.get("whatsapp_number")).isEqualTo("+2" + p);
         assertThat(order.get("whatsapp_confirmed_at")).isNotNull();
         String said = lastTextTo(s, "2" + p);
-        assertThat(said).contains("تم تأكيد الأوردر").contains("رقم الدخول: " + p).contains("كلمة المرور المؤقتة: ").contains("/login").doesNotContain("{");
-        Matcher pw = Pattern.compile("كلمة المرور المؤقتة: (\\S+)").matcher(said);
+        assertThat(said).contains("تم تأكيد الأوردر").contains("رسالة منفصلة").doesNotContain("كلمة المرور المؤقتة").doesNotContain("{");   // the shop's chat never carries the password
+        String creds = platformTextTo("2" + p);
+        assertThat(creds).contains("رقم الدخول: " + p).contains("كلمة المرور المؤقتة: ").contains("/login").doesNotContain("{");
+        Matcher pw = Pattern.compile("كلمة المرور المؤقتة: (\\S+)").matcher(creds);
         assertThat(pw.find()).isTrue();
         assertThat(order.get("user_id")).isNotNull();   // the order is attached to the new account
         assertThat(said).contains("/track?n=").contains("&p=" + p);   // where to follow this very order on the web, and the app to install
@@ -214,6 +225,7 @@ class AccountsIntegrationTest extends IntegrationTestBase {
         Shop s = shop();
         String h = s.t().host(), owner = s.t().access();
         String p = phone();
+        linkPlatformNumber();
         // the order is placed from a website chat instead (no WhatsApp), which is the same situation: requested, not confirmed
         String conv = UUID.randomUUID().toString();
         Map<String, Object> args = order(s, true);
@@ -229,7 +241,8 @@ class AccountsIntegrationTest extends IntegrationTestBase {
         // the customer confirms on WhatsApp later: now the account is made and told, once
         String number = jdbc.sql("SELECT order_number FROM commerce.orders WHERE tenant_id = :t").param("t", s.id()).query(String.class).single();
         String reply = confirm.confirmNow(s.id(), "2" + p, number, true);
-        assertThat(reply).contains("تم تأكيد طلبك").contains("رقم الدخول: " + p).contains("كلمة المرور المؤقتة");
+        assertThat(reply).contains("تم تأكيد طلبك").contains("رسالة منفصلة").doesNotContain("كلمة المرور المؤقتة");
+        assertThat(platformTextTo("2" + p)).contains("رقم الدخول: " + p).contains("كلمة المرور المؤقتة");
         assertThat(jdbc.sql("SELECT count(*) FROM commerce.client_accounts WHERE phone = :p").param("p", "+2" + p).query(Long.class).single()).isEqualTo(1L);
         assertThat(confirm.confirmNow(s.id(), "2" + p, number, true)).doesNotContain("كلمة المرور المؤقتة");   // asking again does not repeat it
     }

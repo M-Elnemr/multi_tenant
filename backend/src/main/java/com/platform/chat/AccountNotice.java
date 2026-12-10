@@ -10,9 +10,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 /**
- * Once a customer has CONFIRMED an order on WhatsApp (which proves the phone is theirs) they are told about their account, in the same chat: a new account with its
- * temporary password, or, when the phone already has one, that no new account was made and where to follow the order. Said once per order. An order that was only
- * requested (for example on Messenger) creates nothing until it is confirmed on WhatsApp.
+ * Once a customer has CONFIRMED an order on WhatsApp (which proves the phone is theirs) they are told about their account: a new account's sign-in details go in a
+ * separate message from the PLATFORM's WhatsApp number (every code and password in the app comes from there, never from the shop's own number) and the shop's chat
+ * only says so; when the phone already has an account, the chat says no new account was made and where to follow the order. Said once per order. An order that was
+ * only requested (for example on Messenger) creates nothing until it is confirmed on WhatsApp.
  */
 @Service
 public class AccountNotice {
@@ -21,9 +22,11 @@ public class AccountNotice {
     private final OpenUrls urls;
     private final GenderService genders;
     private final String androidUrl;
+    private final PlatformWhatsApp platform;
 
-    public AccountNotice(JdbcClient jdbc, AccountAuthService accounts, OpenUrls urls, GenderService genders,
+    public AccountNotice(JdbcClient jdbc, AccountAuthService accounts, OpenUrls urls, GenderService genders, @org.springframework.context.annotation.Lazy PlatformWhatsApp platform,
                          @Value("${app.customer-app.android-url:https://play.google.com/store/apps/details?id=com.elmanassa.store}") String androidUrl) {
+        this.platform = platform;
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.urls = urls;
@@ -53,14 +56,15 @@ public class AccountNotice {
         String track = web == null ? null : web + "/track?n=" + o.get("order_number") + "&p=" + localPhone(phone);
         StringBuilder b = new StringBuilder();
         if (ensured.created()) {
+            sendSignIn(tenantId, phone, ensured.tempPassword(), web, arabic);
             if (arabic) {
-                b.append("🎉 عملنالك حساب عشان {تتابع|تتابعي} طلباتك في أي وقت:\n• رقم الدخول: ").append(localPhone(phone)).append("\n• كلمة المرور المؤقتة: ").append(ensured.tempPassword());
+                b.append("🎉 عملنالك حساب عشان {تتابع|تتابعي} طلباتك في أي وقت. بيانات الدخول هتوصلك في رسالة منفصلة على واتساب من رقم المنصة.");
                 if (track != null) b.append("\n\n📦 {تابع|تابعي} الأوردر ").append(o.get("order_number")).append(" من الموقع مباشرة:\n").append(track);
                 if (web != null) b.append("\n\n🌐 دخول الحساب: ").append(web).append("/login");
                 if (!androidUrl.isEmpty()) b.append("\n📱 أو من تطبيق الأندرويد (سجّل بنفس الرقم وافتح «طلباتي»): ").append(androidUrl);
                 b.append("\n\n{غيّر|غيّري} كلمة المرور بعد أول دخول.");
             } else {
-                b.append("🎉 We made an account so you can follow your orders any time:\n• Login: ").append(localPhone(phone)).append("\n• Temporary password: ").append(ensured.tempPassword());
+                b.append("🎉 We made an account so you can follow your orders any time. Your sign-in details come in a separate WhatsApp message from the platform's number.");
                 if (track != null) b.append("\n\n📦 Track order ").append(o.get("order_number")).append(" on the website:\n").append(track);
                 if (web != null) b.append("\n\n🌐 Account sign-in: ").append(web).append("/login");
                 if (!androidUrl.isEmpty()) b.append("\n📱 Or in the Android app (sign in with this number, open “My orders”): ").append(androidUrl);
@@ -82,5 +86,20 @@ public class AccountNotice {
             }
         }
         return b.toString();
+    }
+
+    /** The new account's sign-in details, from the platform's number. Never throws: if it does not arrive, «Forgot password» (also from the platform's number) sets one. */
+    private void sendSignIn(UUID tenantId, String phone, String password, String web, boolean arabic) {
+        try {
+            String shop = jdbc.sql("SELECT name FROM core.tenants WHERE id = :t").param("t", tenantId).query(String.class).optional().orElse("");
+            String text = arabic
+                    ? "🎉 حسابك لمتابعة طلباتك من «" + shop + "»:\n• رقم الدخول: " + localPhone(phone) + "\n• كلمة المرور المؤقتة: " + password
+                      + (web == null ? "" : "\n\n🌐 دخول الحساب: " + web + "/login") + "\n\n{غيّر|غيّري} كلمة المرور بعد أول دخول. متشاركش البيانات دي مع حد."
+                    : "🎉 Your account to follow your orders from “" + shop + "”:\n• Login: " + localPhone(phone) + "\n• Temporary password: " + password
+                      + (web == null ? "" : "\n\n🌐 Sign in: " + web + "/login") + "\n\nPlease change the password after your first login. Do not share these details.";
+            platform.send(phone, genders.forPhone(tenantId, phone).apply(text));
+        } catch (RuntimeException ignored) {
+            // the order is confirmed either way; the customer can still use «Forgot password»
+        }
     }
 }

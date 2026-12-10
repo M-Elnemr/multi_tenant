@@ -38,11 +38,9 @@ public class LegalBookingService {
     private final LegalCaseService cases;
     private final ApplicationEventPublisher events;
     private final com.platform.core.auth.PhoneOtpService otp;
-    private final LegalWhatsApp whatsapp;
 
-    public LegalBookingService(JdbcClient jdbc, AuditService audit, LegalProfileService profiles, LegalCaseService cases, ApplicationEventPublisher events, com.platform.core.auth.PhoneOtpService otp, @org.springframework.context.annotation.Lazy LegalWhatsApp whatsapp) {
+    public LegalBookingService(JdbcClient jdbc, AuditService audit, LegalProfileService profiles, LegalCaseService cases, ApplicationEventPublisher events, com.platform.core.auth.PhoneOtpService otp) {
         this.otp = otp;
-        this.whatsapp = whatsapp;
         this.jdbc = jdbc;
         this.audit = audit;
         this.profiles = profiles;
@@ -117,14 +115,14 @@ public class LegalBookingService {
         public BookingReq(UUID serviceId, Instant startsAt, String name, String phone, String topic, String caseType) { this(serviceId, startsAt, name, phone, topic, caseType, null); }
     }
 
-    /** Sends the booking code from the office's own WhatsApp (only when the office asks for it and is linked). */
+    /** Sends the booking code from the platform's WhatsApp number (every code in the app comes from there, never from the office's own number). */
     public void requestOtp(UUID tenantId, String rawPhone, String ip) {
         String phone = PhoneNormalizer.tryNormalize(rawPhone);
         if (phone == null) throw BusinessException.badRequest("VALIDATION_ERROR", "Write a phone number we can call").field("phone");
         if (!Boolean.TRUE.equals(jdbc.sql("SELECT require_booking_otp FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query(Boolean.class).single()))
             throw BusinessException.badRequest("OTP_NOT_REQUIRED", "No code is needed");
-        if (!whatsapp.linked(tenantId)) throw BusinessException.conflict("EVOLUTION_OFF", "The office WhatsApp is not linked; please call the office");
-        otp.requestWith(phone, "BOOKING", null, ip, com.platform.core.auth.OtpMessage.Brand.LAWYERS, (ph, text) -> whatsapp.sendNow(tenantId, ph, text));
+        if (!otp.available()) throw BusinessException.conflict("EVOLUTION_OFF", "Codes cannot be sent right now; please call the office");
+        otp.request(phone, "BOOKING", null, ip, com.platform.core.auth.OtpMessage.Brand.LAWYERS);
     }
 
     @Transactional
@@ -154,7 +152,7 @@ public class LegalBookingService {
         if (!slots(tenantId, r.serviceId(), day, true).contains(r.startsAt()))
             throw BusinessException.conflict("SLOT_UNAVAILABLE", "This time was just taken; please choose another").field("startsAt");
         // the office asked to confirm who is booking: the code sent from its own WhatsApp must match this number (bot sources already come from that number)
-        if (Boolean.TRUE.equals(p.get("require_booking_otp")) && whatsapp.linked(tenantId) && "WEBSITE".equals(source == null ? "WEBSITE" : source)) otp.verify(phone, "BOOKING", r.otp());
+        if (Boolean.TRUE.equals(p.get("require_booking_otp")) && otp.available() && "WEBSITE".equals(source == null ? "WEBSITE" : source)) otp.verify(phone, "BOOKING", r.otp());
         int duration = r.serviceId() == null ? jdbc.sql("SELECT slot_minutes FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query(Integer.class).single()
                 : jdbc.sql("SELECT duration_minutes FROM legal.services WHERE id = :s").param("s", r.serviceId()).query(Integer.class).single();
         boolean auto = Boolean.TRUE.equals(p.get("auto_approve"));

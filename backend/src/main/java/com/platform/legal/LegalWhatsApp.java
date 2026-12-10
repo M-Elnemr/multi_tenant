@@ -34,10 +34,12 @@ public class LegalWhatsApp {
 
     private final JdbcClient jdbc;
     private final EvolutionService evolution;
+    private final com.platform.chat.PlatformWhatsApp platform;
 
-    public LegalWhatsApp(JdbcClient jdbc, @Lazy EvolutionService evolution) {
+    public LegalWhatsApp(JdbcClient jdbc, @Lazy EvolutionService evolution, @Lazy com.platform.chat.PlatformWhatsApp platform) {
         this.jdbc = jdbc;
         this.evolution = evolution;
+        this.platform = platform;
     }
 
     /** The office's switches and the facts its messages need. */
@@ -209,10 +211,10 @@ public class LegalWhatsApp {
         return n;
     }
 
-    /** The client's sign-in details for the portal and the app, the moment the lawyer turns access on (free, own number). */
+    /** The client's sign-in details for the portal and the app, the moment the lawyer turns access on: sent from the platform's WhatsApp number, like every code and password in the app (never from the office's own number). */
     public boolean portalAccess(UUID tenantId, UUID clientId, String phone, String text) {
-        if (!evolution.connected(tenantId) || phone == null || phone.replaceAll("\\D", "").length() < 8 || text == null || text.isBlank()) return false;
-        if (evolution.sendFreeMid(tenantId, phone, text) == null) return enqueue(tenantId, "PORTAL_ACCESS", clientId + ":" + System.currentTimeMillis(), phone, text);   // not sent right now: the queue tries again within the minute
+        if (phone == null || phone.replaceAll("\\D", "").length() < 8 || text == null || text.isBlank()) return false;
+        if (!platform.send(phone, text)) return false;   // not sent: the lawyer sees the text and sends it himself
         jdbc.sql("INSERT INTO legal.wa_messages (tenant_id, kind, ref_key, phone, body, status, sent_at) VALUES (:t, 'PORTAL_ACCESS', :r, :p, :b, 'SENT', now()) ON CONFLICT (tenant_id, kind, ref_key) DO NOTHING")
                 .param("t", tenantId).param("r", clientId + ":" + System.currentTimeMillis()).param("p", phone).param("b", "(sign-in details sent)").update();   // the sign-in details are not kept in the log
         return true;   // delivered at once

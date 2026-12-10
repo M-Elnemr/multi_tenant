@@ -93,7 +93,7 @@ export async function LawyerLanding() {
           <div className="mt-14 grid gap-8 lg:grid-cols-2">
             {[
               { src: "/landing/mustashar-dashboard.jpg", w: 1600, h: 1000, alt: c.shots.dashboardAlt, label: c.shots.dashboard },
-              { src: "/theme-previews/lawyer/ln-monument.jpg", w: 900, h: 562, alt: c.shots.siteAlt, label: c.shots.site },
+              { src: "/landing/mustashar-website.jpg", w: 1600, h: 1000, alt: c.shots.siteAlt, label: c.shots.site },
             ].map((s, i) => (
               <Reveal key={s.src} delay={i * 0.12}>
                 <figure>

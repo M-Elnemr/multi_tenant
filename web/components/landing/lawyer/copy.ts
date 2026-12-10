@@ -112,8 +112,8 @@ const en = {
     sub: "Real screens from Elmustashar, filled with a sample office.",
     dashboard: "Office dashboard: cases, clients and fees",
     dashboardAlt: "The Elmustashar office dashboard showing a list of cases with their status, client and remaining fees",
-    site: "Your website in the professional Scales of Justice design",
-    siteAlt: "A lawyer's website made with Elmustashar in the Scales of Justice design",
+    site: "Your website in the professional Cinematic design",
+    siteAlt: "A lawyer's website made with Elmustashar in the Cinematic design",
   },
   clients: {
     eyebrow: "For your clients",
@@ -271,8 +271,8 @@ const ar: LawyerCopy = {
     sub: "شاشات حقيقية من المستشار، ببيانات مكتب تجريبي.",
     dashboard: "لوحة تحكم المكتب: القضايا والموكلون والأتعاب",
     dashboardAlt: "لوحة تحكم المستشار وفيها قائمة القضايا بحالتها والموكل والمتبقي من الأتعاب",
-    site: "موقعك بتصميم «ميزان العدالة» الاحترافي",
-    siteAlt: "موقع محامٍ على المستشار بتصميم ميزان العدالة",
+    site: "موقعك بالتصميم السينمائي الاحترافي",
+    siteAlt: "موقع محامٍ على المستشار بالتصميم السينمائي",
   },
   clients: {
     eyebrow: "لموكليك",
