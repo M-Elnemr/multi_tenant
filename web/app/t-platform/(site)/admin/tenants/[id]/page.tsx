@@ -63,9 +63,16 @@ export default function TenantDetail({ params }: { params: Promise<{ id: string 
   const purge = useAction(async () => { await api(`platform/tenants/${id}`, { method: "DELETE", body: { confirmSlug: typed } }); router.replace("/admin/tenants"); });
   if (loading && !data) return <Loading />;
   if (!data) return <ErrorText error={error} />;
-  const store = data.tenantType === "STORE" || data.tenantType === "SERVICE";
-  const plans = store ? ["STORE_STANDARD", "STORE_PRO", "STORE_STANDARD_YEARLY", "STORE_PRO_YEARLY"] : ["CLINIC_PRO", "CLINIC_PRO_YEARLY"];
-  const chosen = planCode || data.subscription.planCode?.replace("_FREE", store ? "_STANDARD" : "_PRO") || plans[0];
+  // only the plans of this business's own type: the server refuses any other («هذه الباقة غير متاحة لحسابك»)
+  const PLANS: Record<string, string[]> = {
+    STORE: ["STORE_STANDARD", "STORE_PRO", "STORE_STANDARD_YEARLY", "STORE_PRO_YEARLY"],
+    CLINIC: ["CLINIC_PRO", "CLINIC_PRO_YEARLY"],
+    LAWYER: ["LAWYER_PRO", "LAWYER_FIRM", "LAWYER_PRO_YEARLY", "LAWYER_FIRM_YEARLY"],
+    SERVICE: ["SERVICE_FREE"],
+  };
+  const plans = PLANS[data.tenantType] ?? PLANS.STORE;
+  const current = data.subscription.planCode?.replace(/_FREE$/, data.tenantType === "STORE" ? "_STANDARD" : "_PRO");
+  const chosen = planCode || (current && plans.includes(current) ? current : plans[0]);
   const o = data.owner;
   const left = daysTo(data.subscription.currentPeriodEnd);
   const sub = data.subscription;
