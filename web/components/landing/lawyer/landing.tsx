@@ -86,6 +86,32 @@ export async function LawyerLanding() {
         </div>
       </section>
 
+      {/* ---------------- real screens: the dashboard and a website ---------------- */}
+      <section id="screens" className="lp-section bg-[#efe8d8]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <Reveal><Head eyebrow={c.shots.eyebrow} title={c.shots.title} sub={c.shots.sub} center /></Reveal>
+          <div className="mt-14 grid gap-8 lg:grid-cols-2">
+            {[
+              { src: "/landing/mustashar-dashboard.jpg", w: 1600, h: 1000, alt: c.shots.dashboardAlt, label: c.shots.dashboard },
+              { src: "/theme-previews/lawyer/ln-monument.jpg", w: 900, h: 562, alt: c.shots.siteAlt, label: c.shots.site },
+            ].map((s, i) => (
+              <Reveal key={s.src} delay={i * 0.12}>
+                <figure>
+                  <div className="overflow-hidden rounded-2xl border border-[#14213d]/15 bg-white shadow-[0_30px_60px_-30px_rgba(20,33,61,.45)]">
+                    <div dir="ltr" className="flex items-center gap-1.5 border-b border-[#14213d]/10 bg-[#f6f2e9] px-4 py-2.5" aria-hidden>
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#14213d]/15" /><span className="h-2.5 w-2.5 rounded-full bg-[#14213d]/15" /><span className="h-2.5 w-2.5 rounded-full bg-[#14213d]/15" />
+                    </div>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static screenshot, shown as is */}
+                    <img src={s.src} alt={s.alt} width={s.w} height={s.h} loading="lazy" decoding="async" className="block aspect-[16/10] h-auto w-full object-cover object-top" />
+                  </div>
+                  <figcaption className="lp-classic mt-4 text-center text-lg font-semibold text-[#14213d]">{s.label}</figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ---------------- features (ivory) ---------------- */}
       <section id="features" className="lp-section">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
