@@ -1,9 +1,15 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:platform_core/platform_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'common.dart';
+import 'forms.dart' show pickAndUploadFile;
 import 'lawyer_panel.dart' show caseType, legalPill, stepKind;
 import 'push.dart';
 import 'single_business.dart';
@@ -239,6 +245,7 @@ class _ClientHomeState extends State<ClientHome> {
       _HomeTab(home: _home, office: _office, onRefresh: _load, onBook: () => setState(() => _tab = 1)),
       _BookTab(office: _office, cases: _maps(_home?['cases']), onBooked: () { setState(() => _tab = 2); _bookingsKey.currentState?._load(); _load(); }),
       ClientBookings(key: _bookingsKey, onChanged: _load),
+      Scaffold(appBar: AppBar(title: Text(_l('رسائلي للمكتب', 'Messages with the office'))), body: const ClientThread()),
       _AccountTab(home: _home, office: _office, onSignOut: _signOut),
     ];
     return Scaffold(
@@ -250,6 +257,7 @@ class _ClientHomeState extends State<ClientHome> {
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: _l('الرئيسية', 'Home')),
           NavigationDestination(icon: const Icon(Icons.event_available_outlined), selectedIcon: const Icon(Icons.event_available_rounded), label: _l('احجز موعد', 'Book')),
           NavigationDestination(icon: const Icon(Icons.calendar_month_outlined), selectedIcon: const Icon(Icons.calendar_month_rounded), label: _l('مواعيدي', 'My sessions')),
+          NavigationDestination(icon: const Icon(Icons.forum_outlined), selectedIcon: const Icon(Icons.forum_rounded), label: _l('الرسائل', 'Messages')),
           NavigationDestination(icon: const Icon(Icons.person_outline_rounded), selectedIcon: const Icon(Icons.person_rounded), label: _l('حسابي', 'Account')),
         ],
       ),
@@ -437,7 +445,7 @@ class _ClientCaseScreenState extends State<ClientCaseScreen> {
         const SizedBox(height: 10),
         row(_l('النوع', 'Type'), caseType(k['caseType'])),
         row(_l('المحكمة', 'Court'), dotted([k['court'], k['circuit']])),
-        row(_l('رقم الدعوى', 'Court no.'), k['courtCaseNo']),
+        row(_l('رقم القضية', 'Case no.'), k['courtCaseNo']),
         row(_l('الخصم', 'Opponent'), k['opponent']),
         row(_l('تاريخ الفتح', 'Opened'), fmtDate('${k['openedOn']}', time: false)),
       ]))),
@@ -457,7 +465,66 @@ class _ClientCaseScreenState extends State<ClientCaseScreen> {
         for (final p in payments) ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.check_circle_rounded, color: Color(0xFF1E9E5A)),
             title: Text(money((p['amountMinor'] as num?) ?? 0), style: const TextStyle(fontWeight: FontWeight.w800)), trailing: Text(fmtDate('${p['paidOn']}', time: false))),
       ]))),
+      if (_maps(k['updates']).isNotEmpty) ...[
+        const SizedBox(height: 14),
+        Text(_l('آخر الأخبار من المكتب', 'Updates from the office'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        for (final u in _maps(k['updates'])) Card(child: ListTile(
+          leading: const Icon(Icons.campaign_rounded, color: _gold),
+          title: Text('${u['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          subtitle: Text(dotted([fmtDate('${u['actionDate']}', time: false), u['notes']])),
+        )),
+      ],
+      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(child: Text(_l('المستندات', 'Documents'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+        FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: _uploading ? null : _upload, icon: _uploading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.upload_file_rounded, size: 18), label: Text(_l('أرسل مستندًا', 'Send a document'))),
+      ]),
+      const SizedBox(height: 6),
+      if (_maps(k['documents']).isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_l('لا توجد مستندات بعد.', 'No documents yet.'), style: const TextStyle(color: Color(0xFF6B7C8D)))),
+      for (final d in _maps(k['documents'])) Card(child: ListTile(
+        leading: Icon('${d['contentType']}'.contains('pdf') ? Icons.picture_as_pdf_rounded : Icons.image_rounded, color: '${d['contentType']}'.contains('pdf') ? const Color(0xFFD14343) : const Color(0xFF0EA5E9)),
+        title: Text('${d['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text('${d['mine'] == true ? _l('أرسلته أنت', 'Sent by you') : _l('من المكتب', 'From the office')} · ${fmtDate('${d['createdAt']}', time: false)}'),
+        onTap: () => _open('${d['url']}', '${d['name']}'),
+      )),
+      Padding(padding: const EdgeInsets.only(top: 4), child: Text(_l('صور أو ملفات PDF حتى 15 ميجا. المكتب يراها فورًا.', 'Pictures or PDF files up to 15 MB. The office sees them at once.'), style: const TextStyle(fontSize: 12, color: Color(0xFF8A9AAB)))),
+      const SizedBox(height: 14),
+      Text(_l('اسأل المكتب عن هذه القضية', 'Ask the office about this case'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      SizedBox(height: 380, child: Card(child: ClientThread(caseId: '${k['id']}'))),
     ];
+  }
+
+  bool _uploading = false;
+
+  Future<void> _upload() async {
+    setState(() => _uploading = true);
+    try {
+      final f = await pickAndUploadFile(context, ClientAuth.api, 'LEGAL_DOCUMENT');
+      if (f != null) {
+        await ClientAuth.api.post('lawyer/portal/cases/${widget.id}/documents', {'fileId': f.id, 'name': f.name});
+        if (mounted) toast(context, _l('تم إرسال المستند للمكتب', 'The document was sent to the office'));
+        await _load();
+      }
+    } catch (e) {
+      if (mounted) toast(context, errorText(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _open(String url, String name) async {
+    try {
+      final bytes = await ClientAuth.api.getBytes(url.replaceFirst(RegExp(r'^/api/(v1|bff)/'), ''));
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/${DateTime.now().millisecondsSinceEpoch}_${name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}');
+      await f.writeAsBytes(bytes, flush: true);
+      final r = await OpenFilex.open(f.path);
+      if (r.type != ResultType.done && mounted) toast(context, _l('لا يوجد تطبيق على الهاتف يفتح هذا الملف', 'No app on this phone can open this file'), isError: true);
+    } catch (e) {
+      if (mounted) toast(context, errorText(e), isError: true);
+    }
   }
 
   Widget _money(String label, String v, Color c) => Column(children: [Text(label, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)), const SizedBox(height: 4), FittedBox(child: Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 15)))]);
@@ -967,5 +1034,81 @@ class _OfficeLandingState extends State<OfficeLanding> {
         ]),
       ),
     );
+  }
+}
+
+
+/// The chat between the client and the office: everything, or about one case. Refreshes every 20 seconds.
+class ClientThread extends StatefulWidget {
+  const ClientThread({super.key, this.caseId});
+  final String? caseId;
+  @override
+  State<ClientThread> createState() => _ClientThreadState();
+}
+
+class _ClientThreadState extends State<ClientThread> {
+  List<Map<String, dynamic>>? _items;
+  final _text = TextEditingController();
+  final _scroll = ScrollController();
+  bool _sending = false;
+  Timer? _timer;
+
+  @override
+  void initState() { super.initState(); _load(); _timer = Timer.periodic(const Duration(seconds: 20), (_) => _load()); }
+
+  @override
+  void dispose() { _timer?.cancel(); _text.dispose(); _scroll.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    try {
+      final all = _maps(await ClientAuth.api.get('lawyer/portal/messages'));
+      final list = all.where((m) => widget.caseId == null || '${m['caseId']}' == widget.caseId).toList();
+      final grew = list.length != (_items?.length ?? -1);
+      if (mounted) setState(() => _items = list);
+      if (grew) WidgetsBinding.instance.addPostFrameCallback((_) { if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent); });
+    } catch (_) { if (mounted && _items == null) setState(() => _items = const []); }
+  }
+
+  Future<void> _send() async {
+    final b = _text.text.trim();
+    if (b.isEmpty) return;
+    setState(() => _sending = true);
+    try {
+      await ClientAuth.api.post('lawyer/portal/messages', {'caseId': widget.caseId, 'body': b});
+      _text.clear();
+      await _load();
+    } catch (e) {
+      if (mounted) toast(context, errorText(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    return Column(children: [
+      Expanded(child: items == null ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(_l('لا توجد رسائل بعد. اكتب سؤالك للمكتب هنا.', 'No messages yet. Write your question to the office here.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B7C8D))))) : ListView(controller: _scroll, padding: const EdgeInsets.all(12), children: [
+        for (final m in items) Align(
+          alignment: m['sender'] == 'CLIENT' ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(color: m['sender'] == 'CLIENT' ? Colors.white : _navy, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (widget.caseId == null && m['caseTitle'] != null) Text('${m['caseTitle']}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: m['sender'] == 'CLIENT' ? const Color(0xFF8A6A3A) : _gold)),
+              Text('${m['body']}', style: TextStyle(color: m['sender'] == 'CLIENT' ? _navy : Colors.white)),
+              Text('${m['sender'] == 'OFFICE' ? '${_l('المكتب', 'Office')} · ' : ''}${fmtDate('${m['createdAt']}')}', style: TextStyle(fontSize: 10.5, color: m['sender'] == 'CLIENT' ? const Color(0xFF8A9AAB) : Colors.white60)),
+            ]),
+          ),
+        ),
+      ])),
+      SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(10, 4, 10, 8), child: Row(children: [
+        Expanded(child: TextField(controller: _text, minLines: 1, maxLines: 4, maxLength: 2000, decoration: InputDecoration(hintText: _l('اكتب رسالتك للمكتب…', 'Write to the office…'), counterText: ''))),
+        const SizedBox(width: 6),
+        IconButton.filled(onPressed: _sending ? null : _send, icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded)),
+      ]))),
+    ]);
   }
 }

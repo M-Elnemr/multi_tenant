@@ -13,16 +13,18 @@ const Map<String, List<String>> kMenuGroups = {
 
 /// One section of the control panel. Mirrors the website's menu: the same sections, hidden without the same permission.
 class PanelSection {
-  const PanelSection(this.ar, this.en, this.icon, {this.perm, this.screen, this.group = '', this.bottom = false, required this.build});
+  const PanelSection(this.ar, this.en, this.icon, {this.perm, this.screen, this.hideWhenScreen, this.group = '', this.bottom = false, required this.build});
   final String ar, en;
   final IconData icon;
   final dynamic perm; // String or List<String>
   final dynamic screen; // access screen key (String or List<String>) the owner shows / hides per employee
+  /// Hidden for anyone who has this screen (an office lawyer's own expenses disappear when they see the office's money).
+  final String? hideWhenScreen;
   final String group;
   final bool bottom; // preferred for the bottom bar
   final Widget Function(Ctx) build;
   String title(bool isAr) => isAr ? ar : en;
-  bool allowed(Ctx c) => (screen == null || c.canSee(screen as Object)) && (perm == null || (perm is List ? c.canAny((perm as List).cast<String>()) : c.can(perm as String)));
+  bool allowed(Ctx c) => (hideWhenScreen == null || !c.canSee(hideWhenScreen!)) && (screen == null || c.canSee(screen as Object)) && (perm == null || (perm is List ? c.canAny((perm as List).cast<String>()) : c.can(perm as String)));
 }
 
 /// Bottom bar with the main sections plus "More" with everything else, grouped like the website's menu.

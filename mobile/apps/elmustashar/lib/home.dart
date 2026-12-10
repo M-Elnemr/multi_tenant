@@ -84,7 +84,8 @@ bool _setupShown = false;
 
 class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
   Map<String, dynamic>? _setup;
-  late final ApiClient _api = ApiClient(baseUrl: widget.office['baseUrl'] as String, session: widget.session, maxAttempts: 5);
+  // a local test build (INSECURE_HTTP) talks plain http to the office; real builds always use the https address the server gives
+  late final ApiClient _api = ApiClient(baseUrl: const bool.fromEnvironment('INSECURE_HTTP') ? (widget.office['baseUrl'] as String).replaceFirst('https://', 'http://') : widget.office['baseUrl'] as String, session: widget.session, maxAttempts: 5);
   late Future<Map<String, dynamic>> _me = _loadMe();
   Timer? _unreadTimer, _billingTimer;
   Ctx? _ctx;

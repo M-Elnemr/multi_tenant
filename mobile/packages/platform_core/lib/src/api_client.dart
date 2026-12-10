@@ -132,7 +132,15 @@ class ApiClient {
 
   /// Uploads file bytes to the signed path the server returned from `files/presign` (e.g. /api/v1/files/<id>/content?exp=..&sig=..).
   Future<void> putFile(String signedPath, List<int> bytes, String contentType) async {
-    final res = await _http.put(Uri.parse('$baseUrl$signedPath'), headers: {'Content-Type': contentType}, body: bytes);
+    // a large document on a weak connection gets time to finish; a connection that drops is tried once more (the signed address stays valid for minutes)
+    final timeout = Duration(seconds: 60 + bytes.length ~/ (64 * 1024));
+    Future<http.Response> send() => _http.put(Uri.parse('$baseUrl$signedPath'), headers: {'Content-Type': contentType}, body: bytes).timeout(timeout);
+    http.Response res;
+    try {
+      res = await send();
+    } catch (_) {
+      try { res = await send(); } catch (e) { throw ApiException(0, 'NETWORK', 'Upload failed: check the connection and try again'); }
+    }
     if (res.statusCode >= 400) {
       Map m = const {};
       try { m = jsonDecode(utf8.decode(res.bodyBytes)) as Map; } catch (_) {}

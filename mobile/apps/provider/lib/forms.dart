@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:platform_core/platform_core.dart';
 
@@ -25,34 +26,62 @@ int toMinor(String s) => ((double.tryParse(s.trim().replaceAll(',', '.')) ?? 0) 
 
 String fileUrl(Ctx c, String id, {String variant = 'thumb'}) => 'https://${c.host}/api/v1/files/$id/content?variant=$variant';
 
+/// The file type from its first bytes (what the server checks too): JPEG, PNG or PDF; null for anything else (HEIC, WebP...).
+String? sniffType(List<int> b) {
+  if (b.length > 4 && b[0] == 0xFF && b[1] == 0xD8) return 'image/jpeg';
+  if (b.length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return 'image/png';
+  if (b.length > 4 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46) return 'application/pdf';
+  return null;
+}
+
 /// Picks a photo, uploads it through presign + PUT and returns the file id (null when cancelled).
-Future<String?> pickAndUpload(BuildContext context, ApiClient api, String category, {String visibility = 'PUBLIC', double aspect = 1}) async {
+Future<String?> pickAndUpload(BuildContext context, ApiClient api, String category, {String visibility = 'PUBLIC', double aspect = 1}) async =>
+    (await pickAndUploadFile(context, api, category, visibility: visibility, aspect: aspect))?.id;
+
+/// Picks a picture (camera or gallery) or, for documents, also a PDF or image file from the phone, uploads it and returns its id and name.
+/// Pictures for the website are cut to shape first; documents are sent as they are (JPEG, PNG or PDF, up to 15 MB like the server allows).
+Future<({String id, String name})?> pickAndUploadFile(BuildContext context, ApiClient api, String category, {String visibility = 'PUBLIC', double aspect = 1}) async {
   final isAr = S.of(context).ar;
-  final source = await showModalBottomSheet<ImageSource>(
+  final isDoc = category != 'PRODUCT_IMAGE' && category != 'LOGO' && category != 'AVATAR';
+  final source = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
     builder: (c) => SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(isAr ? 'الكاميرا' : 'Camera'), onTap: () => Navigator.pop(c, ImageSource.camera)),
-      ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(isAr ? 'المعرض' : 'Gallery'), onTap: () => Navigator.pop(c, ImageSource.gallery)),
+      ListTile(leading: const Icon(Icons.photo_camera_outlined), title: Text(isAr ? 'الكاميرا' : 'Camera'), onTap: () => Navigator.pop(c, 'camera')),
+      ListTile(leading: const Icon(Icons.photo_library_outlined), title: Text(isAr ? 'المعرض' : 'Gallery'), onTap: () => Navigator.pop(c, 'gallery')),
+      if (isDoc) ListTile(leading: const Icon(Icons.picture_as_pdf_outlined), title: Text(isAr ? 'ملف PDF أو صورة من الهاتف' : 'A PDF or picture file from the phone'), onTap: () => Navigator.pop(c, 'file')),
     ])),
   );
   if (source == null) return null;
-  final f = await ImagePicker().pickImage(source: source, maxWidth: 2200, imageQuality: 85);
-  if (f == null) return null;
-  var bytes = await f.readAsBytes();
-  // pictures are cut to the wanted shape first (the owner can also keep the whole picture)
-  final isDoc = category != 'PRODUCT_IMAGE' && category != 'LOGO' && category != 'AVATAR';
-  if (!isDoc) {
-    if (!context.mounted) return null;
-    final cut = await cropPicture(context, bytes, aspect: aspect);
-    if (cut == null) return null;
-    bytes = cut;
+  List<int> bytes;
+  String name;
+  if (source == 'file') {
+    final f = await openFile(acceptedTypeGroups: const [XTypeGroup(label: 'PDF / JPG / PNG', extensions: ['pdf', 'jpg', 'jpeg', 'png'], mimeTypes: ['application/pdf', 'image/jpeg', 'image/png'])]);
+    if (f == null) return null;
+    bytes = await f.readAsBytes();
+    name = f.name;
+  } else {
+    final f = await ImagePicker().pickImage(source: source == 'camera' ? ImageSource.camera : ImageSource.gallery, maxWidth: 2200, imageQuality: 85, requestFullMetadata: false);
+    if (f == null) return null;
+    bytes = await f.readAsBytes();
+    name = f.name;
+    // pictures are cut to the wanted shape first (the owner can also keep the whole picture)
+    if (!isDoc) {
+      if (!context.mounted) return null;
+      final cut = await cropPicture(context, Uint8List.fromList(bytes), aspect: aspect);
+      if (cut == null) return null;
+      bytes = cut;
+    }
   }
-  if (bytes.length > 5 * 1024 * 1024) throw ApiException(400, 'FILE_TOO_LARGE', 'File too large', params: const {'max': 5});
-  final type = (bytes.length > 8 && bytes[0] == 0x89 && bytes[1] == 0x50) ? 'image/png' : 'image/jpeg';
-  final p = await api.post('files/presign', {'filename': f.name, 'contentType': type, 'size': bytes.length, 'category': category, 'visibility': visibility}) as Map<String, dynamic>;
+  final type = sniffType(bytes);
+  if (type == null || (!isDoc && type == 'application/pdf')) throw ApiException(400, 'UNSUPPORTED_FILE_TYPE', isAr ? 'نوع الملف غير مدعوم: استخدم صورة JPG أو PNG${isDoc ? ' أو ملف PDF' : ''}' : 'Unsupported file: use a JPG or PNG picture${isDoc ? ' or a PDF' : ''}');
+  final maxMb = isDoc ? 15 : 5;
+  if (bytes.length > maxMb * 1024 * 1024) throw ApiException(400, 'FILE_TOO_LARGE', 'File too large', params: {'max': maxMb});
+  final ext = switch (type) { 'application/pdf' => '.pdf', 'image/png' => '.png', _ => '.jpg' };
+  if (!name.toLowerCase().endsWith(ext) && !(ext == '.jpg' && name.toLowerCase().endsWith('.jpeg'))) name = '${name.replaceAll(RegExp(r'\.[A-Za-z0-9]{1,5}$'), '')}$ext';
+  final p = await api.post('files/presign', {'filename': name, 'contentType': type, 'size': bytes.length, 'category': category, 'visibility': visibility}) as Map<String, dynamic>;
   await api.putFile(p['uploadUrl'] as String, bytes, type);
-  return p['fileId'] as String;
+  return (id: p['fileId'] as String, name: name);
 }
 
 /// Copyable text row (DNS records, activation PINs, ...).

@@ -588,7 +588,7 @@ class _CaseFormPageState extends State<CaseFormPage> {
           ActionChip(avatar: const Icon(Icons.person_add_alt_rounded, size: 18), label: Text(_l('إضافة موكل', 'Add client')), onPressed: _addClient),
         ]),
         const SizedBox(height: 10),
-        tf(court, _l('المحكمة', 'Court')), tf(circuit, _l('الدائرة', 'Circuit')), tf(courtNo, _l('رقم القضية بالمحكمة', 'Case no. at court'), ltr: true),
+        tf(court, _l('المحكمة', 'Court')), tf(circuit, _l('الدائرة', 'Circuit')), tf(courtNo, _l('رقم القضية', 'Case no.'), ltr: true),
         tf(opponent, _l('الخصم', 'Opponent')), tf(opponentLawyer, _l('محامي الخصم', "Opponent's lawyer")),
         tf(fee, '${_l('الأتعاب المتفق عليها', 'Agreed fee')} (${widget.ctx.currency})', number: true, ltr: true, fe: fe, field: 'agreedFeeMinor'),
         tf(desc, _l('ملخص القضية', 'Case summary'), lines: 4),
@@ -766,7 +766,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
           const SizedBox(height: 10),
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
             kv(_l('النوع', 'Type'), caseType(c['caseType'])), kv(_l('المحكمة', 'Court'), '${c['court'] ?? ''}'), kv(_l('الدائرة', 'Circuit'), '${c['circuit'] ?? ''}'),
-            kv(_l('رقم المحكمة', 'Court no.'), '${c['courtCaseNo'] ?? ''}'), kv(_l('الخصم', 'Opponent'), '${c['opponent'] ?? ''}'), kv(_l('محامي الخصم', "Opponent's lawyer"), '${c['opponentLawyer'] ?? ''}'),
+            kv(_l('رقم القضية', 'Case no.'), '${c['courtCaseNo'] ?? ''}'), kv(_l('الخصم', 'Opponent'), '${c['opponent'] ?? ''}'), kv(_l('محامي الخصم', "Opponent's lawyer"), '${c['opponentLawyer'] ?? ''}'),
             kv(_l('تاريخ الفتح', 'Opened'), '${c['openedOn'] ?? ''}'),
           ]))),
           if ('${c['description'] ?? ''}'.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('${c['description']}'))),

@@ -13,6 +13,8 @@ import 'extra.dart';
 import 'setup.dart';
 import 'domains_billing.dart';
 import 'forms.dart';
+import 'lawyer_more.dart';
+import 'design_picker.dart';
 import 'shell.dart' show PanelSection;
 import 'admin.dart' show StaffScreen;
 
@@ -55,22 +57,27 @@ String _hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toStr
 String _dayLabel(DateTime d) => '${_ar ? const ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][d.weekday - 1] : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1]} ${d.day}/${d.month}';
 
 List<PanelSection> lawyerSections() => [
-      PanelSection('أهم إعدادات الموقع', 'Key site settings', Icons.auto_awesome_rounded, perm: 'settings.manage', group: 'start', build: (c) => SetupScreen(ctx: c)),
+      PanelSection('أهم إعدادات الموقع', 'Key site settings', Icons.auto_awesome_rounded, screen: 'start', group: 'start', build: (c) => SetupScreen(ctx: c)),
       PanelSection('الرئيسية', 'Home', Icons.dashboard_rounded, group: 'office', bottom: true, build: (c) => LawyerHome(ctx: c)),
       PanelSection('المواعيد', 'Appointments', Icons.calendar_month_rounded, screen: 'schedule', group: 'office', bottom: true, build: (c) => LawyerSchedule(ctx: c)),
       PanelSection('طلبات الحجز', 'Booking requests', Icons.event_available_rounded, screen: 'bookings', group: 'office', build: (c) => LawyerBookings(ctx: c)),
+      PanelSection('صندوق المحادثات', 'Inbox', Icons.forum_rounded, screen: 'inbox', group: 'office', build: (c) => LawyerInbox(ctx: c)),
+      PanelSection('استعلامات العملاء', 'Inquiries', Icons.phone_callback_rounded, screen: 'inbox', group: 'office', build: (c) => LawyerInquiries(ctx: c)),
       PanelSection('القضايا', 'Cases', Icons.work_rounded, screen: 'cases', group: 'work', bottom: true, build: (c) => LawyerCases(ctx: c)),
       PanelSection('الموكلون', 'Clients', Icons.people_alt_rounded, screen: 'clients', group: 'work', bottom: true, build: (c) => LawyerClients(ctx: c)),
-      PanelSection('رسائل الموكلين', 'Client messages', Icons.forum_rounded, screen: 'clients', group: 'work', build: (c) => LawyerMessages(ctx: c)),
-      PanelSection('الأتعاب والمدفوعات', 'Fees & payments', Icons.account_balance_wallet_rounded, screen: 'finance', group: 'work', build: (c) => LawyerFinance(ctx: c)),
+      PanelSection('رسائل الموكلين', 'Client messages', Icons.mark_chat_unread_rounded, screen: 'clients', group: 'work', build: (c) => LawyerMessages(ctx: c)),
+      PanelSection('الأتعاب والمدفوعات', 'Fees & payments', Icons.account_balance_wallet_rounded, screen: 'money', group: 'work', build: (c) => LawyerFinance(ctx: c)),
+      PanelSection('المصروفات', 'Expenses', Icons.receipt_long_rounded, screen: 'money', group: 'work', build: (c) => LawyerExpenses(ctx: c)),
+      PanelSection('مصروفاتي', 'My expenses', Icons.receipt_long_rounded, perm: 'legal.expense.own', hideWhenScreen: 'money', group: 'work', build: (c) => LawyerExpenses(ctx: c, mine: true)),
       PanelSection('بحث شامل', 'Search', Icons.search_rounded, screen: ['cases', 'clients'], group: 'work', build: (c) => LawyerSearch(ctx: c)),
-      PanelSection('موقعي', 'My website', Icons.public_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerWebsite(ctx: c)),
-      PanelSection('السوشيال والمساعد', 'Social & assistant', Icons.hub_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerChannels(ctx: c)),
-      PanelSection('الخدمات', 'Services', Icons.checklist_rounded, screen: 'settings', group: 'setup', build: (c) => LawyerServices(ctx: c)),
+      PanelSection('موقعي', 'My website', Icons.public_rounded, screen: 'website', group: 'setup', build: (c) => LawyerWebsite(ctx: c)),
+      PanelSection('السوشيال والمساعد', 'Social & assistant', Icons.hub_rounded, screen: 'channels', group: 'setup', build: (c) => LawyerChannels(ctx: c)),
+      PanelSection('الخدمات', 'Services', Icons.checklist_rounded, screen: 'services', group: 'setup', build: (c) => LawyerServices(ctx: c)),
       PanelSection('مواعيد العمل', 'Working hours', Icons.schedule_rounded, screen: ['schedule', 'settings'], group: 'setup', build: (c) => LawyerHours(ctx: c)),
       PanelSection('إعدادات الحجز', 'Booking settings', Icons.tune_rounded, screen: 'settings', group: 'setup', build: (c) => BookingSettings(ctx: c)),
-      PanelSection('إعدادات وربط الواتساب', 'WhatsApp settings and link', Icons.chat_rounded, screen: 'settings', group: 'setup', build: (c) => WhatsAppSettings(ctx: c)),
+      PanelSection('إعدادات وربط الواتساب', 'WhatsApp settings and link', Icons.chat_rounded, screen: 'whatsapp', group: 'setup', build: (c) => WhatsAppSettings(ctx: c)),
       PanelSection('النطاقات', 'Domains', Icons.language_rounded, screen: 'domains', group: 'account', build: (c) => DomainsScreen(ctx: c)),
+      PanelSection('محامو المكتب', 'Office lawyers', Icons.balance_rounded, perm: 'legal.firm.manage', group: 'account', build: (c) => FirmLawyersScreen(ctx: c)),
       PanelSection('الفريق', 'Team', Icons.badge_rounded, perm: 'staff.manage', group: 'account', build: (c) => StaffScreen(ctx: c)),
       PanelSection('الفواتير والاشتراك', 'Billing', Icons.credit_card_rounded, screen: 'billing', group: 'account', build: (c) => BillingScreen(ctx: c)),
       PanelSection('الإشعارات', 'Notifications', Icons.notifications_rounded, group: 'account', build: (c) => NotificationsScreen(ctx: c)),
@@ -443,6 +450,7 @@ class _LawyerBookingsState extends State<LawyerBookings> {
           if ('${b['topic'] ?? ''}'.isNotEmpty) fact(Icons.chat_bubble_outline_rounded, Text('${b['topic']}')),
           if ('${b['decisionNote'] ?? ''}'.isNotEmpty) fact(Icons.info_outline_rounded, Text('${b['decisionNote']}')),
         ])),
+        BookingLawyerPicker(ctx: ctx, booking: b, onChanged: () { reload(); }),
         if (write) ...[
           NotifyClientBox(value: notify, linked: _linked, onChanged: (v) => set(() => notify = v)),
           if (pending) Row(children: [
@@ -505,6 +513,7 @@ class _LawyerBookingsState extends State<LawyerBookings> {
             legalPill(b['status']),
           ]),
           if ('${b['topic'] ?? ''}'.isNotEmpty) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(10)), child: Text('${b['topic']}')),
+          if (b['lawyerName'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [const Icon(Icons.person_rounded, size: 16, color: Color(0xFF6B7C8D)), const SizedBox(width: 4), Text('${b['lawyerName']}', style: const TextStyle(fontWeight: FontWeight.w700))])),
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 4, children: [
             ActionChip(avatar: const Icon(Icons.phone_rounded, size: 16), label: Text(localPhone(b['guestPhone']), textDirection: TextDirection.ltr), onPressed: () => dial('${b['guestPhone']}')),
@@ -662,7 +671,7 @@ class _CaseFormPageState extends State<CaseFormPage> {
           ActionChip(avatar: const Icon(Icons.person_add_alt_rounded, size: 18), label: Text(_l('إضافة موكل', 'Add client')), onPressed: _addClient),
         ]),
         const SizedBox(height: 10),
-        tf(court, _l('المحكمة', 'Court')), tf(circuit, _l('الدائرة', 'Circuit')), tf(courtNo, _l('رقم القضية بالمحكمة', 'Case no. at court'), ltr: true),
+        tf(court, _l('المحكمة', 'Court')), tf(circuit, _l('الدائرة', 'Circuit')), tf(courtNo, _l('رقم القضية', 'Case no.'), ltr: true),
         tf(opponent, _l('الخصم', 'Opponent')), tf(opponentLawyer, _l('محامي الخصم', "Opponent's lawyer")),
         tf(fee, '${_l('الأتعاب المتفق عليها', 'Agreed fee')} (${widget.ctx.currency})', number: true, ltr: true, fe: fe, field: 'agreedFeeMinor'),
         tf(desc, _l('ملخص القضية', 'Case summary'), lines: 4),
@@ -848,6 +857,14 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
     if (ok == true) await _load();
   }
 
+  /// Shows an update or a document to the case's clients in their portal and app (or hides it again).
+  Future<void> _share(String what, String itemId, bool shared) async {
+    if (await run(context, () => ctx.api.put('lawyer/cases/${widget.id}/$what/$itemId/share', {'shared': shared}))) {
+      if (mounted) toast(context, shared ? _l('أصبح ظاهرًا للموكل', 'The client can see it now') : _l('تم إخفاؤه عن الموكل', 'Hidden from the client'));
+      await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -862,7 +879,22 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
     return DefaultTabController(length: 5, child: Scaffold(
       appBar: AppBar(
         title: Text('${c['title']}'),
-        actions: [if (write) IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () async { if (await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => CaseFormPage(ctx: ctx, initial: c))) != null) await _load(); })],
+        actions: [
+          if (write) IconButton(icon: const Icon(Icons.edit_rounded), onPressed: () async { if (await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => CaseFormPage(ctx: ctx, initial: c))) != null) await _load(); }),
+          PopupMenuButton<String>(onSelected: (v) async {
+            if (v == 'invoice') await printInvoice(context, ctx, widget.id);
+            if (v == 'remind' && context.mounted) {
+              Map<String, dynamic>? r;
+              if (await run(context, () async { r = Map<String, dynamic>.from(await ctx.api.post('lawyer/cases/${widget.id}/remind-due', {}) as Map); }) && context.mounted) {
+                final n = (r?['queued'] as num?) ?? 0;
+                toast(context, n > 0 ? _l('$n رسالة هتتبعت من واتساب المكتب خلال دقيقة', '$n message(s) will be sent from your WhatsApp in a minute') : _l('اتبعت تذكير لهم النهارده بالفعل', 'A reminder was already sent today'));
+              }
+            }
+          }, itemBuilder: (_) => [
+            PopupMenuItem(value: 'invoice', child: ListTile(leading: const Icon(Icons.print_rounded), title: Text(_l('فاتورة أتعاب', 'Fees invoice')))),
+            if (ctx.canSee('money') && (c['balanceMinor'] as num? ?? 0) > 0) PopupMenuItem(value: 'remind', child: ListTile(leading: const Icon(Icons.send_rounded), title: Text(_l('تذكير الموكل بالمتبقي', 'Remind the client of what is due')))),
+          ]),
+        ],
         bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: const Color(0xFF14213D), unselectedLabelColor: const Color(0xFF8A8576), indicatorColor: const Color(0xFFB08D57), indicatorSize: TabBarIndicatorSize.label, dividerColor: Colors.transparent, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
       ),
       body: TabBarView(children: [
@@ -892,7 +924,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
           const SizedBox(height: 10),
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
             kv(_l('النوع', 'Type'), caseType(c['caseType'])), kv(_l('المحكمة', 'Court'), '${c['court'] ?? ''}'), kv(_l('الدائرة', 'Circuit'), '${c['circuit'] ?? ''}'),
-            kv(_l('رقم المحكمة', 'Court no.'), '${c['courtCaseNo'] ?? ''}'), kv(_l('الخصم', 'Opponent'), '${c['opponent'] ?? ''}'), kv(_l('محامي الخصم', "Opponent's lawyer"), '${c['opponentLawyer'] ?? ''}'),
+            kv(_l('رقم القضية', 'Case no.'), '${c['courtCaseNo'] ?? ''}'), kv(_l('الخصم', 'Opponent'), '${c['opponent'] ?? ''}'), kv(_l('محامي الخصم', "Opponent's lawyer"), '${c['opponentLawyer'] ?? ''}'),
             kv(_l('تاريخ الفتح', 'Opened'), '${c['openedOn'] ?? ''}'),
           ]))),
           if ('${c['description'] ?? ''}'.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('${c['description']}'))),
@@ -905,6 +937,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: () => dial('${cl['phone']}'), icon: const Icon(Icons.phone_rounded)), IconButton(onPressed: () => whatsapp('${cl['phone']}'), icon: const Icon(Icons.chat_rounded, color: Color(0xFF1E9E5A)))]),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClientDetailPage(ctx: ctx, id: '${cl['id']}'))),
           )),
+          LawyerAssignCard(ctx: ctx, path: 'lawyer/cases/${widget.id}', current: _maps(c['lawyers']), onSaved: _load),
           if (write) TextButton(onPressed: () async { if (await confirm(context, _l('حذف القضية وكل ما بها؟', 'Delete this case and everything in it?')) && context.mounted && await run(context, () => ctx.api.delete('lawyer/cases/${widget.id}')) && context.mounted) Navigator.pop(context); }, child: Text(_l('حذف القضية', 'Delete case'), style: const TextStyle(color: Color(0xFFD14343)))),
         ])),
         Scaffold(
@@ -927,8 +960,11 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             Text('${_l('أتعاب الإجراءات', 'Action fees')}: ${money((c['actionFeesMinor'] as num?) ?? 0)} · ${_l('المتفق عليه', 'Agreed')}: ${money((c['agreedFeeMinor'] as num?) ?? 0)}', style: const TextStyle(fontWeight: FontWeight.w800)),
             for (final a in actions) Card(child: ListTile(
               title: Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(dotted([a['actionDate'], a['notes']])),
-              trailing: (a['feeMinor'] as num? ?? 0) > 0 ? Text(money(a['feeMinor'] as num), style: const TextStyle(fontWeight: FontWeight.w900)) : null,
+              subtitle: Text(dotted([a['actionDate'], a['notes'], if (a['sharedWithClient'] == true) _l('ظاهر للموكل', 'Visible to client')])),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if ((a['feeMinor'] as num? ?? 0) > 0) Text(money(a['feeMinor'] as num), style: const TextStyle(fontWeight: FontWeight.w900)),
+                if (write) IconButton(tooltip: a['sharedWithClient'] == true ? _l('إخفاء عن الموكل', 'Hide from the client') : _l('إظهار للموكل', 'Show to the client'), onPressed: () => _share('actions', '${a['id']}', a['sharedWithClient'] != true), icon: Icon(a['sharedWithClient'] == true ? Icons.visibility_rounded : Icons.visibility_off_outlined, color: a['sharedWithClient'] == true ? const Color(0xFF1E9E5A) : const Color(0xFF8A9AAB))),
+              ]),
               onTap: write ? () => _action(a) : null,
               onLongPress: write ? () async { if (await confirm(context, _l('حذف الإجراء؟', 'Delete this action?')) && context.mounted && await run(context, () => ctx.api.delete('lawyer/cases/${widget.id}/actions/${a['id']}'))) await _load(); } : null,
             )),
@@ -941,7 +977,8 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             for (final p in payments) Card(child: ListTile(
               leading: const CircleAvatar(backgroundColor: Color(0x221E9E5A), child: Icon(Icons.payments_rounded, color: Color(0xFF1E9E5A))),
               title: Text(money(p['amountMinor'] as num), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E9E5A))),
-              subtitle: Text(dotted([p['paidOn'], _ar ? _pmAr['${p['method']}'] : p['method'], p['clientName'], p['note']])),
+              subtitle: Text(dotted([p['paidOn'], _ar ? _pmAr['${p['method']}'] : p['method'], p['clientName'], p['note'], if (p['receiptNo'] != null) '${_l('إيصال', 'Receipt')} ${'${p['receiptNo']}'.padLeft(5, '0')}'])),
+              onTap: () => printReceipt(context, ctx, '${p['id']}'),
               trailing: ctx.can('legal.finance.manage') ? IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { if (await confirm(context, _l('حذف الدفعة؟', 'Delete this payment?')) && context.mounted && await run(context, () => ctx.api.delete('lawyer/cases/${widget.id}/payments/${p['id']}'))) await _load(); }) : null,
             )),
           ]),
@@ -950,15 +987,18 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
           backgroundColor: Colors.transparent,
           floatingActionButton: write ? FloatingActionButton.extended(heroTag: 'dc', onPressed: () async {
             String? id;
-            if (await run(context, () async { id = await pickAndUpload(context, ctx.api, 'LEGAL_DOCUMENT', visibility: 'TENANT_INTERNAL'); if (id != null) await ctx.api.post('lawyer/cases/${widget.id}/documents', {'fileId': id}); }) && id != null) await _load();
+            if (await run(context, () async { final f = await pickAndUploadFile(context, ctx.api, 'LEGAL_DOCUMENT', visibility: 'TENANT_INTERNAL'); id = f?.id; if (f != null) await ctx.api.post('lawyer/cases/${widget.id}/documents', {'fileId': f.id, 'name': f.name}); }) && id != null) await _load();
           }, icon: const Icon(Icons.upload_file_rounded), label: Text(_l('رفع مستند', 'Upload'))) : null,
           body: docs.isEmpty ? emptyState(_l('لا توجد مستندات بعد', 'No documents yet'), icon: Icons.folder_open_rounded) : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
             for (final d in docs) Card(child: ListTile(
               leading: Icon('${d['contentType']}'.contains('pdf') ? Icons.picture_as_pdf_rounded : Icons.image_rounded, color: '${d['contentType']}'.contains('pdf') ? const Color(0xFFD14343) : const Color(0xFF0EA5E9)),
               title: Text('${d['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(fmtDate('${d['createdAt']}')),
-              onTap: () => launch('https://${ctx.host}${d['url']}'),
-              trailing: write ? IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { if (await run(context, () => ctx.api.delete('lawyer/cases/${widget.id}/documents/${d['id']}'))) await _load(); }) : null,
+              subtitle: Text(dotted([fmtDate('${d['createdAt']}'), if (d['uploadedByClientName'] != null) _l('أرسله الموكل', 'Sent by the client') else if (d['sharedWithClient'] == true) _l('ظاهر للموكل', 'Visible to client')])),
+              onTap: () => openDocument(context, ctx, '${d['url']}', '${d['name']}'),
+              trailing: write ? Row(mainAxisSize: MainAxisSize.min, children: [
+                if (d['uploadedByClientName'] == null) IconButton(tooltip: d['sharedWithClient'] == true ? _l('إخفاء عن الموكل', 'Hide from the client') : _l('إظهار للموكل', 'Show to the client'), onPressed: () => _share('documents', '${d['id']}', d['sharedWithClient'] != true), icon: Icon(d['sharedWithClient'] == true ? Icons.visibility_rounded : Icons.visibility_off_outlined, color: d['sharedWithClient'] == true ? const Color(0xFF1E9E5A) : const Color(0xFF8A9AAB))),
+                IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { if (await confirm(context, _l('حذف المستند؟', 'Delete this document?')) && context.mounted && await run(context, () => ctx.api.delete('lawyer/cases/${widget.id}/documents/${d['id']}'))) await _load(); }),
+              ]) : null,
             )),
           ]),
         ),
@@ -1090,6 +1130,7 @@ class ClientDetailPage extends StatelessWidget {
             Expanded(child: Column(children: [Text(_l('المتبقي', 'Due'), style: const TextStyle(fontSize: 12)), Text(s.money((c['balanceMinor'] as num?) ?? 0, ctx.currency), style: TextStyle(fontWeight: FontWeight.w900, color: ((c['balanceMinor'] as num?) ?? 0) > 0 ? const Color(0xFFD14343) : const Color(0xFF1E9E5A)))])),
           ]))),
           _ClientAppCard(ctx: ctx, c: c, reload: reload),
+          LawyerAssignCard(ctx: ctx, path: 'lawyer/clients/$id', current: _maps(c['lawyers']), onSaved: () { reload(); }),
           if ('${c['notes'] ?? ''}'.isNotEmpty) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('${c['notes']}'))),
           Row(children: [
             Expanded(child: Text(_l('القضايا', 'Cases'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
@@ -1334,6 +1375,7 @@ class _LawyerFinanceState extends State<LawyerFinance> {
           for (final p in _maps(f['recentPayments'])) Card(child: ListTile(
             title: Text('${p['clientName'] ?? p['title']}', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(dotted([p['paidOn'], _ar ? _pmAr['${p['method']}'] : p['method'], _no(p['number'])])),
             trailing: Text('+${money(p['amountMinor'] as num)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1E9E5A))),
+            onTap: p['id'] == null ? null : () => printReceipt(context, widget.ctx, '${p['id']}'),
           )),
         ]));
       },
@@ -1380,7 +1422,7 @@ class _LawyerSearchState extends State<LawyerSearch> {
         group(_l('الجلسات والمواعيد', 'Hearings'), Icons.event_rounded, _maps(r!['steps']), (s) => ListTile(title: Text('${s['description']}'), subtitle: Text(dotted([stepKind(s['kind']), fmtDate('${s['startsAt']}'), _no(s['number'])])), onTap: () => openCase(s['caseId']))),
         group(_l('الإجراءات', 'Actions'), Icons.note_alt_rounded, _maps(r!['actions']), (a) => ListTile(title: Text('${a['title']}'), subtitle: Text(dotted([_no(a['number']), a['caseTitle'], a['actionDate']])), onTap: () => openCase(a['caseId']))),
         group(_l('الملاحظات', 'Notes'), Icons.sticky_note_2_rounded, _maps(r!['notes']), (n) => ListTile(title: Text('${n['title']}'), subtitle: Text(fmtDate('${n['startsAt']}')), onTap: n['caseId'] == null ? null : () => openCase(n['caseId']))),
-        group(_l('المستندات', 'Documents'), Icons.description_rounded, _maps(r!['documents']), (d) => ListTile(title: Text('${d['name']}'), subtitle: Text(_no(d['number'])), onTap: () => launch('https://${ctx.host}${d['url']}'))),
+        group(_l('المستندات', 'Documents'), Icons.description_rounded, _maps(r!['documents']), (d) => ListTile(title: Text('${d['name']}'), subtitle: Text(_no(d['number'])), onTap: () => openDocument(context, widget.ctx, '${d['url']}', '${d['name']}'))),
         if (['cases', 'clients', 'steps', 'actions', 'notes', 'documents'].every((k) => _maps(r![k]).isEmpty)) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(_l('لا نتائج', 'Nothing found')))),
       ],
     ]);
@@ -1421,14 +1463,14 @@ class LawyerServices extends StatelessWidget {
     return Async<List<dynamic>>(
       load: () async => await ctx.api.get('lawyer/services') as List,
       builder: (context, list, reload) => RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.all(16), children: [
-        if (ctx.canWrite('settings')) FilledButton.icon(onPressed: () async { if (await _edit(context)) await reload(); }, icon: const Icon(Icons.add_rounded), label: Text(_l('خدمة جديدة', 'New service'))),
+        if (ctx.canWrite('services')) FilledButton.icon(onPressed: () async { if (await _edit(context)) await reload(); }, icon: const Icon(Icons.add_rounded), label: Text(_l('خدمة جديدة', 'New service'))),
         const SizedBox(height: 8),
         for (final sv in _maps(list)) Card(child: ListTile(
           leading: Text(const {'OFFICE': '🏛', 'ONLINE': '💻', 'PHONE': '📞'}['${sv['mode']}'] ?? '🏛', style: const TextStyle(fontSize: 26)),
           title: Text('${sv['name']}', style: TextStyle(fontWeight: FontWeight.w900, color: sv['isActive'] == false ? const Color(0xFF9AA9BA) : null)),
           subtitle: Text(dotted([_l('${sv['durationMinutes']} دقيقة', '${sv['durationMinutes']} min'), sv['priceMinor'] == null ? null : s.money(sv['priceMinor'] as num, ctx.currency), if (sv['isActive'] == false) _l('مخفية', 'hidden')])),
-          onTap: ctx.canWrite('settings') ? () async { if (await _edit(context, sv)) await reload(); } : null,
-          trailing: ctx.canWrite('settings') ? IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { if (await confirm(context, _l('حذف الخدمة؟', 'Delete this service?')) && context.mounted && await run(context, () => ctx.api.delete('lawyer/services/${sv['id']}'))) await reload(); }) : null,
+          onTap: ctx.canWrite('services') ? () async { if (await _edit(context, sv)) await reload(); } : null,
+          trailing: ctx.canWrite('services') ? IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { if (await confirm(context, _l('حذف الخدمة؟', 'Delete this service?')) && context.mounted && await run(context, () => ctx.api.delete('lawyer/services/${sv['id']}'))) await reload(); }) : null,
         )),
       ])),
     );
@@ -1492,7 +1534,7 @@ class LawyerSettings extends StatelessWidget {
   final Ctx ctx;
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-        if (ctx.canWrite('settings')) LawyerWhatsAppCard(ctx: ctx),
+        if (ctx.canWrite('whatsapp')) LawyerWhatsAppCard(ctx: ctx),
         Card(child: ListTile(
           leading: const Icon(Icons.public_rounded, color: Color(0xFFB08D57)),
           title: Text(_l('موقعك', 'Your website'), style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -1517,17 +1559,14 @@ class LawyerSettings extends StatelessWidget {
 
 // ======================================================================================= website designer
 
-const _kTemplates = [
-  ('classic', 'كلاسيكي', 'Classic', 'كحلي وذهبي — وقار المكاتب الكبرى', 'Navy and gold, the look of a senior office', [Color(0xFF0B1D3A), Color(0xFF1E3A5F)], Color(0xFFC9A227)),
-  ('modern', 'عصري', 'Modern', 'فاتح ونظيف بلمسة خضراء', 'Light and clean with a teal touch', [Color(0xFFF8FAFC), Color(0xFFE2E8F0)], Color(0xFF0F766E)),
-  ('heritage', 'تراثي', 'Heritage', 'بني دافئ بروح الخط العربي', 'Warm brown with an Arabic calligraphy feel', [Color(0xFF2B1D14), Color(0xFF5C3B23)], Color(0xFFD4A373)),
-];
 const _kAreaIcons = ['⚖️', '🛡️', '👪', '🏢', '👷', '🏠', '🏛️', '📊', '📜', '✍️', '💡', '🧾', '🤝', '🔨', '📁'];
 
 /// The lawyer's public website from the phone: design, photo and cover, practice areas, achievements, education, testimonials, FAQ and contact.
 class LawyerWebsite extends StatefulWidget {
-  const LawyerWebsite({super.key, required this.ctx});
+  const LawyerWebsite({super.key, required this.ctx, this.only});
   final Ctx ctx;
+  /// One setup step's part only (media, areas, credentials, contact, proof, google, design); null shows everything.
+  final String? only;
   @override
   State<LawyerWebsite> createState() => _LawyerWebsiteState();
 }
@@ -1542,6 +1581,25 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
 
   @override
   void initState() { super.initState(); _load(); }
+
+  /// Edits not yet published are sent when the screen closes (a setup step's «حفظ والتالي», or going back), so nothing typed is lost.
+  @override
+  void dispose() {
+    if (_dirty && !_saving && _p != null && '${_p!['displayName'] ?? ''}'.trim().isNotEmpty) { ctx.api.patch('lawyer/profile', _body()).catchError((_) => null); }
+    _fe.dispose();
+    super.dispose();
+  }
+
+  bool _show(String id) => widget.only == null || widget.only == id;
+
+  Map<String, dynamic> _body() {
+    final p = _p!;
+    return {
+      for (final k in ['displayName', 'title', 'headline', 'bio', 'photoUrl', 'coverUrl', 'barNumber', 'barLevel', 'officeAddress', 'officeCity', 'mapUrl', 'phone', 'whatsapp', 'email', 'template',
+        'practiceAreas', 'languages', 'education', 'achievements', 'testimonials', 'faq', 'social', 'googleReviewUrl', 'governorate', 'listedInDirectory']) k: p[k],
+      'yearsExperience': int.tryParse('${p['yearsExperience'] ?? 0}') ?? 0,
+    };
+  }
 
   Future<void> _load() async {
     try {
@@ -1569,16 +1627,10 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
     final p = _p!;
     if (!_fe.check({'displayName': '${p['displayName'] ?? ''}'.trim().isEmpty ? _l('اكتب اسمك كما يراه العملاء', 'Write your name as clients should see it') : null})) return;
     setState(() => _saving = true);
-    final ok = await runForm(context, _fe, () async {
-      await ctx.api.patch('lawyer/profile', {
-        for (final k in ['displayName', 'title', 'headline', 'bio', 'photoUrl', 'coverUrl', 'barNumber', 'barLevel', 'officeAddress', 'officeCity', 'mapUrl', 'phone', 'whatsapp', 'email', 'template',
-          'practiceAreas', 'languages', 'education', 'achievements', 'testimonials', 'faq', 'social']) k: p[k],
-        'yearsExperience': int.tryParse('${p['yearsExperience'] ?? 0}') ?? 0,
-      });
-    });
+    final ok = await runForm(context, _fe, () async { await ctx.api.patch('lawyer/profile', _body()); });
     if (!mounted) return;
     setState(() => _saving = false);
-    if (ok) { toast(context, _l('تم النشر على موقعك ✓', 'Published on your website ✓')); await _load(); }
+    if (ok) { _dirty = false; toast(context, _l('تم النشر على موقعك ✓', 'Published on your website ✓')); await _load(); }
   }
 
   Widget _text(String key, String ar, String en, {int lines = 1, bool ltr = false, bool number = false, String? hint}) => Padding(
@@ -1663,49 +1715,10 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
               trailing: IconButton(tooltip: _l('افتح الموقع', 'Open the website'), onPressed: () => launch('https://${ctx.host}'), icon: const Icon(Icons.open_in_new_rounded, color: Colors.white)),
             ),
           ),
-          _card('التصميم', 'Design', Icons.palette_rounded, [
-            SizedBox(
-              height: 168,
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final t in _kTemplates)
-                  GestureDetector(
-                    onTap: () { _set('template', t.$1); setState(() {}); },
-                    child: Container(
-                      width: 170,
-                      margin: const EdgeInsetsDirectional.only(end: 10),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: tpl == t.$1 ? const Color(0xFFB08D57) : const Color(0xFFE2E8F0), width: tpl == t.$1 ? 2.5 : 1)),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Container(
-                          height: 84,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(gradient: LinearGradient(colors: t.$6)),
-                          child: Stack(children: [
-                            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Container(height: 6, width: 44, decoration: BoxDecoration(color: t.$7, borderRadius: BorderRadius.circular(4))),
-                              const SizedBox(height: 8),
-                              Container(height: 8, width: 100, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .7), borderRadius: BorderRadius.circular(4))),
-                              const SizedBox(height: 5),
-                              Container(height: 6, width: 70, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .4), borderRadius: BorderRadius.circular(4))),
-                            ]),
-                            PositionedDirectional(end: 0, bottom: 0, child: Container(height: 18, width: 44, decoration: BoxDecoration(color: t.$7, borderRadius: BorderRadius.circular(6)))),
-                            if (tpl == t.$1) const PositionedDirectional(start: 0, bottom: 0, child: CircleAvatar(radius: 11, backgroundColor: Colors.white, child: Icon(Icons.check_rounded, size: 16, color: Color(0xFF14213D)))),
-                          ]),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(_l(t.$2, t.$3), style: const TextStyle(fontWeight: FontWeight.w900)),
-                            Text(_l(t.$4, t.$5), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D))),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  ),
-              ]),
-            ),
+          if (_show('design')) _card('التصميم', 'Design', Icons.palette_rounded, [
+            DesignChooser(ctx: ctx, current: tpl, savedTheme: p['siteTheme'], write: ctx.canWrite('website'), onSaved: (t, tokens) => setState(() { p['template'] = t; p['siteTheme'] = tokens == null ? null : {'tokens': tokens}; })),
           ]),
-          _card('صورتك والغلاف', 'Your photo & cover', Icons.photo_camera_rounded, hintAr: 'صورة شخصية واضحة بخلفية هادئة تزيد ثقة العملاء', hintEn: 'A clear portrait on a calm background builds trust', [
+          if (_show('media')) _card('صورتك والغلاف', 'Your photo & cover', Icons.photo_camera_rounded, hintAr: 'صورة شخصية واضحة بخلفية هادئة تزيد ثقة العملاء', hintEn: 'A clear portrait on a calm background builds trust', [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Column(children: [
                 ClipRRect(
@@ -1728,7 +1741,7 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
               ])),
             ]),
           ]),
-          _card('بياناتك', 'About you', Icons.badge_rounded, [
+          if (_show('credentials')) _card('بياناتك', 'About you', Icons.badge_rounded, [
             _text('title', 'اللقب', 'Title', hint: _l('المستشار / الأستاذ', 'Counsellor')),
             _text('displayName', 'الاسم كما يظهر للعملاء', 'Name as clients see it'),
             _text('headline', 'سطر واحد عنك', 'One line about you', hint: _l('محامٍ بالنقض والإدارية العليا', 'Attorney before the Court of Cassation')),
@@ -1740,7 +1753,7 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
             ]),
             _text('barLevel', 'القيد بالنقابة', 'Bar admission', hint: _l('مقيد بالنقض', 'Admitted before the Court of Cassation')),
           ]),
-          _card('مجالات العمل', 'Practice areas', Icons.gavel_rounded, [
+          if (_show('areas')) _card('مجالات العمل', 'Practice areas', Icons.gavel_rounded, [
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final a in _areas.where((a) => !chosen.contains(a['key'])))
                 ActionChip(
@@ -1760,20 +1773,20 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
                   Expanded(child: Column(children: [_rowField(row, 'title', _l('اسم المجال', 'Area')), _rowField(row, 'description', _l('وصف قصير', 'Short description'), lines: 2)])),
                 ])),
           ]),
-          _card('أرقام وإنجازات', 'Numbers & achievements', Icons.emoji_events_rounded, hintAr: 'تظهر كأرقام كبيرة: ٥٠٠+ قضية، ٢٥ سنة خبرة', hintEn: 'Shown as big numbers: 500+ cases, 25 years', [
+          if (_show('credentials')) _card('أرقام وإنجازات', 'Numbers & achievements', Icons.emoji_events_rounded, hintAr: 'تظهر كأرقام كبيرة: ٥٠٠+ قضية، ٢٥ سنة خبرة', hintEn: 'Shown as big numbers: 500+ cases, 25 years', [
             _listEditor('achievements', {'value': '', 'label': ''}, (row) => Row(children: [
                   _rowField(row, 'value', '500+', ltr: true, width: 84),
                   const SizedBox(width: 8),
                   Expanded(child: _rowField(row, 'label', _l('قضية ناجحة', 'cases won'))),
                 ])),
           ]),
-          _card('المؤهلات', 'Education', Icons.school_rounded, [
+          if (_show('credentials')) _card('المؤهلات', 'Education', Icons.school_rounded, [
             _listEditor('education', {'title': '', 'place': '', 'year': ''}, (row) => Column(children: [
                   _rowField(row, 'title', _l('المؤهل', 'Degree')),
                   Row(children: [Expanded(child: _rowField(row, 'place', _l('الجهة', 'Where'))), const SizedBox(width: 8), _rowField(row, 'year', _l('السنة', 'Year'), ltr: true, width: 76)]),
                 ])),
           ]),
-          _card('آراء العملاء', 'Testimonials', Icons.format_quote_rounded, [
+          if (_show('proof')) _card('آراء العملاء', 'Testimonials', Icons.format_quote_rounded, [
             _listEditor('testimonials', {'name': '', 'text': '', 'rating': 5}, (row) => Column(children: [
                   Row(children: [
                     Expanded(child: _rowField(row, 'name', _l('الاسم', 'Name'))),
@@ -1788,10 +1801,11 @@ class _LawyerWebsiteState extends State<LawyerWebsite> {
                   _rowField(row, 'text', _l('رأيه', 'What they said'), lines: 2),
                 ])),
           ]),
-          _card('أسئلة شائعة', 'FAQ', Icons.help_outline_rounded, [
+          if (_show('proof')) _card('أسئلة شائعة', 'FAQ', Icons.help_outline_rounded, [
             _listEditor('faq', {'q': '', 'a': ''}, (row) => Column(children: [_rowField(row, 'q', _l('السؤال', 'Question')), _rowField(row, 'a', _l('الإجابة', 'Answer'), lines: 2)])),
           ]),
-          _card('التواصل والمكتب', 'Contact & office', Icons.place_rounded, [
+          if (_show('google')) _card('جوجل ودليل المحامين', 'Google & the directory', Icons.travel_explore_rounded, [SeoCard(p: p, ctx: ctx, onChanged: () => setState(() => _dirty = true))]),
+          if (_show('contact')) _card('التواصل والمكتب', 'Contact & office', Icons.place_rounded, [
             _text('phone', 'الموبايل', 'Phone', ltr: true),
             _text('whatsapp', 'واتساب', 'WhatsApp', ltr: true),
             _text('email', 'البريد', 'Email', ltr: true),

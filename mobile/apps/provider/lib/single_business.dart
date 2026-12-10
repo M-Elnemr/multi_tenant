@@ -11,5 +11,7 @@ class SingleBusiness {
   static String version = '1.3.41';   // shown in settings; keep in step with pubspec.yaml
   static bool get on => slug != null;
   /// The office's own address (its clients sign in there).
-  static String get officeBase => baseForHost('$slug.${const String.fromEnvironment('ROOT_DOMAIN', defaultValue: 'elmanassa.shop')}');
+  /// The domain the office lives under (its address is slug.rootDomain); an office app built for Elmustashar sets elmustashar.net.
+  static String rootDomain = const String.fromEnvironment('ROOT_DOMAIN', defaultValue: 'elmanassa.shop');
+  static String get officeBase => baseForHost('$slug.$rootDomain');
 }

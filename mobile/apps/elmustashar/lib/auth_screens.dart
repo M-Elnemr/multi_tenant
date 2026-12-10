@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:platform_core/platform_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'office_app.dart';
 import 'register.dart';
 
 const _navy = Color(0xFF14213D);
@@ -104,10 +105,10 @@ class _LawyerLoginState extends State<LawyerLogin> {
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: AppLocale.toggle, child: Text(ar ? 'English' : 'العربية', style: const TextStyle(color: _brass, fontWeight: FontWeight.w700)))),
-                Center(child: ClipRRect(borderRadius: BorderRadius.circular(26), child: Image.asset('assets/icon.png', width: 104, height: 104))),
+                Center(child: ClipRRect(borderRadius: BorderRadius.circular(OfficeApp.on ? 60 : 26), child: AppBrand.logo != null ? Image(image: AppBrand.logo!, width: 104, height: 104, fit: BoxFit.cover) : Image.asset('assets/icon.png', width: 104, height: 104))),
                 const SizedBox(height: 14),
-                Text('المستشار', textAlign: TextAlign.center, style: const TextStyle(color: _ivory, fontSize: 30, fontWeight: FontWeight.w900, fontFamilyFallback: ['serif'])),
-                Text(ar ? 'مكتبك، قضاياك، مواعيدك: كلها في جيبك' : 'Your office, cases and appointments in your pocket', textAlign: TextAlign.center, style: const TextStyle(color: _brass, fontSize: 13.5)),
+                Text(ar ? OfficeApp.nameAr : OfficeApp.nameEn, textAlign: TextAlign.center, style: const TextStyle(color: _ivory, fontSize: 30, fontWeight: FontWeight.w900, fontFamilyFallback: ['serif'])),
+                Text(ar ? OfficeApp.taglineAr : OfficeApp.taglineEn, textAlign: TextAlign.center, style: const TextStyle(color: _brass, fontSize: 13.5)),
                 const SizedBox(height: 22),
                 Container(
                   padding: const EdgeInsets.all(20),
@@ -144,7 +145,8 @@ class _LawyerLoginState extends State<LawyerLogin> {
                     if (_step != _Step.login) TextButton(onPressed: () => _go(_Step.login), child: Text(ar ? 'رجوع' : 'Back', style: const TextStyle(color: _navy))),
                   ]),
                 ),
-                if (_step == _Step.login) ...[
+                if (_step == _Step.login && OfficeApp.loginFooter != null) ...[const SizedBox(height: 14), ...OfficeApp.loginFooter!(context)],
+                if (_step == _Step.login && !OfficeApp.on) ...[
                   const SizedBox(height: 18),
                   Row(children: [const Expanded(child: Divider(color: _brass)), Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text(ar ? 'محامٍ جديد؟' : 'New lawyer?', style: const TextStyle(color: _brass))), const Expanded(child: Divider(color: _brass))]),
                   const SizedBox(height: 12),

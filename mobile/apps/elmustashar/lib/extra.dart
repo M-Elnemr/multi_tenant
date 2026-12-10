@@ -195,7 +195,7 @@ class WhatsAppSettings extends StatelessWidget {
   final Ctx ctx;
   @override
   Widget build(BuildContext context) {
-    final write = ctx.canWrite('settings');
+    final write = ctx.canWrite('whatsapp');
     return ProfileAutosave(ctx: ctx, builder: (c, s) => ListView(padding: const EdgeInsets.all(16), children: [
       Container(
         padding: const EdgeInsets.all(14),
@@ -324,7 +324,7 @@ class LawyerChannels extends StatelessWidget {
   final Ctx ctx;
   @override
   Widget build(BuildContext context) {
-    final write = ctx.canWrite('settings');
+    final write = ctx.canWrite('channels');
     return DefaultTabController(length: 4, child: Column(children: [
       TabBar(isScrollable: true, tabs: [Tab(text: _l('الصفحات', 'Pages')), Tab(text: _l('المساعد', 'Assistant')), Tab(text: _l('التعليقات', 'Comments')), Tab(text: _l('منشورات جاهزة', 'Ready posts'))]),
       Expanded(child: TabBarView(children: [_Pages(ctx: ctx, write: write), _Assistant(ctx: ctx, write: write), _Comments(ctx: ctx, write: write), _Library(ctx: ctx, write: write)])),
@@ -345,7 +345,10 @@ class _Pages extends StatelessWidget {
             Container(padding: const EdgeInsets.all(14), margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF6366F1), Color(0xFF6D28D9)]), borderRadius: BorderRadius.circular(18)),
                 child: Text(_l('اربط صفحاتك: رد تلقائي على الكومنتات ورسائل واتساب وفيسبوك وإنستجرام، وبوستات يومية — مجانًا ١٠٠٪.', 'Link your pages: automatic replies to comments and messages, and daily posts — 100% free.'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, height: 1.5))),
             if (write) FilledButton.icon(
-              onPressed: d['loginAvailable'] == false ? null : () => launch('https://${ctx.host}/dashboard/channels?tab=meta'),
+              onPressed: d['loginAvailable'] == false ? null : () async {
+                String? url;
+                if (await run(c, () async { url = '${((await ctx.api.post('lawyer/social/meta/start', {})) as Map)['url'] ?? ''}'; }) && (url ?? '').isNotEmpty) await launch(url!);
+              },
               icon: const Icon(Icons.link_rounded),
               label: Text(_l('اربط فيسبوك / إنستجرام (يفتح في المتصفح)', 'Link Facebook / Instagram (opens in the browser)')),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
@@ -446,11 +449,45 @@ class _Library extends StatelessWidget {
   const _Library({required this.ctx, required this.write});
   final Ctx ctx;
   final bool write;
+  String _src(Object? p) { final v = '${p ?? ''}'; return v.startsWith('/') ? 'https://${ctx.host}${v.replaceFirst('/api/bff/', '/api/v1/')}' : v; }
   @override
-  Widget build(BuildContext context) => ProfileAutosave(ctx: ctx, builder: (c, s) => ListView(padding: const EdgeInsets.all(16), children: [
-        SavedChip(s),
-        Text(_l('منشور توعية قانونية كل يوم وريلز كل أسبوع على صفحتك باسمك ورقمك ورابط الحجز. تُصنع مرة واحدة لكل المكاتب: بدون تكلفة عليك.', 'A legal-awareness post every day and a reel every week on your page with your name, number and booking link. Free for you.'), style: const TextStyle(color: Color(0xFF6B7C8D))),
-        const SizedBox(height: 10),
-        _switch(s, 'postLibrary', _l('انشر لي المنشورات الجاهزة', 'Post the ready-made posts for me'), _l('تحتاج صفحة فيسبوك أو إنستجرام مربوطة.', 'Needs a linked Facebook or Instagram page.'), enabled: write),
-      ]));
+  Widget build(BuildContext context) => ProfileAutosave(ctx: ctx, builder: (c, s) => Async<Map<String, dynamic>>(
+        load: () async => Map<String, dynamic>.from(await ctx.api.get('lawyer/social/library') as Map),
+        builder: (c, lib, reload) {
+          final items = ((lib['items'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          final posts = ((lib['posts'] as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          return RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.all(16), children: [
+            SavedChip(s),
+            Text(_l('منشور توعية قانونية كل يوم وريلز كل أسبوع على صفحتك باسمك ورقمك ورابط الحجز. تُصنع مرة واحدة لكل المكاتب: بدون تكلفة عليك.', 'A legal-awareness post every day and a reel every week on your page with your name, number and booking link. Made once for every office: no cost to you.')),
+            const SizedBox(height: 10),
+            _switch(s, 'postLibrary', _l('انشر لي المنشورات الجاهزة', 'Post the ready-made posts for me'), _l('تحتاج صفحة فيسبوك أو إنستجرام مربوطة.', 'Needs a linked Facebook or Instagram page.'), enabled: write),
+            if (lib['connected'] == false) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0x22F59E0B), borderRadius: BorderRadius.circular(12)), child: Text(_l('اربط صفحة فيسبوك أو إنستجرام أولًا من تبويب «الصفحات».', 'Link a Facebook or Instagram page first from the «Pages» tab.'))),
+            if ('${lib['signature'] ?? ''}'.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(_l('التوقيع الذي يُضاف تحت كل منشور', 'The signature added under every post'), style: const TextStyle(fontWeight: FontWeight.w800)),
+              Container(margin: const EdgeInsets.only(top: 4), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFF4F6F9), borderRadius: BorderRadius.circular(12)), child: Text('${lib['signature']}'.trim())),
+            ],
+            const SizedBox(height: 14),
+            Text(_l('المنشورات الجاهزة (${items.length})', 'Ready posts (${items.length})'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            const SizedBox(height: 8),
+            GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: .62, children: [
+              for (final i in items) Card(clipBehavior: Clip.antiAlias, margin: EdgeInsets.zero, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                AspectRatio(aspectRatio: 4 / 5, child: '${i['imagePath'] ?? ''}'.isEmpty ? Container(color: const Color(0xFFE8EEF4), child: const Icon(Icons.movie_rounded)) : Stack(fit: StackFit.expand, children: [
+                  Image.network(_src(i['imagePath']), fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported_outlined)),
+                  if (i['videoPath'] != null) const Center(child: Icon(Icons.play_circle_fill_rounded, size: 42, color: Colors.white)),
+                ])),
+                Padding(padding: const EdgeInsets.all(8), child: Text('${i['kind'] == 'REEL' ? _l('ريلز', 'Reel') : _l('منشور', 'Post')} ${i['seq']} · ${'${i['caption'] ?? ''}'.split('\n').first}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+              ])),
+            ]),
+            const SizedBox(height: 14),
+            Text(_l('ما نُشر على صفحتك', 'What was posted on your page'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+            if (posts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_l('لم يُنشر شيء بعد', 'Nothing posted yet'), style: const TextStyle(color: Color(0xFF6B7C8D)))),
+            for (final x in posts) Card(child: ListTile(
+              title: Text('${x['kind'] == 'REEL' ? _l('ريلز', 'Reel') : _l('منشور', 'Post')} ${x['seq']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: Text(fmtDate('${x['postedAt'] ?? x['scheduledAt'] ?? ''}')),
+              trailing: StatusPill('${x['status']}'),
+            )),
+          ]));
+        },
+      ));
 }

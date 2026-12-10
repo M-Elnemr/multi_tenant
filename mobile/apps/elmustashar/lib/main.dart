@@ -9,6 +9,7 @@ import 'auth_screens.dart';
 import 'billing_ui.dart';
 import 'common.dart';
 import 'home.dart';
+import 'office_app.dart';
 import 'push.dart';
 import 'theme/templates.dart';
 
@@ -71,7 +72,7 @@ class _RootState extends State<Root> {
       if (cached != null && mounted) setState(() { _offices = cached.cast<Map<String, dynamic>>(); _checked = true; });
       try {
         final all = ((await _api.get('me/businesses')) as List).cast<Map<String, dynamic>>();
-        list = all.where((b) => b['type'] == 'LAWYER').toList();
+        list = all.where((b) => b['type'] == 'LAWYER' && (!OfficeApp.on || b['slug'] == OfficeApp.slug)).toList();
         notLawyer = list.isEmpty && all.isNotEmpty;
         await ListCache.write('lawyer.offices', list);
       } on ApiException catch (e) {

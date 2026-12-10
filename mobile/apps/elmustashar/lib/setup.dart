@@ -27,17 +27,17 @@ class SetupStep {
 
 final List<SetupStep> kSetupSteps = [
   SetupStep('identity', 'المكتب', 'Your office', Icons.gavel_rounded, (c) => _IdentityStep(ctx: c)),
-  SetupStep('media', 'الصورة والغلاف', 'Photo and cover', Icons.photo_camera_rounded, (c) => LawyerWebsite(ctx: c)),
-  SetupStep('areas', 'التخصصات', 'Practice areas', Icons.category_rounded, (c) => LawyerWebsite(ctx: c)),
-  SetupStep('credentials', 'المؤهلات والخبرة', 'Credentials and experience', Icons.school_rounded, (c) => LawyerWebsite(ctx: c)),
+  SetupStep('media', 'الصورة والغلاف', 'Photo and cover', Icons.photo_camera_rounded, (c) => LawyerWebsite(ctx: c, only: 'media')),
+  SetupStep('areas', 'التخصصات', 'Practice areas', Icons.category_rounded, (c) => LawyerWebsite(ctx: c, only: 'areas')),
+  SetupStep('credentials', 'المؤهلات والخبرة', 'Credentials and experience', Icons.school_rounded, (c) => LawyerWebsite(ctx: c, only: 'credentials')),
   SetupStep('services', 'الخدمات', 'Services', Icons.checklist_rounded, (c) => LawyerServices(ctx: c)),
   SetupStep('hours', 'مواعيد الحجز', 'Booking hours', Icons.schedule_rounded, (c) => LawyerHours(ctx: c)),
   SetupStep('whatsapp', 'واتساب والتقارير', 'WhatsApp and reports', Icons.chat_rounded, (c) => WhatsAppSettings(ctx: c)),
   SetupStep('booking', 'الحجز أونلاين', 'Online booking', Icons.event_available_rounded, (c) => BookingSettings(ctx: c)),
-  SetupStep('contact', 'التواصل', 'Contact', Icons.phone_rounded, (c) => LawyerWebsite(ctx: c)),
-  SetupStep('proof', 'آراء الموكلين والأسئلة', 'Testimonials and FAQ', Icons.star_rounded, (c) => LawyerWebsite(ctx: c)),
-  SetupStep('google', 'الظهور في جوجل والدليل', 'Google and the directory', Icons.public_rounded, (c) => LawyerWebsite(ctx: c)),
-  SetupStep('design', 'القالب والألوان', 'Design and colours', Icons.palette_rounded, (c) => LawyerWebsite(ctx: c)),
+  SetupStep('contact', 'التواصل', 'Contact', Icons.phone_rounded, (c) => LawyerWebsite(ctx: c, only: 'contact')),
+  SetupStep('proof', 'آراء الموكلين والأسئلة', 'Testimonials and FAQ', Icons.star_rounded, (c) => LawyerWebsite(ctx: c, only: 'proof')),
+  SetupStep('google', 'الظهور في جوجل والدليل', 'Google and the directory', Icons.public_rounded, (c) => LawyerWebsite(ctx: c, only: 'google')),
+  SetupStep('design', 'القالب والألوان', 'Design and colours', Icons.palette_rounded, (c) => LawyerWebsite(ctx: c, only: 'design')),
   SetupStep('connect', 'الربط والرد الآلي', 'Connect and auto-reply', Icons.hub_rounded, (c) => LawyerChannels(ctx: c)),
 ];
 
