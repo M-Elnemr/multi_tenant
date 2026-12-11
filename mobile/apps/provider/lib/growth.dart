@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:platform_core/platform_core.dart';
 
 import 'common.dart';
+import 'loyalty_scan.dart';
 
 // Growth tools of the Business app: incomplete carts, loyalty points, feeds and server-side tracking, announcement tests, the AI store builder.
 
@@ -147,6 +148,14 @@ class _LoyaltyState extends State<_Loyalty> with AutomaticKeepAliveClientMixin {
         final st = d['settings'] as Map<String, dynamic>;
         if (!_filled) { _filled = true; _on = st['enabled'] == true; _pct.text = '${st['earnPercent']}'; _min.text = '${st['minRedeem']}'; }
         return ListView(padding: const EdgeInsets.all(16), children: [
+          Card(child: ListTile(
+            leading: const Icon(Icons.qr_code_scanner_rounded),
+            title: Text(ar ? 'امسح كارت ولاء عميل' : "Scan a customer's loyalty card", style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text(ar ? 'أختام أو نقاط على كارت Apple / Google Wallet. شكل الكارت وبوستر الـQR والإشعارات من «كارت الولاء» في الموقع.' : 'Stamps or points on the Apple / Google Wallet card. The card design, QR poster and notifications are under «Loyalty card» on the website.'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LoyaltyScanScreen(ctx: widget.ctx))),
+          )),
+          const SizedBox(height: 8),
           _note(ar ? 'العملاء بيكسبوا نقاط على الأوردرات اللي بتوصل ويحولوها لكوبون لمرة واحدة. النقطة = جنيه.' : 'Customers earn points on delivered orders and turn them into a one-time coupon. 1 point = 1 currency unit.'),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'نقاط الولاء' : 'Loyalty points'), value: _on ?? false, onChanged: (v) => setState(() => _on = v)),
           Row(children: [Expanded(child: TextField(controller: _pct, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: ar ? 'نسبة النقاط (%)' : 'Points back (%)', isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: ar ? 'أقل نقاط للاستبدال' : 'Minimum to redeem', isDense: true)))]),

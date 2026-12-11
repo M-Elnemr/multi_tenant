@@ -61,7 +61,7 @@ function PasswordCard() {
   );
 }
 
-type Loyalty = { enabled: boolean; earnPercent: number; minRedeem: number; points: number; lifetimePoints: number };
+type Loyalty = { enabled: boolean; earnPercent: number; minRedeem: number; points: number; lifetimePoints: number; type?: "POINTS" | "STAMPS" | "CASHBACK"; stamps?: number; card?: { serial: string; token: string } | null };
 
 /** Points earned on delivered orders; turned into a one-time coupon on request. Only shown when the shop uses points. */
 function LoyaltyCard() {
@@ -70,8 +70,24 @@ function LoyaltyCard() {
   const [pts, setPts] = useState("");
   const [code, setCode] = useState<string | null>(null);
   const redeem = useAction(async () => { const r = await api<{ couponCode: string }>("shop/loyalty/redeem", { body: { points: Number(pts) } }); setCode(r.couponCode); setPts(""); await l.reload(); });
+  const take = useAction(async () => { const c = await api<{ serial: string; token: string }>("shop/loyalty/join/me", { body: { ok: true } }); window.location.href = `/loyalty/card?s=${c.serial}&t=${c.token}`; });
   if (!l.data || !l.data.enabled) return null;
   const d = l.data;
+  const cardLink = d.card ? `/loyalty/card?s=${d.card.serial}&t=${d.card.token}` : null;
+  const cardRow = (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm">
+      <span className="flex-1">{t("lc.accountCard")}</span>
+      {cardLink ? <Link href={cardLink} className="font-semibold text-brand hover:underline">{t("lc.openCard")}</Link> : <Button size="sm" loading={take.loading} onClick={() => void take.run()}>{t("lc.getCard")}</Button>}
+      <ErrorText error={take.error} />
+    </div>
+  );
+  if (d.type === "STAMPS") return (
+    <Card className="mb-6 space-y-3">
+      <h2 className="font-medium">{t("lc.stamps")}</h2>
+      <p className="text-3xl font-extrabold">{d.stamps ?? 0}</p>
+      {cardRow}
+    </Card>
+  );
   return (
     <Card className="mb-6 space-y-3">
       <h2 className="font-medium">{t("loyalty.title")}</h2>
@@ -85,6 +101,7 @@ function LoyaltyCard() {
       ) : <p className="text-xs text-slate-500">{t("loyalty.needMore", { min: d.minRedeem })}</p>}
       <ErrorText error={redeem.error} />
       {code && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{t("loyalty.yourCode")}: <b dir="ltr">{code}</b></p>}
+      {cardRow}
     </Card>
   );
 }

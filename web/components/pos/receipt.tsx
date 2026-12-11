@@ -21,15 +21,17 @@ export function Receipt({ doc, shop, size, deviceName, onPrinted }: { doc: Print
   const { t, locale } = useI18n();
   const [drawn, setDrawn] = useState<{ number: string; url: string | null } | null>(null);
   const number = doc && doc.kind !== "report" ? doc.invoice.number : null;
+  // the QR opens the digital receipt on the shop's site, where a walk-in customer can also put this sale's points on their loyalty card
+  const link = doc && doc.kind === "sale" && typeof window !== "undefined" ? `${window.location.origin}/receipt?o=${doc.invoice.id}&n=${encodeURIComponent(doc.invoice.number)}` : number;
   const qr = drawn && drawn.number === number ? drawn.url : null;
   const qrReady = !number || (drawn !== null && drawn.number === number);
 
   useEffect(() => {
     let alive = true;
     if (!number) return;
-    QRCode.toDataURL(number, { margin: 0, width: 160 }).then((u) => alive && setDrawn({ number, url: u })).catch(() => alive && setDrawn({ number, url: null }));
+    QRCode.toDataURL(link ?? number, { margin: 0, width: 160 }).then((u) => alive && setDrawn({ number, url: u })).catch(() => alive && setDrawn({ number, url: null }));
     return () => { alive = false; };
-  }, [number]);
+  }, [number, link]);
 
   useEffect(() => {
     if (!doc || !qrReady) return;
@@ -95,7 +97,7 @@ export function Receipt({ doc, shop, size, deviceName, onPrinted }: { doc: Print
             </>
           )}
           {/* eslint-disable-next-line @next/next/no-img-element -- drawn in the browser, works offline */}
-          {qr && <div style={{ textAlign: "center", marginTop: 6 }}><img src={qr} alt="" style={{ width: thermal ? "28mm" : "30mm", height: thermal ? "28mm" : "30mm", display: "inline-block" }} /></div>}
+          {qr && <div style={{ textAlign: "center", marginTop: 6 }}><img src={qr} alt="" style={{ width: thermal ? "28mm" : "30mm", height: thermal ? "28mm" : "30mm", display: "inline-block" }} />{doc.kind === "sale" && <div style={{ fontSize: "0.9em" }}>{t("term.scanReceipt")}</div>}</div>}
           {shop?.receiptFooter && <div style={{ textAlign: "center", marginTop: 4, whiteSpace: "pre-line" }}>{shop.receiptFooter}</div>}
           <div style={{ textAlign: "center", marginTop: 4 }}>{t("term.thanks")}</div>
         </>

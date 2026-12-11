@@ -65,7 +65,7 @@ public abstract class IntegrationTestBase {
         String sent = mvc.perform(post("/api/v1/onboarding/phone/send").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"phone\":\"" + phone + "\"}")).andReturn().getResponse().getContentAsString();
         if (!sent.contains("\"SENT\"")) return body;
         var calls = FakeEvolutionApi.CALLS.subList(before, FakeEvolutionApi.CALLS.size()).stream().filter(c -> c.path().equals("/message/sendText/platform-main")).toList();
-        var m = java.util.regex.Pattern.compile("(\\d{4})(?!\\d)").matcher(calls.get(calls.size() - 1).body().get("text").toString().split("\n")[0]);
+        var m = java.util.regex.Pattern.compile("```(\\d{4})```").matcher(calls.get(calls.size() - 1).body().get("text").toString());
         if (!m.find()) return body;
         return body.replaceFirst("\\}\\s*$", ",\"code\":\"" + m.group(1) + "\"}");
     }

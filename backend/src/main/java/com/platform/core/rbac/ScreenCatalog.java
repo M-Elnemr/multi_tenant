@@ -27,6 +27,9 @@ public final class ScreenCatalog {
     private static final List<Screen> SHOP = List.of(
                     new Screen("orders", List.of("order.read"), List.of("order.update_status", "refund.create")),
                     new Screen("customers", List.of("customer.read"), List.of()),
+                    new Screen("loyalty", List.of("loyalty.read"), List.of("loyalty.scan")),
+                    new Screen("giftcards", List.of("giftcards.manage"), List.of()),
+                    new Screen("queue", List.of("queue.manage"), List.of()),
                     new Screen("bookings", List.of("booking.read"), List.of("booking.manage")),
                     new Screen("products", List.of("product.read"), List.of("product.create", "product.update", "product.delete")),
                     new Screen("inventory", List.of("inventory.read"), List.of("inventory.adjust", "branch.manage")),

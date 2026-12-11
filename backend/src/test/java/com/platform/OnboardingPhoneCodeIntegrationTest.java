@@ -30,7 +30,7 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
 
     String code() {
         var calls = FakeEvolutionApi.CALLS.stream().filter(c -> c.path().equals("/message/sendText/platform-main")).toList();
-        Matcher m = Pattern.compile("(\\d{4})(?!\\d)").matcher(calls.get(calls.size() - 1).body().get("text").toString().split("\n")[0]);
+        Matcher m = Pattern.compile("```(\\d{4,6})```").matcher(calls.get(calls.size() - 1).body().get("text").toString());
         assertThat(m.find()).isTrue();
         return m.group(1);
     }
@@ -53,14 +53,14 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
-    void theCodeComesAsAProfessionalWhatsAppMessageFollowedByTheDigitsAlone() throws Exception {
+    void theCodeComesAsOneProfessionalWhatsAppMessage() throws Exception {
         link();
         int before = FakeEvolutionApi.CALLS.size();
         send(nextPhone()).andExpect(jsonPath("$.verification").value("SENT"));
         var texts = FakeEvolutionApi.CALLS.subList(before, FakeEvolutionApi.CALLS.size()).stream().filter(c -> c.path().equals("/message/sendText/platform-main")).map(c -> c.body().get("text").toString()).toList();
-        assertThat(texts).hasSize(2);
-        String code = texts.get(1);
-        assertThat(code).matches("\\d{4}");                                        // second message: only the digits, so a long-press copies exactly the code
+        assertThat(texts).hasSize(1);                                                // one message only, no second digits-only message
+        String code = code();
+        assertThat(code).matches("\\d{4}");
         assertThat(texts.get(0)).contains("```" + code + "```").contains("رمز التحقق").contains("Verification code").contains("10").contains("المنصة");
         assertThat(texts.get(0)).doesNotContain("المستشار");
     }
@@ -91,8 +91,8 @@ class OnboardingPhoneCodeIntegrationTest extends IntegrationTestBase {
         assertThat(FakeEvolutionApi.CALLS.size()).isEqualTo(before);
         mvc.perform(post("/api/v1/auth/forgot-password").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\"}")).andExpect(status().isOk());
         var texts = FakeEvolutionApi.CALLS.subList(before, FakeEvolutionApi.CALLS.size()).stream().filter(c -> c.path().equals("/message/sendText/platform-main")).map(c -> c.body().get("text").toString()).toList();
-        assertThat(texts).hasSize(2);
-        String code = texts.get(1);
+        assertThat(texts).hasSize(1);
+        String code = code();
         mvc.perform(post("/api/v1/auth/forgot-password/reset").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\",\"code\":\"" + wrongCode(code) + "\",\"newPassword\":\"brandNewPass1\"}")).andExpect(status().is4xxClientError());
         mvc.perform(post("/api/v1/auth/forgot-password/reset").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\",\"code\":\"" + code + "\",\"newPassword\":\"brandNewPass1\"}")).andExpect(status().isOk());
         mvc.perform(post("/api/v1/auth/login").header("Host", "platform.test").contentType(MediaType.APPLICATION_JSON).content("{\"identifier\":\"" + t.phone() + "\",\"password\":\"brandNewPass1\"}")).andExpect(status().isOk());

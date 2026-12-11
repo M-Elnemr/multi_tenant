@@ -71,6 +71,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/v1/chat/evolution/webhook/*").permitAll()   // Evolution API calls this from inside our network; the secret in the path proves it
                 .requestMatchers(HttpMethod.GET, "/api/v1/clinic/public/**", "/api/v1/files/*/content").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/lawyer/public/**").permitAll()
+                .requestMatchers("/api/v1/wallet/**").permitAll()   // loyalty cards: the card link carries its secret, Apple's web service sends "ApplePass <token>"; the service checks both
+                .requestMatchers(HttpMethod.GET, "/api/v1/shop/loyalty/program").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/shop/loyalty/join", "/api/v1/shop/loyalty/join/code").permitAll()
+                // gift cards (online request), the QR waiting line and counter receipts: public pages of the shop; tickets and receipts are reached by unguessable ids
+                .requestMatchers(HttpMethod.GET, "/api/v1/shop/gift-cards/options", "/api/v1/shop/queue", "/api/v1/shop/queue/tickets/*", "/api/v1/shop/receipts/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/shop/gift-cards/request", "/api/v1/shop/queue/tickets", "/api/v1/shop/queue/tickets/*/cancel", "/api/v1/shop/receipts/*/claim").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/lawyer/public/bookings", "/api/v1/lawyer/public/bookings/track", "/api/v1/lawyer/public/bookings/cancel", "/api/v1/lawyer/public/bookings/request-otp", "/api/v1/lawyer/public/chat", "/api/v1/lawyer/portal/login").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/api/v1/files/*/content").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/clinic/webhooks/*", "/api/v1/analytics/collect").permitAll()

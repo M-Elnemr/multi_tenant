@@ -74,7 +74,6 @@ public class PhoneOtpService {
             jdbc.sql("DELETE FROM core.phone_otps WHERE id = :i").param("i", id).update();
             throw new BusinessException(HttpStatus.SERVICE_UNAVAILABLE, "OTP_NOT_AVAILABLE", "The code could not be sent on WhatsApp, try again in a moment");
         }
-        send.test(phone, OtpMessage.codeOnly(code));   // the digits alone, easy to long-press and copy; the code already works if this one is lost
     }
 
     private boolean lockedToday(String phone, String purpose, Policy pol) {

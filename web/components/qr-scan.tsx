@@ -13,7 +13,7 @@ export function parsePatientCode(raw: string): string | null {
 type Detector = { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
 
 /** Opens the camera and reads a QR code or barcode. Browsers without BarcodeDetector (some Safari/Firefox) show a message and the typed field stays available. */
-export function QrScan({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
+export function QrScan({ onCode, onClose, parse = parsePatientCode, hint }: { onCode: (code: string) => void; onClose: () => void; parse?: (raw: string) => string | null; hint?: string }) {
   const t = useT();
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState("");
@@ -32,7 +32,7 @@ export function QrScan({ onCode, onClose }: { onCode: (code: string) => void; on
           if (stopped || !video.current) return;
           try {
             const found = await det.detect(video.current);
-            for (const f of found) { const c = parsePatientCode(f.rawValue); if (c) { stopped = true; onCode(c); return; } }
+            for (const f of found) { const c = parse(f.rawValue); if (c) { stopped = true; onCode(c); return; } }
           } catch { /* keep scanning */ }
           timer = setTimeout(tick, 250);
         };
@@ -40,7 +40,7 @@ export function QrScan({ onCode, onClose }: { onCode: (code: string) => void; on
       } catch { setError(t("scan.denied")); }
     })();
     return () => { stopped = true; clearTimeout(timer); stream?.getTracks().forEach((x) => x.stop()); };
-  }, [onCode, t]);
+  }, [onCode, parse, t]);
   return (
     <div className="space-y-3">
       {error ? <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{error}</p> : (
@@ -49,7 +49,7 @@ export function QrScan({ onCode, onClose }: { onCode: (code: string) => void; on
           <div className="pointer-events-none absolute inset-8 rounded-2xl border-4 border-white/80" />
         </div>
       )}
-      <p className="text-center text-sm text-slate-500">{t("scan.hint")}</p>
+      <p className="text-center text-sm text-slate-500">{hint ?? t("scan.hint")}</p>
       <Button variant="secondary" className="w-full" onClick={onClose}>{t("common.close")}</Button>
     </div>
   );

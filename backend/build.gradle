@@ -42,6 +42,8 @@ dependencies {
 
 	// Argon2id password hashing (Spring's Argon2PasswordEncoder needs BouncyCastle).
 	implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
+	// signs Apple Wallet loyalty cards (.pkpass: a PKCS#7 signature of the manifest)
+	implementation 'org.bouncycastle:bcpkix-jdk18on:1.80'
 	// Web Push (VAPID) so the dashboard can notify a browser that is closed
 	implementation 'nl.martijndwars:web-push:5.1.2'
 	implementation 'org.apache.httpcomponents:httpclient:4.5.14'

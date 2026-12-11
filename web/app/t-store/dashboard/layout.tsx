@@ -45,6 +45,14 @@ const NAV: NavItem[] = [
   // Marketing
   { href: "/dashboard/marketing?tab=posts", label: "nav.posts", group: "navgrp.marketing", screen: "marketing", icon: "trending", rail: "marketing" },
   { href: "/dashboard/growth?tab=segments", label: "nav.segments", group: "navgrp.marketing", perm: "growth.manage", icon: "users", rail: "marketing" },
+  { href: "/dashboard/loyalty?tab=card", label: "nav.loyaltyCard", group: "navgrp.marketing", perm: "growth.manage", icon: "award", rail: "marketing" },
+  { href: "/dashboard/loyalty?tab=scan", label: "nav.loyaltyScan", group: "navgrp.marketing", perm: ["loyalty.scan", "growth.manage"], icon: "qr", quick: true, rail: "marketing" },
+  { href: "/dashboard/loyalty?tab=members", label: "nav.loyaltyMembers", group: "navgrp.marketing", perm: ["loyalty.read", "loyalty.scan", "growth.manage"], icon: "users", rail: "marketing" },
+  { href: "/dashboard/loyalty?tab=notify", label: "nav.loyaltyNotify", group: "navgrp.marketing", perm: "growth.manage", icon: "bell", rail: "marketing" },
+  { href: "/dashboard/loyalty?tab=grow", label: "nav.loyaltyGrow", group: "navgrp.marketing", perm: "growth.manage", icon: "sparkles", rail: "marketing" },
+  { href: "/dashboard/gift-cards?tab=cards", label: "nav.giftCards", group: "navgrp.marketing", perm: ["giftcards.manage", "growth.manage"], icon: "tag", rail: "marketing" },
+  { href: "/dashboard/queue?tab=line", label: "nav.shopQueue", group: "navgrp.marketing", perm: ["queue.manage", "growth.manage"], icon: "queue", quick: true, rail: "marketing" },
+  { href: "/dashboard/qr-menu", label: "nav.qrMenu", group: "navgrp.marketing", perm: "growth.manage", icon: "utensils", rail: "marketing" },
   { href: "/dashboard/carts", label: "nav.carts", group: "navgrp.marketing", perm: ["cart.read", "cart.manage"], icon: "bag", rail: "marketing" },
   { href: "/dashboard/affiliate", label: "nav.affiliate", group: "navgrp.marketing", perm: "affiliate.manage", icon: "users", rail: "marketing" },
 
@@ -76,7 +84,7 @@ const NAV: NavItem[] = [
   { href: "/dashboard/marketing?tab=plan", label: "nav.contentPlan", group: "navgrp.advMarketing", screen: "marketing", icon: "calendar", advanced: true, rail: "marketing" },
   { href: "/dashboard/marketing?tab=ads", label: "nav.ads", group: "navgrp.advMarketing", screen: "marketing", icon: "trending", advanced: true, rail: "marketing" },
   { href: "/dashboard/marketing?tab=auto", label: "nav.autopilot", group: "navgrp.advMarketing", screen: "marketing", icon: "sparkles", advanced: true, rail: "marketing" },
-  { href: "/dashboard/growth?tab=loyalty", label: "nav.loyalty", group: "navgrp.advMarketing", perm: "growth.manage", icon: "award", advanced: true, rail: "marketing" },
+  { href: "/dashboard/loyalty?tab=poster", label: "nav.loyaltyPoster", group: "navgrp.advMarketing", perm: "growth.manage", icon: "qr", advanced: true, rail: "marketing" },
   { href: "/dashboard/growth?tab=feeds", label: "nav.feeds", group: "navgrp.advMarketing", perm: "growth.manage", icon: "link", advanced: true, rail: "marketing" },
   { href: "/dashboard/growth?tab=exp", label: "nav.experiments", group: "navgrp.advMarketing", perm: "growth.manage", icon: "chart", advanced: true, rail: "marketing" },
   { href: "/dashboard/growth?tab=builder", label: "nav.aiBuilder", group: "navgrp.advMarketing", perm: "growth.manage", icon: "sparkles", advanced: true, rail: "marketing" },

@@ -1,7 +1,7 @@
 name: elhosseiny_lawyer
 description: The law office app of المستشار أحمد الحسيني (elhosseiny.elmustashar.net) - the Elmustashar control panel for the team, the client portal and the office page, for this office only.
 publish_to: none
-version: 1.1.0+2
+version: 1.1.0+10
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

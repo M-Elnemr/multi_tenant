@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSection } from "./section";
 import { api } from "@/lib/client";
 import { money } from "@/lib/format";
@@ -16,6 +16,12 @@ import { Bar, CardSkeletons, CopyField, Panel, PanelHead, Rise, SwitchRow } from
 // ---- loyalty -----------------------------------------------------------------------------------------------------------------
 
 type Loy = { settings: { enabled: boolean; earnPercent: number; minRedeem: number }; top: { phone: string; name?: string; points: number; lifetimePoints: number }[] };
+
+/** Old link (?tab=loyalty): the loyalty card has its own screen now. */
+function LoyaltyMoved() {
+  useEffect(() => { window.location.replace("/dashboard/loyalty"); }, []);
+  return null;
+}
 
 export function LoyaltyTab() {
   const { t, locale } = useI18n();
@@ -219,7 +225,7 @@ export default function GrowthView() {
   const [tab] = useSection(["segments", "loyalty", "feeds", "exp", "builder"] as const, "segments");
   return (
     <div className="space-y-5">
-      {tab === "segments" ? <SegmentsTab /> : tab === "loyalty" ? <LoyaltyTab /> : tab === "feeds" ? <FeedsTab /> : tab === "exp" ? <ExperimentsTab /> : <BuilderTab />}
+      {tab === "segments" ? <SegmentsTab /> : tab === "loyalty" ? <LoyaltyMoved /> : tab === "feeds" ? <FeedsTab /> : tab === "exp" ? <ExperimentsTab /> : <BuilderTab />}
     </div>
   );
 }

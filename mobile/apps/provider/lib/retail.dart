@@ -482,7 +482,8 @@ class _ReturnViewState extends State<_ReturnView> {
 }
 
 class CodeScanPage extends StatefulWidget {
-  const CodeScanPage({super.key});
+  const CodeScanPage({super.key, this.titleAr, this.titleEn});
+  final String? titleAr, titleEn;
   @override
   State<CodeScanPage> createState() => CodeScanPageState();
 }
@@ -499,7 +500,7 @@ class CodeScanPageState extends State<CodeScanPage> {
     final ar = S.of(context).ar;
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(ar ? 'امسح ملصق المنتج' : 'Scan a product label')),
+      appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white, title: Text(ar ? (widget.titleAr ?? 'امسح ملصق المنتج') : (widget.titleEn ?? 'Scan a product label'))),
       body: Stack(children: [
         MobileScanner(
           controller: _c,
