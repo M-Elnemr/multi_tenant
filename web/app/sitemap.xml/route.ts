@@ -90,6 +90,22 @@ export async function GET(req: Request) {
       if (l.bookingEnabled) urls.push(`${l.baseUrl}/book`);
     }
   }
+  // Elmanassa Resume: the landing page and every published, public profile (one address per language, with hreflang alternates). Drafts and private profiles are not listed.
+  const alternates: Record<string, { lang: string; url: string }[]> = {};
+  if (info.kind === "PLATFORM" && !lawyerSite) {
+    urls.push(`${base}/employee`);
+    const list = await backendJson<{ username: string; primaryLang: string; langs: string[]; updatedAt: string }[]>("/resume/public/sitemap").catch(() => []);
+    for (const pr of list) {
+      const main = `${base}/employee/${pr.username}`;
+      const addr = (l: string) => (l === pr.primaryLang ? main : `${main}/${l}`);
+      for (const l of pr.langs) {
+        const u = addr(l);
+        urls.push(u);
+        lastmod[u] = pr.updatedAt.slice(0, 10);
+        if (pr.langs.length > 1) alternates[u] = [...pr.langs.map((x) => ({ lang: x, url: addr(x) })), { lang: "x-default", url: main }];
+      }
+    }
+  }
   if (info.kind === "TENANT" && (info.type === "STORE" || info.type === "SERVICE")) {
     const cats = await backendJson<Cat[]>("/shop/categories").catch(() => [] as Cat[]);
     for (const c of cats) urls.push(`${base}/c/${encodeURIComponent(c.slug)}`);
@@ -101,6 +117,6 @@ export async function GET(req: Request) {
     }
     urls.push(`${base}/branches`, `${base}/contact`);
   }
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(u)}</loc>${lastmod[u] ? `<lastmod>${lastmod[u]}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.map((u) => `  <url><loc>${esc(u)}</loc>${lastmod[u] ? `<lastmod>${lastmod[u]}</lastmod>` : ""}${(alternates[u] ?? []).map((a) => `<xhtml:link rel="alternate" hreflang="${a.lang}" href="${esc(a.url)}"/>`).join("")}</url>`).join("\n")}\n</urlset>\n`;
   return new Response(body, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }

@@ -19,6 +19,7 @@ const walk = (dir) => {
   for (const f of readdirSync(dir)) {
     if (["node_modules", ".next", "scripts"].includes(f)) continue;
     const p = join(dir, f);
+    if (/\/(lib\/resume|components\/resume|app\/t-platform\/employee|app\/api\/resume)$/.test(p)) continue;   // the CV builder has its own dictionary and checker (check-resume-i18n.mjs)
     if (statSync(p).isDirectory()) walk(p);
     else if (/\.(tsx?|mjs)$/.test(f) && !p.endsWith("messages.ts")) {
       const text = readFileSync(p, "utf8");

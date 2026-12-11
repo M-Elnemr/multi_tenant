@@ -10,6 +10,7 @@ import { decodeThemeParam, encodeThemeParam } from "@/lib/theme-param";
  * Every business signs its staff in on its own address: <its domain>/dashboard/login (no trip through the platform site).
  */
 const TPL_COOKIE = "site-tpl";
+const RESUME_RESERVED = new Set(["dashboard", "login", "register", "forgot", "reset", "verify", "welcome", "media", "api", "logout"]);
 const INTERNAL = /^\/t-(platform|store|clinic|lawyer|open|unknown)(\/|$)/;
 const PRIVATE_PREFIXES = ["/dashboard", "/account", "/portal", "/admin", "/orders"];
 const LAWYER_SITE_PLATFORM_PATHS = ["/register", "/login", "/portal", "/privacy", "/pricing", "/google", "/delete-account", "/marketer"];   // /checkout is open: guests can order without an account
@@ -53,7 +54,7 @@ export async function proxy(request: NextRequest) {
   // "&preview=1"). The choice rides along in a session cookie so the owner can click through the whole site; "?tpl=off" ends it. The server renders the
   // previewed template for real (layout and sections), it is read from the x-site-tpl request header (validated again where it is used).
   const reqHeaders = new Headers(request.headers);
-  reqHeaders.delete("x-site-tpl"); reqHeaders.delete("x-site-preview"); reqHeaders.delete("x-site-theme"); reqHeaders.delete("x-site-lang");   // never trust these from the visitor
+  reqHeaders.delete("x-site-tpl"); reqHeaders.delete("x-site-preview"); reqHeaders.delete("x-site-theme"); reqHeaders.delete("x-site-lang"); reqHeaders.delete("x-page-lang");   // never trust these from the visitor
   const qTpl = request.nextUrl.searchParams.get("tpl");
   const qPreview = request.nextUrl.searchParams.get("preview") === "1";
   const cookieTpl = request.cookies.get(TPL_COOKIE)?.value;
@@ -72,6 +73,17 @@ export async function proxy(request: NextRequest) {
     else { const clean = encodeThemeParam(decodeThemeParam(qTheme)); if (clean) reqHeaders.set("x-site-theme", clean); }
   }
 
+  // A published Resume website is read in its own language whatever the visitor's UI language is: the root layout takes <html lang dir> from this header.
+  if (info.kind === "PLATFORM" && !lawyerSite) {
+    const m = pathname.match(/^\/employee\/([a-z0-9-]{3,30})(?:\/(ar|en))?(?:\/|$)/);
+    if (m && !RESUME_RESERVED.has(m[1])) {
+      let l: string | null = m[2] ?? null;
+      if (!l) {
+        try { const r = await fetch(`${process.env.API_BASE_URL ?? "http://localhost:8080"}/api/v1/resume/public/profiles/${m[1]}/lang`, { next: { revalidate: 60 } }); if (r.ok) l = ((await r.json()) as { lang?: string }).lang ?? null; } catch { /* the page itself answers 404/500 */ }
+      }
+      if (l === "ar" || l === "en") reqHeaders.set("x-page-lang", l);
+    }
+  }
   const prefix = info.kind === "PLATFORM" ? "/t-platform" : info.kind === "OPEN" ? "/t-open" : info.type === "STORE" || info.type === "SERVICE" ? "/t-store" : info.type === "LAWYER" ? "/t-lawyer" : "/t-clinic";
   const url = request.nextUrl.clone();
   url.pathname = staffLogin ? `${prefix}/staff-login` : pathname === "/" ? prefix : prefix + pathname;

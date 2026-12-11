@@ -6,8 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && node scripts/check-i18n.mjs",
-    "i18n": "node scripts/check-i18n.mjs",
+    "lint": "eslint && node scripts/check-i18n.mjs && node scripts/check-resume-i18n.mjs",
+    "i18n": "node scripts/check-i18n.mjs && node scripts/check-resume-i18n.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON lib/*.test.ts"
   },

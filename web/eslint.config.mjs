@@ -13,6 +13,12 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Elmanassa Resume loads each screen's data from its own API when it opens (an effect that stores the answer) and compares edits with the last saved copy kept in a ref:
+  // both are deliberate, so the two React Compiler hints about them are off for these folders only.
+  {
+    files: ["app/t-platform/employee/**", "components/resume/**", "lib/resume/**"],
+    rules: { "react-hooks/set-state-in-effect": "off", "react-hooks/refs": "off" },
+  },
 ]);
 
 export default eslintConfig;

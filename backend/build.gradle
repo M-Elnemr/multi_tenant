@@ -31,6 +31,8 @@ dependencies {
 	implementation 'software.amazon.awssdk:s3'
 	implementation 'com.drewnoakes:metadata-extractor:2.19.0'
 	implementation 'com.github.librepdf:openpdf:2.0.3'
+	// reads back the CVs we generate (text extraction for the ATS check) and draws their page previews
+	implementation 'org.apache.pdfbox:pdfbox:3.0.4'
 	implementation 'org.springframework.boot:spring-boot-flyway'
 	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.flywaydb:flyway-database-postgresql'
@@ -67,5 +69,7 @@ tasks.named('test') {
 	systemProperty 'scale', findProperty('scale') ?: 'false'
 	// what the AI fact checks say about a recorded test run:  ./gradlew test --tests '*FactCheckTest.corpus' -Pcorpus=<transcript>,<shop slug>
 	systemProperty 'factcheck.corpus', findProperty('corpus') ?: ''
+	// renders the sample CV pictures of the /employee landing page:  ./gradlew test --tests '*LandingAssetsGenerator' -PlandingAssets=<dir>
+	if (findProperty('landingAssets')) systemProperty 'landing.assets', findProperty('landingAssets')
 	testLogging { showStandardStreams = findProperty('scale') == 'true' || findProperty('corpus') != null }
 }
