@@ -164,6 +164,25 @@ class LoyaltyGrowthIntegrationTest extends IntegrationTestBase {
         onHost(t.host(), t.access(), "POST", "/api/v1/store/loyalty/campaigns", "{\"message\":\"VIP only\",\"target\":\"TAG:vip\"}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NO_MEMBERS"));
     }
 
+    @Test
+    void aMemberCanTurnOnBrowserNotificationsOnTheWebCardAndTheShopSeesHowManyCardsReachThatWay() throws Exception {
+        Tenant t = onboard("STORE");
+        onHost(t.host(), t.access(), "PUT", "/api/v1/store/loyalty/card", "{\"enabled\":true}").andExpect(status().isOk());
+        String a = join(t, "Web", nextPhone(), "");
+        join(t, "Plain", nextPhone(), "");
+        String serial = JsonPath.read(a, "$.serial"), token = JsonPath.read(a, "$.token");
+        // browser notifications are not set up in tests: the key is not offered and a subscription is refused politely
+        mvc.perform(get("/api/v1/wallet/web-push/key")).andExpect(status().isNotFound());
+        String sub = "{\"endpoint\":\"https://push.example.com/abc\",\"p256dh\":\"k\",\"auth\":\"a\"}";
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/wallet/cards/" + serial + "/web-push").param("t", token).contentType("application/json").content(sub)).andExpect(status().isNotFound());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/v1/wallet/cards/" + serial + "/web-push").param("t", "wrong").contentType("application/json").content(sub)).andExpect(status().isNotFound());
+        // a saved browser counts as a card the shop can reach
+        jdbc.sql("INSERT INTO commerce.loyalty_web_push (serial, endpoint, p256dh, auth) VALUES (:s, 'https://push.example.com/abc', 'k', 'a')").param("s", UUID.fromString(serial)).update();
+        onHost(t.host(), t.access(), "GET", "/api/v1/store/loyalty/audience?target=ALL", null).andExpect(jsonPath("$.webCards").value(1)).andExpect(jsonPath("$.members").value(2));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/wallet/cards/" + serial + "/web-push").param("t", token).param("endpoint", "https://push.example.com/abc")).andExpect(status().isNoContent());
+        onHost(t.host(), t.access(), "GET", "/api/v1/store/loyalty/audience?target=ALL", null).andExpect(jsonPath("$.webCards").value(0));
+    }
+
     // ---- automations ------------------------------------------------------------------------------------------------------
 
     @Test

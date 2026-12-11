@@ -25,10 +25,10 @@ type Admin = {
   referrals: number; tags: string[]; appleKeys: AppleStatus;
 };
 type AppleStatus = { connected: boolean; passTypeId: string | null; teamId: string | null; expiresAt: string | null; wwdrNeeded: boolean };
-type Audience = { target: string; members: number; appleCards: number; maxCostMinor: number; pushPriceMinor: number; balanceMinor: number };
+type Audience = { target: string; members: number; appleCards: number; webCards: number; maxCostMinor: number; pushPriceMinor: number; balanceMinor: number };
 type Looked = { serial: string; name: string; phone: string; type: CardType; points: number; stamps: number; stampsNeeded: number; rewardText: string; rewardReady: boolean; rewardsEarned: number; currency: string; history: { delta: number; reason: string; createdAt: string }[] };
 type Member = { serial: string; name: string; phone: string; points: number; stamps: number; rewardsEarned: number; joinedAt: string; marketing: boolean; apple: boolean; invited: number };
-type Campaign = { id: string; message: string; audience: number; sentApple: number; sentGoogle: number; skippedLimit: number; chargedMinor: number; createdAt: string; kind: string; target: string };
+type Campaign = { id: string; message: string; audience: number; sentApple: number; sentGoogle: number; sentWeb: number; skippedLimit: number; chargedMinor: number; createdAt: string; kind: string; target: string };
 
 const TABS = ["card", "grow", "poster", "scan", "members", "notify"] as const;
 const TARGETS = ["ALL", "INACTIVE_30", "INACTIVE_60", "INACTIVE_90", "ACTIVE_30", "NEW_30", "NEVER_BOUGHT", "REWARD_READY", "VIP", "BIRTHDAY_MONTH"] as const;
@@ -314,7 +314,7 @@ function Notify() {
   const a = useApi<Audience>(`store/loyalty/audience?target=${encodeURIComponent(target)}`);
   const send = useAction(async () => {
     const r = await api<Campaign>("store/loyalty/campaigns", { method: "POST", body: { message: msg.trim(), target } });
-    setAsk(false); setMsg(""); toast(t("lc.sent", { n: r.sentApple + r.sentGoogle })); await Promise.all([h.reload(), c.reload(), a.reload()]);
+    setAsk(false); setMsg(""); toast(t("lc.sent", { n: r.sentApple + r.sentGoogle + r.sentWeb })); await Promise.all([h.reload(), c.reload(), a.reload()]);
   });
   if (!c.data) return <CardSkeletons n={2} className="grid gap-5 lg:grid-cols-2" h="h-72" />;
   const n = a.data?.members ?? 0;
@@ -348,7 +348,7 @@ function Notify() {
             {h.data.map((x) => (
               <li key={x.id} className="rounded-[14px] p-3 text-[13px] ring-1 ring-line">
                 <p className="flex flex-wrap items-center gap-1.5 text-ink">{x.kind !== "MANUAL" && <Badge tone="violet">{t(`lc.k${x.kind}`)}</Badge>}{x.kind === "MANUAL" && x.target !== "ALL" && <Badge tone="blue">{targetLabel(x.target)}</Badge>}{x.message}</p>
-                <p className="mt-1.5 text-[12px] text-muted">{t("lc.histLine", { a: x.sentApple, g: x.sentGoogle, n: x.audience, cost: money(x.chargedMinor, "EGP", locale) })} · {new Date(x.createdAt).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}</p>
+                <p className="mt-1.5 text-[12px] text-muted">{t("lc.histLine", { a: x.sentApple, g: x.sentGoogle, w: x.sentWeb, n: x.audience, cost: money(x.chargedMinor, "EGP", locale) })} · {new Date(x.createdAt).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB")}</p>
               </li>
             ))}
           </ul>

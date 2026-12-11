@@ -61,6 +61,7 @@ public class LoyaltyCardService {
     private final FileService files;
     private final OpenUrls urls;
     private final PlatformProperties props;
+    private final com.platform.notifications.WebPushChannel webPush;
     private final AuditService audit;
     private final String scheme;
     private final String port;
@@ -68,7 +69,7 @@ public class LoyaltyCardService {
     private final org.springframework.transaction.support.TransactionTemplate tx;
 
     public LoyaltyCardService(JdbcClient jdbc, LoyaltyService loyalty, PhoneOtpService otp, WalletConfig wallets, AppleKeys appleKeys, ApnsClient apns, GoogleWalletClient google, WalletService wallet,
-                              FileService files, OpenUrls urls, PlatformProperties props, AuditService audit, org.springframework.transaction.PlatformTransactionManager txm,
+                              FileService files, OpenUrls urls, PlatformProperties props, com.platform.notifications.WebPushChannel webPush, AuditService audit, org.springframework.transaction.PlatformTransactionManager txm,
                               @Value("${app.platform.public-scheme:https}") String scheme, @Value("${app.platform.public-port:}") String port) {
         this.jdbc = jdbc;
         this.loyalty = loyalty;
@@ -81,6 +82,7 @@ public class LoyaltyCardService {
         this.files = files;
         this.urls = urls;
         this.props = props;
+        this.webPush = webPush;
         this.audit = audit;
         this.tx = new org.springframework.transaction.support.TransactionTemplate(txm);
         this.scheme = scheme;
@@ -587,11 +589,13 @@ public class LoyaltyCardService {
         String target = target(rawTarget);
         var rows = audienceRows(t, target);
         long inWallet = rows.stream().filter(r -> !devices((UUID) r.get("serial")).isEmpty()).count();
-        long reachable = googleReady() ? rows.size() : inWallet;   // a Google card may exist without us knowing; we only charge for cards actually reached
+        long onWeb = rows.stream().filter(r -> !webSubs((UUID) r.get("serial")).isEmpty()).count();
+        long reachable = googleReady() ? rows.size() : rows.stream().filter(r -> !devices((UUID) r.get("serial")).isEmpty() || !webSubs((UUID) r.get("serial")).isEmpty()).count();   // a Google card may exist without us knowing; we only charge for cards actually reached
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("target", target);
         m.put("members", rows.size());
         m.put("appleCards", inWallet);
+        m.put("webCards", onWeb);
         m.put("maxCostMinor", reachable * wallets.pushPriceMinor());
         m.put("pushPriceMinor", wallets.pushPriceMinor());
         m.put("balanceMinor", wallet.balance(t));
@@ -629,9 +633,10 @@ public class LoyaltyCardService {
         List<UUID> serials = members.stream().map(m -> (UUID) m.get("serial")).toList();
         jdbc.sql("UPDATE commerce.loyalty_accounts SET message_text = :m, pass_updated_at = now() WHERE tenant_id = :t AND serial IN (:s)").param("m", text).param("t", t).param("s", serials).update();
         var apple = appleKeys.forTenant(t).orElse(null);
-        int appleSent = 0, googleSent = 0, limited = 0, reached = 0;
+        int appleSent = 0, googleSent = 0, webSent = 0, limited = 0, reached = 0;
         for (UUID serial : serials) {
             boolean any = false;
+            if (pushWeb(t, serial, title(s), text)) { webSent++; any = true; }
             for (var d : devices(serial)) if (pushDevice(apple, d)) { appleSent++; any = true; break; }
             if (googleReady()) {
                 if (googleAllowed(serial)) {
@@ -646,21 +651,22 @@ public class LoyaltyCardService {
         }
         long charged = price * reached;
         if (maxCharge - charged > 0) wallet.credit(t, maxCharge - charged, "REFUND", id.toString(), "Loyalty card notification: cards not reached", null);
-        jdbc.sql("UPDATE commerce.wallet_campaigns SET sent_apple = :a, sent_google = :g, skipped_limit = :l, charged_minor = :c WHERE id = :i")
-                .param("a", appleSent).param("g", googleSent).param("l", limited).param("c", charged).param("i", id).update();
+        jdbc.sql("UPDATE commerce.wallet_campaigns SET sent_apple = :a, sent_google = :g, sent_web = :w, skipped_limit = :l, charged_minor = :c WHERE id = :i")
+                .param("a", appleSent).param("g", googleSent).param("w", webSent).param("l", limited).param("c", charged).param("i", id).update();
         if (actor != null) audit.record(actor, t, "LOYALTY_CAMPAIGN", "wallet_campaign", id, null);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", id);
         out.put("audience", members.size());
         out.put("sentApple", appleSent);
         out.put("sentGoogle", googleSent);
+        out.put("sentWeb", webSent);
         out.put("skippedLimit", limited);
         out.put("chargedMinor", charged);
         return out;
     }
 
     public List<Map<String, Object>> campaigns(UUID t) {
-        return Rows.camel(jdbc.sql("SELECT id, message, audience, sent_apple, sent_google, skipped_limit, charged_minor, kind, target, created_at FROM commerce.wallet_campaigns WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 50")
+        return Rows.camel(jdbc.sql("SELECT id, message, audience, sent_apple, sent_google, sent_web, skipped_limit, charged_minor, kind, target, created_at FROM commerce.wallet_campaigns WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 50")
                 .param("t", t).query().listOfRows());
     }
 
@@ -809,6 +815,47 @@ public class LoyaltyCardService {
         var apple = appleKeys.forTenant(t).orElse(null);
         if (apple == null) return;
         for (var d : devices(serial)) pushDevice(apple, d);
+    }
+
+    // ---- web push: the member's browser, through the web card (works with the browser closed) ---------------------------
+
+    private List<Map<String, Object>> webSubs(UUID serial) {
+        return jdbc.sql("SELECT id, endpoint, p256dh, auth FROM commerce.loyalty_web_push WHERE serial = :s").param("s", serial).query().listOfRows();
+    }
+
+    /** The server's public key a browser needs to subscribe; empty when browser notifications are not set up here. */
+    public String webPushKey() { return webPush.configured() ? webPush.publicKey() : ""; }
+
+    /** Saves this browser as a way to reach the member, and says hello so they see it works. */
+    @Transactional
+    public Map<String, Object> subscribeWebPush(UUID serial, String token, String endpoint, String p256dh, String auth) {
+        var a = authorized(serial, token);
+        if (!webPush.configured()) throw BusinessException.notFound("WEBPUSH_OFF", "Browser notifications are not set up");
+        if (endpoint == null || !endpoint.startsWith("https://") || endpoint.length() > 1000 || p256dh == null || p256dh.isBlank() || p256dh.length() > 200 || auth == null || auth.isBlank() || auth.length() > 100)
+            throw BusinessException.badRequest("VALIDATION_ERROR", "This browser cannot receive notifications");
+        jdbc.sql("INSERT INTO commerce.loyalty_web_push (serial, endpoint, p256dh, auth) VALUES (:s, :e, :p, :a) ON CONFLICT (endpoint) DO UPDATE SET serial = :s, p256dh = :p, auth = :a")
+                .param("s", serial).param("e", endpoint).param("p", p256dh).param("a", auth).update();
+        UUID t = (UUID) a.get("tenant_id");
+        webPush.sendTo(endpoint, p256dh, auth, title(settingsRow(t)), "✅", "/loyalty/card", logoUrl(t));
+        return Map.of("on", true);
+    }
+
+    @Transactional
+    public void unsubscribeWebPush(UUID serial, String token, String endpoint) {
+        authorized(serial, token);
+        jdbc.sql("DELETE FROM commerce.loyalty_web_push WHERE serial = :s AND endpoint = :e").param("s", serial).param("e", endpoint == null ? "" : endpoint).update();
+    }
+
+    /** One message to every browser the member turned notifications on in. True when at least one was reached. A browser that says it is gone is forgotten. */
+    private boolean pushWeb(UUID t, UUID serial, String title, String text) {
+        if (!webPush.configured()) return false;
+        boolean any = false;
+        for (var w : webSubs(serial)) {
+            int st = webPush.sendTo((String) w.get("endpoint"), (String) w.get("p256dh"), (String) w.get("auth"), title, text, "/loyalty/card", logoUrl(t));
+            if (st == 404 || st == 410) jdbc.sql("DELETE FROM commerce.loyalty_web_push WHERE id = :i").param("i", w.get("id")).update();
+            else if (st >= 200 && st < 300) any = true;
+        }
+        return any;
     }
 
     private List<Map<String, Object>> devices(UUID serial) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/client";
 import { useAction, useApi } from "@/components/hooks";
@@ -32,6 +32,7 @@ function JoinLoyalty() {
   let saved: Card | null = null;
   try { saved = savedRaw ? (JSON.parse(savedRaw) as Card) : null; } catch { saved = null; }
   const open = (c: Card) => { try { localStorage.setItem(CARD_KEY, JSON.stringify({ serial: c.serial, token: c.token })); } catch { /* private mode */ } router.push(`/loyalty/card?s=${c.serial}&t=${c.token}`); };
+  useEffect(() => { if (saved && !ref) router.replace(`/loyalty/card?s=${saved.serial}&t=${saved.token}`); });   // the web card is the home of the program: a returning member lands on it
   const join = useAction(async () => { open(await api<Card>("shop/loyalty/join", { body: { name: f.name, phone: f.phone, code: f.code || undefined, marketing: f.marketing, ref: ref || undefined, birthMonth: f.birthMonth && f.birthDay ? Number(f.birthMonth) : undefined, birthDay: f.birthMonth && f.birthDay ? Number(f.birthDay) : undefined } })); });
   const code = useAction(async () => { const r = await api<{ codeSent: boolean }>("shop/loyalty/join/code", { body: { phone: f.phone } }); if (r.codeSent) setSent(true); else await join.run(); });
   if (!p.data) return <Loading />;
@@ -66,7 +67,7 @@ function JoinLoyalty() {
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={f.marketing} onChange={(e) => setF({ ...f, marketing: e.target.checked })} /><span>{t("lc.consent", { shop: d.shopName })}</span></label>
             <ErrorText error={code.error ?? join.error} />
             <Button type="submit" className="w-full" size="lg" loading={code.loading || join.loading}>{sent ? t("lc.getCard") : d.codeRequired ? t("lc.sendCode") : t("lc.getCard")}</Button>
-            <p className="text-center text-xs text-[var(--s-mute)]">{d.apple || d.google ? t("lc.walletNote") : t("lc.webNote")}</p>
+            <p className="text-center text-xs text-[var(--s-mute)]">{t("lc.webNote")}</p>
             {d.terms && <details className="text-xs text-[var(--s-mute)]"><summary className="cursor-pointer">{t("lc.terms")}</summary><p className="mt-2 whitespace-pre-line">{d.terms}</p></details>}
           </form>
         )}

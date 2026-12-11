@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import { useAction, useApi } from "@/components/hooks";
 import { useT } from "@/components/i18n-provider";
 import { CardFace, WalletButtons } from "@/components/loyalty/card-face";
+import { useCardPush } from "@/lib/use-card-push";
 import { Button, ErrorText, Loading, Select } from "@/components/ui";
 
 type Card = {
@@ -23,7 +24,10 @@ export default function LoyaltyCardPage() {
 function CardView() {
   const t = useT();
   const q = useSearchParams();
-  const serial = q.get("s") ?? "", token = q.get("t") ?? "";
+  // the link carries the card's secret; opened from a notification or the home screen it may be bare, so the copy kept on this phone answers
+  const [kept] = useState<{ serial?: string; token?: string }>(() => { try { return JSON.parse(localStorage.getItem("loyalty-card") ?? "{}"); } catch { return {}; } });
+  const serial = q.get("s") ?? kept.serial ?? "", token = q.get("t") ?? kept.token ?? "";
+  const push = useCardPush(serial, token);
   const c = useApi<Card>(serial && token ? `wallet/cards/${serial}?t=${encodeURIComponent(token)}` : null);
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => { if (serial) void QRCode.toDataURL(serial, { margin: 1, width: 320 }).then(setQr); }, [serial]);
@@ -43,8 +47,26 @@ function CardView() {
       <div className="flex justify-center"><CardFace d={{ ...d, qr, labels: lbl }} /></div>
       {d.rewardReady && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{t("lc.rewardReady", { reward: d.rewardText })}</p>}
       <p className="text-sm text-[var(--s-mute)]">{t("lc.showQr")}</p>
-      <WalletButtons appleUrl={d.appleUrl} googleUrl={d.googleUrl} labels={{ apple: t("lc.addApple"), google: t("lc.addGoogle") }} />
-      {(d.appleUrl || d.googleUrl) && <p className="text-xs text-[var(--s-mute)]">{t("lc.walletAllow")}</p>}
+      {push.state !== "unsupported" && (
+        <div className="s-card space-y-2 p-4 text-start">
+          <p className="font-bold">🔔 {t("lc.pushTitle", { shop: d.shopName })}</p>
+          {push.state === "needs-install" && <p className="text-sm text-[var(--s-mute)]">{t("lc.pushIos")}</p>}
+          {push.state === "denied" && <p className="text-sm text-[var(--s-mute)]">{t("lc.pushDenied")}</p>}
+          {push.state === "on" && <p className="text-sm font-semibold text-emerald-700">✅ {t("lc.pushOn")}</p>}
+          {(push.state === "off" || push.state === "busy") && <p className="text-sm text-[var(--s-mute)]">{t("lc.pushHint")}</p>}
+          {(push.state === "off" || push.state === "busy") && <Button className="w-full" loading={push.state === "busy"} onClick={() => void push.enable()}>{t("lc.pushBtn")}</Button>}
+          {push.state === "on" && <button type="button" className="text-xs text-[var(--s-mute)] underline" onClick={() => void push.disable()}>{t("lc.pushOff")}</button>}
+        </div>
+      )}
+      {(d.appleUrl || d.googleUrl) && (
+        <details className="s-card p-4 text-start">
+          <summary className="cursor-pointer text-sm font-bold">{t("lc.alsoWallet")}</summary>
+          <div className="mt-3 space-y-2">
+            <WalletButtons appleUrl={d.appleUrl} googleUrl={d.googleUrl} labels={{ apple: t("lc.addApple"), google: t("lc.addGoogle") }} />
+            <p className="text-xs text-[var(--s-mute)]">{t("lc.walletAllow")}</p>
+          </div>
+        </details>
+      )}
       {d.referralReward > 0 && (
         <div className="s-card space-y-3 p-4 text-start">
           <p className="font-bold">{t("lc.inviteTitle", { n: d.referralReward, unit: d.type === "STAMPS" ? t("lc.unitStamps") : t("lc.unitPoints") })}</p>

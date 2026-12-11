@@ -28,6 +28,7 @@ public class LoyaltyCardController {
     }
     public record BirthdayReq(Integer month, Integer day) {}
     public record MarketingReq(Boolean ok) {}
+    public record WebPushReq(String endpoint, String p256dh, String auth) {}
     public record CampaignReq(String message, String target) {}
     public record AppleRegisterReq(String pushToken) {}
 
@@ -96,6 +97,19 @@ public class LoyaltyCardController {
         if (r.month() == null || r.day() == null) throw com.platform.shared.BusinessException.badRequest("VALIDATION_ERROR", "Choose the day and month");
         return cards.setBirthday(serial, token, r.month(), r.day());
     }
+
+    @GetMapping("/api/v1/wallet/web-push/key")
+    public Map<String, Object> webPushKey() {
+        String k = cards.webPushKey();
+        if (k.isEmpty()) throw com.platform.shared.BusinessException.notFound("WEBPUSH_OFF", "Browser notifications are not set up");
+        return Map.of("key", k);
+    }
+
+    @PutMapping("/api/v1/wallet/cards/{serial}/web-push")
+    public Map<String, Object> webPushOn(@PathVariable UUID serial, @RequestParam("t") String token, @RequestBody WebPushReq r) { return cards.subscribeWebPush(serial, token, r.endpoint(), r.p256dh(), r.auth()); }
+
+    @DeleteMapping("/api/v1/wallet/cards/{serial}/web-push")
+    public ResponseEntity<Void> webPushOff(@PathVariable UUID serial, @RequestParam("t") String token, @RequestParam String endpoint) { cards.unsubscribeWebPush(serial, token, endpoint); return ResponseEntity.noContent().build(); }
 
     @GetMapping("/api/v1/wallet/cards/{serial}/apple")
     public ResponseEntity<byte[]> appleDownload(@PathVariable UUID serial, @RequestParam("t") String token) { return pkpass(serial, token); }

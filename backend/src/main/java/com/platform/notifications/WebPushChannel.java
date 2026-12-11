@@ -65,4 +65,19 @@ public class WebPushChannel implements NotificationChannel {
         if (status == 404 || status == 410) { jdbc.sql("DELETE FROM notifications.device_tokens WHERE token = :t").param("t", endpoint).update(); return; }
         if (status >= 300) throw new IllegalStateException("Web push answered " + status);
     }
+
+    /** One message to a browser that is not a signed-in user (a loyalty-card member). Returns the push service's HTTP status: 201 sent, 404/410 the browser is gone, 0 not set up or failed. */
+    public int sendTo(String endpoint, String p256dh, String auth, String title, String body, String url, String icon) {
+        if (!configured()) return 0;
+        try {
+            ObjectNode msg = JSON.createObjectNode().put("title", title == null ? "" : title).put("body", body == null ? "" : body);
+            ObjectNode data = msg.putObject("data").put("type", "LOYALTY");
+            if (url != null) data.put("url", url);
+            if (icon != null) data.put("icon", icon);
+            return push().send(new Notification(endpoint, p256dh, auth, JSON.writeValueAsBytes(msg))).getStatusLine().getStatusCode();
+        } catch (Exception e) {
+            log.info("Web push to a card member failed: {}", e.toString());
+            return 0;
+        }
+    }
 }

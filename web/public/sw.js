@@ -78,6 +78,7 @@ self.addEventListener("fetch", (e) => {
 /* Browser notifications (Web Push): a new booking request or a reminder shows even when the dashboard tab is closed.
    The click opens the page the notification is about (the same mapping as lib/notification-route.ts). */
 function pushHref(d) {
+  if (d && d.url && typeof d.url === "string" && d.url.startsWith("/")) return d.url;   // a shop's loyalty-card message opens the member's card
   const t = (d && d.type) || "";
   if (!t.startsWith("LEGAL_")) return "/dashboard/notifications";
   if (d.caseId) return "/dashboard/cases/" + d.caseId;
@@ -90,7 +91,7 @@ function pushHref(d) {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = {}; }
-  e.waitUntil(self.registration.showNotification(d.title || "إشعار جديد", { body: d.body || "", icon: "/brand/icon-192.png", data: d.data || {}, dir: "auto", tag: (d.data && (d.data.bookingId || d.data.caseId)) || undefined, renotify: true }));
+  e.waitUntil(self.registration.showNotification(d.title || "إشعار جديد", { body: d.body || "", icon: (d.data && d.data.icon) || "/brand/icon-192.png", badge: "/brand/icon-192.png", data: d.data || {}, dir: "auto", tag: (d.data && (d.data.bookingId || d.data.caseId)) || (d.data && d.data.type === "LOYALTY" ? "loyalty" : undefined), renotify: true }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
