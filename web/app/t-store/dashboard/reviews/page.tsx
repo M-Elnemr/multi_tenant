@@ -38,7 +38,7 @@ export default function Reviews() {
   };
   return (
     <>
-      <PageHeader eyebrow={t("navgrp.service")} title={title} subtitle={t("rvx.subtitle")} stats={data?.meta ? [{ label: t(`status.${status}`), value: data.meta.total }] : undefined} />
+      <PageHeader eyebrow={t("navgrp.service")} title={title} subtitle={t("rvx.subtitle")} />
       <Toolbar>
         <div role="radiogroup" className="chip-row -mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
           {STATUSES.map((s) => (

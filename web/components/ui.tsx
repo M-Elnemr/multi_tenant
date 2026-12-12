@@ -243,7 +243,7 @@ export function Stat({ label, value, hint, icon, tone = "brand", trend, spark }:
 /** A row of KPIs in ONE hairline panel, separated by dividers (reads calmer than a grid of boxes). */
 export function KpiStrip({ items, className }: { items: { label: string; value: ReactNode; hint?: ReactNode; delta?: number | null; icon?: IconName; tone?: keyof typeof toneTile; href?: string }[]; className?: string }) {
   return (
-    <div className={cx("grid overflow-hidden rounded-[20px] bg-surface shadow-card", items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2", className)}>
+    <div className={cx("grid overflow-hidden rounded-[20px] bg-surface shadow-card", items.length === 5 ? "grid-cols-2 lg:grid-cols-5" : items.length === 6 ? "grid-cols-2 lg:grid-cols-3" : items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2", className)}>
       {items.map((k, i) => {
         const body = (
           <>
