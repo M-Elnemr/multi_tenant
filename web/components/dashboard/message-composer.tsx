@@ -46,7 +46,7 @@ export default function MessageComposer({ text, onText, imageId, onImage, max = 
         <button type="button" onClick={() => wrap("_")} className="h-8 w-8 rounded-lg border bg-white text-sm italic hover:bg-slate-50" title={t("msg.italic")}>I</button>
         <details className="relative">
           <summary className="flex h-8 cursor-pointer list-none items-center rounded-lg border bg-white px-2 text-lg hover:bg-slate-50" title={t("msg.emoji")}>😊</summary>
-          <div className="absolute z-20 mt-1 grid w-64 grid-cols-8 gap-1 rounded-xl border bg-white p-2 shadow-lg">{EMOJI.map((e) => <button key={e} type="button" onClick={(ev) => { insert(e); (ev.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); }} className="rounded p-1 text-xl hover:bg-slate-100">{e}</button>)}</div>
+          <div className="absolute z-20 mt-1 grid w-64 grid-cols-8 gap-1 rounded-[14px] border border-line bg-surface p-2 shadow-float">{EMOJI.map((e) => <button key={e} type="button" aria-label={e} onClick={(ev) => { insert(e); (ev.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open"); }} className="grid h-8 w-8 place-items-center rounded-[8px] text-xl hover:bg-surface-2">{e}</button>)}</div>
         </details>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
