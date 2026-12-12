@@ -465,3 +465,6 @@ html { scroll-behavior: smooth; }
 /* empty states: dashed frame softened */
 [data-role] .border-dashed { border-color: color-mix(in srgb, var(--ink) 14%, transparent); }
 @media (prefers-reduced-motion: reduce) { [data-role] a.shadow-card:hover, [data-role] button.shadow-card:hover { transform: none; } }
+/* light chips/badges placed inside the dark page banner keep dark, readable text */
+[data-role] .page-head :is(.bg-surface, .bg-surface-2, .bg-canvas, .bg-white, [class*="bg-slate-"], [class*="bg-emerald-50"], [class*="bg-amber-50"], [class*="bg-blue-50"], [class*="bg-red-50"]):not(.page-stat):not(.page-stats) { color: var(--ink); }
+[data-role] .page-head :is(.bg-surface, .bg-surface-2, .bg-canvas, .bg-white) * { color: inherit; }
