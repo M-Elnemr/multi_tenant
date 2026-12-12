@@ -169,6 +169,7 @@ export default function QueuePage() {
         eyebrow={t("rail.today")}
         title={t("nav.queue")}
         subtitle={t("queue.hint")}
+        stats={queue.data ? [{ label: t("queue.nowServing"), value: queue.data.inProgress.length }, { label: t("queue.waiting"), value: queue.data.waiting.length }] : undefined}
         actions={(doctors.data?.length ?? 0) > 1 ? <Select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} aria-label={t("book.doctor")}><option value="">{t("appt.allDoctors")}</option>{doctors.data?.map((d) => <option key={d.id} value={d.id}>{d.displayName}</option>)}</Select> : undefined}
       />
       <div className="space-y-5">
