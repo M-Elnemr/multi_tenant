@@ -69,7 +69,6 @@ export default function Products() {
         <button type="button" onClick={() => setSheet(true)} className={`inline-flex min-h-11 items-center gap-2 rounded-[11px] px-3.5 text-[13px] font-semibold ring-1 transition sm:hidden ${status.length ? "bg-brand-soft text-brand ring-brand/30" : "bg-surface text-ink-2 ring-line-strong"}`}>
           <Icon name="sliders" className="h-4 w-4" />{t("filter.title")}{status.length > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] text-white">1</span>}
         </button>
-        {data && <span className="ms-auto hidden text-[12.5px] font-medium text-muted tnum lg:inline">{t("cat.count", { n: data.meta.total })}</span>}
       </div>
       <ActiveFilters items={active} onClearAll={clearAll} />
 

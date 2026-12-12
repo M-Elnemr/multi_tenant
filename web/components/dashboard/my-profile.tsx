@@ -39,8 +39,9 @@ export default function MyProfile() {
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-0"><span className="text-sm text-muted">{label}</span><b dir={ltr ? "ltr" : undefined} className="min-w-0 truncate text-sm text-ink">{value || "—"}</b></div>
   );
   return (
-    <div className="max-w-2xl space-y-5">
+    <div className="space-y-5">
       <PageHeader title={ar ? "ملفي" : "My profile"} subtitle={ar ? "بيانات دخولك وكلمة المرور." : "Your sign-in details and password."} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
       <Section title={ar ? "بيانات الدخول" : "Sign-in details"} icon="users">
         <div className="mb-3 flex items-center gap-3"><Avatar name={name || "?"} className="h-12 w-12 text-base" /><div className="min-w-0"><p className="truncate font-bold text-ink">{name}</p><p className="text-xs text-muted">{me.roles.map((r) => t(`role.${r}`)).join("، ")}</p></div></div>
         {row(ar ? "رقم الدخول (واتساب)" : "Login number (WhatsApp)", me.phone ?? "", true)}
@@ -77,6 +78,7 @@ export default function MyProfile() {
         </div>
       </Section>
       <div id="password"><ChangePasswordCard /></div>
+      </div>
     </div>
   );
 }
