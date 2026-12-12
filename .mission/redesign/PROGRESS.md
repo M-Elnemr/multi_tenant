@@ -402,3 +402,12 @@ Status legend: I = inspected, R = redesigned, M = implemented, V = visually veri
 - Header `stats` added: lawyer inquiries/messages/services, store customers/products/reviews/returns/questions, clinic patients/appointments/queue.
 - NOT done: structural per-page recomposition of the long tail (see earlier list), patient app after login (no local patient), clinic/service mobile flows, widths other than 1440/390, mobile release (version bump, signed AAB, owner Play upload).
 - Deployed web only: 463ac641 live.
+
+## Final verification sweep (2026-12-13)
+- Web: every dashboard route audited automatically at 1440 and 390 (lawyer 28, store 45, clinic 17 + detail pages with seeded data: order, print, customer, encounter, receipt): 0 overflow, 0 console errors, 0 unexpected 404.
+  Known: store offers/[id] shows "not found" for COUPON-type offers (backend GET /store/offers/{id} returns 404 for coupons; not changed).
+- Widths 360/430/768/1024/1366/1920 on 31 representative routes each: 192 checks, 0 issues.
+- English / LTR: 42 routes, dir=ltr everywhere, no overflow; remaining Arabic text is user data.
+- Dark mode: lawyer (8), clinic (6), store (10) pages reviewed; fixed bright panels (bg-ink panels) and light chips in dark banners.
+- Mobile on emulator: shop-owner app (24 More screens + sheets), Elhusseny (10 More screens, forms, case detail tabs, hearing sheet), Open (home, product, categories), patient app (4 tabs; no booking flow exists in the app).
+- Mobile AABs (signed, untested on device): Elmustashar 1.2.0+4, Elhusseny 1.2.0+11, Business 1.4.0+56, Patient 1.4.0+19 in ~/Desktop/redesign-apps-2026-12-12. Open app has no signing key.
