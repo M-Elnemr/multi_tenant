@@ -75,7 +75,7 @@ class _AdminHomeState extends State<AdminHome> {
     ];
     return Scaffold(
       appBar: AppBar(
-        leading: widget.onBack == null ? null : IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: widget.onBack),
+        leading: widget.onBack == null ? null : IconButton(tooltip: AppLocale.isAr ? 'رجوع' : 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: widget.onBack),
         title: Text(ar ? 'لوحة المنصة · ${titles[_tab]}' : 'Platform · ${titles[_tab]}'),
         actions: [
           ValueListenableBuilder<int>(
@@ -139,7 +139,7 @@ class _Overview extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text('$value', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 26, height: 1)),
                       const SizedBox(height: 3),
-                      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+                      Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
                     ]),
                   ),
                 ),
@@ -149,7 +149,7 @@ class _Overview extends StatelessWidget {
           if (((d['newPayRequests'] as num?) ?? 0) > 0) _attn(Icons.payments_rounded, ar ? '${d['newPayRequests']} طلب دفع جديد يحتاج اتصالًا' : '${d['newPayRequests']} new pay requests to call back', const Color(0xFFD98200), () => goTo(2)),
           if (((d['expiringIn7Days'] as num?) ?? 0) > 0) _attn(Icons.hourglass_bottom_rounded, ar ? '${d['expiringIn7Days']} اشتراك ينتهي خلال 7 أيام' : '${d['expiringIn7Days']} subscriptions end within 7 days', const Color(0xFF1F6A99), () => goTo(1)),
           if (((d['waitingForRenew'] as num?) ?? 0) > 0) _attn(Icons.update_rounded, ar ? '${d['waitingForRenew']} نشاط بانتظار التجديد' : '${d['waitingForRenew']} waiting for renew', const Color(0xFFD14343), () => goTo(1)),
-          if (((d['disabled'] as num?) ?? 0) > 0) _attn(Icons.block_rounded, ar ? '${d['disabled']} نشاط متوقف' : '${d['disabled']} disabled', const Color(0xFF6B7C8D), () => goTo(1)),
+          if (((d['disabled'] as num?) ?? 0) > 0) _attn(Icons.block_rounded, ar ? '${d['disabled']} نشاط متوقف' : '${d['disabled']} disabled', const Color(0xFF55677A), () => goTo(1)),
         ];
         return RefreshIndicator(
           onRefresh: reload,
@@ -167,7 +167,7 @@ class _Overview extends StatelessWidget {
             )),
             const SizedBox(height: 10),
             Row(children: [tile(ar ? 'طلبات دفع جديدة' : 'New pay requests', d['newPayRequests'], Icons.payments_rounded, const Color(0xFFD98200), tab: 2), tile(ar ? 'ينتهي خلال 7 أيام' : 'Ending in 7 days', d['expiringIn7Days'], Icons.hourglass_bottom_rounded, const Color(0xFF1F6A99), tab: 1)]),
-            Row(children: [tile(ar ? 'بانتظار التجديد' : 'Waiting for renew', d['waitingForRenew'], Icons.update_rounded, const Color(0xFFD14343), tab: 1), tile(ar ? 'متوقف' : 'Disabled', d['disabled'], Icons.block_rounded, const Color(0xFF6B7C8D), tab: 1)]),
+            Row(children: [tile(ar ? 'بانتظار التجديد' : 'Waiting for renew', d['waitingForRenew'], Icons.update_rounded, const Color(0xFFD14343), tab: 1), tile(ar ? 'متوقف' : 'Disabled', d['disabled'], Icons.block_rounded, const Color(0xFF55677A), tab: 1)]),
             Row(children: [tile(ar ? 'جديد هذا الأسبوع' : 'New this week', d['newTenantsLast7Days'], Icons.fiber_new_rounded, const Color(0xFF1E9E5A)), tile(ar ? 'المستخدمون' : 'Users', d['totalUsers'], Icons.people_rounded, const Color(0xFF1F6A99))]),
             sectionTitle(ar ? 'يحتاج انتباهك' : 'Needs your attention'),
             if (attention.isEmpty) Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(16)), child: Row(children: [const Icon(Icons.check_circle_rounded, color: Color(0xFF1E9E5A)), const SizedBox(width: 10), Expanded(child: Text(ar ? 'لا شيء يحتاج انتباهك الآن.' : 'Nothing needs your attention right now.', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF14663A))))])) else ...attention,
@@ -238,7 +238,7 @@ class _Businesses extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [Flexible(child: Text('${t['name']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))), if (t['hasPayRequest'] == true) const Padding(padding: EdgeInsetsDirectional.only(start: 6), child: Icon(Icons.payments_rounded, size: 17, color: Color(0xFFD98200)))]),
-                    Text('${t['primaryHost'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)),
+                    Text('${t['primaryHost'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
                   ])),
                 ]),
                 const SizedBox(height: 10),
@@ -252,11 +252,11 @@ class _Businesses extends StatelessWidget {
                 const SizedBox(height: 6),
                 ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(minHeight: 7, value: pct, backgroundColor: const Color(0xFFE9EEF4), color: tone)),
                 const SizedBox(height: 4),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(fmtDate('${t['currentPeriodStart'] ?? t['createdAt']}', time: false), style: const TextStyle(color: Color(0xFF8A99AA), fontSize: 11)), Text(fmtDate(t['currentPeriodEnd'] as String?, time: false), style: const TextStyle(color: Color(0xFF8A99AA), fontSize: 11))]),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(fmtDate('${t['currentPeriodStart'] ?? t['createdAt']}', time: false), style: const TextStyle(color: Color(0xFF8A99AA), fontSize: 12)), Text(fmtDate(t['currentPeriodEnd'] as String?, time: false), style: const TextStyle(color: Color(0xFF8A99AA), fontSize: 12))]),
                 if ((t['ownerName'] ?? '').toString().trim().isNotEmpty || t['ownerPhone'] != null) ...[
                   const Divider(height: 22),
                   Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${t['ownerName'] ?? ''}'.trim().isEmpty ? '-' : '${t['ownerName']}'.trim(), style: const TextStyle(fontWeight: FontWeight.w800)), Text(localPhone(t['ownerPhone']), textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))])),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${t['ownerName'] ?? ''}'.trim().isEmpty ? '-' : '${t['ownerName']}'.trim(), style: const TextStyle(fontWeight: FontWeight.w800)), Text(localPhone(t['ownerPhone']), textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))])),
                     if (t['ownerPhone'] != null) ...[
                       IconButton.filled(visualDensity: VisualDensity.compact, icon: const Icon(Icons.call_rounded, size: 19), onPressed: () => dial('${t['ownerPhone']}')),
                       const SizedBox(width: 6),
@@ -324,12 +324,12 @@ class _RequestCard extends StatelessWidget {
         Expanded(child: InkWell(onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TenantDetailPage(api: api, id: '${r['tenantId']}', perms: perms))), child: Text('${r['tenantName']}', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Theme.of(context).colorScheme.primary)))),
         StatusPill('${r['status']}'),
       ]),
-      Text('${_typeLabel(r['tenantType'])} · ${r['primaryHost'] ?? ''}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)),
+      Text('${_typeLabel(r['tenantType'])} · ${r['primaryHost'] ?? ''}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
       const SizedBox(height: 6),
       Text('${ar ? 'الباقة المطلوبة' : 'Requested'}: ${planLabel('${r['planCode']}')} · ${fmtMoney(r['amountMinor'] as num?)} ${r['currency']}', style: const TextStyle(fontWeight: FontWeight.w700)),
       if (r['timing'] == 'NEXT_PERIOD') Text(ar ? 'ترقية من الشهر القادم: لا دفع الآن، الباقة الحالية تستمر' : 'Upgrade from next period: nothing to pay now, the current plan continues', style: const TextStyle(color: Color(0xFF1F6A99), fontWeight: FontWeight.w700))
       else if (((r['creditMinor'] as num?) ?? 0) > 0) Text(ar ? 'ترقية الآن: خُصم ${fmtMoney(r['creditMinor'] as num?)} قيمة الأيام المتبقية. عند الدفع تبدأ فترة جديدة.' : 'Upgrade now: ${fmtMoney(r['creditMinor'] as num?)} credited for the unused days. A fresh period starts when paid.', style: const TextStyle(color: Color(0xFF1F6A99), fontWeight: FontWeight.w700)),
-      Text(fmtDate('${r['createdAt']}'), style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)),
+      Text(fmtDate('${r['createdAt']}'), style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
       Row(children: [
         Expanded(child: Text(localPhone(r['phone']), textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
         IconButton.filledTonal(icon: const Icon(Icons.call_rounded), onPressed: () => dial('${r['phone']}')),
@@ -337,7 +337,7 @@ class _RequestCard extends StatelessWidget {
         IconButton.filledTonal(icon: const Icon(Icons.chat_rounded, color: Color(0xFF1E9E5A)), onPressed: () => whatsapp('${r['phone']}', '${r['tenantName']}')),
       ]),
       if ((r['note'] ?? '').toString().isNotEmpty) Text('“${r['note']}”'),
-      if ((r['adminNote'] ?? '').toString().isNotEmpty) Text('${ar ? 'ملاحظة' : 'Note'}: ${r['adminNote']}', style: const TextStyle(color: Color(0xFF6B7C8D))),
+      if ((r['adminNote'] ?? '').toString().isNotEmpty) Text('${ar ? 'ملاحظة' : 'Note'}: ${r['adminNote']}', style: const TextStyle(color: Color(0xFF55677A))),
       if (open) Padding(padding: const EdgeInsets.only(top: 8), child: Wrap(spacing: 8, runSpacing: 6, children: [
         if (r['status'] == 'NEW') OutlinedButton(onPressed: () => _act(context, 'CONTACTED'), child: Text(ar ? 'تم التواصل' : 'Contacted')),
         if (r['timing'] == 'NEXT_PERIOD') FilledButton(onPressed: () => _act(context, 'SCHEDULED'), child: Text(ar ? 'جدولة للشهر القادم' : 'Schedule next month'))
@@ -506,7 +506,7 @@ class _TenantDetailPageState extends State<TenantDetailPage> {
                   OutlinedButton.icon(onPressed: () => _editOwner(owner), icon: const Icon(Icons.edit_rounded), label: Text(ar ? 'تعديل التواصل' : 'Edit contact')),
                 ]),
                 const SizedBox(height: 4),
-                Text('${ar ? 'تاريخ التسجيل' : 'Signed up'}: ${fmtDate('${d['createdAt']}', time: false)}  ·  ${ar ? 'الموظفون' : 'Staff'}: ${d['staffCount']}', style: const TextStyle(color: Color(0xFF6B7C8D))),
+                Text('${ar ? 'تاريخ التسجيل' : 'Signed up'}: ${fmtDate('${d['createdAt']}', time: false)}  ·  ${ar ? 'الموظفون' : 'Staff'}: ${d['staffCount']}', style: const TextStyle(color: Color(0xFF55677A))),
               ]))),
               sectionTitle(ar ? 'الاشتراك' : 'Subscription'),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -534,7 +534,7 @@ class _TenantDetailPageState extends State<TenantDetailPage> {
               sectionTitle(ar ? 'النطاقات' : 'Domains'),
               for (final x in ((d['domains'] as List?) ?? const []).cast<Map>()) Text('${x['host']} ${x['primary'] == true ? '★' : ''} ${x['verified'] == true ? '✓' : '…'}', textDirection: TextDirection.ltr),
               sectionTitle(ar ? 'آخر الأحداث' : 'Recent events'),
-              for (final e in ((d['events'] as List?) ?? const []).cast<Map>()) Text('${e['eventType']} · ${fmtDate('${e['createdAt']}')}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+              for (final e in ((d['events'] as List?) ?? const []).cast<Map>()) Text('${e['eventType']} · ${fmtDate('${e['createdAt']}')}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
               if (_canPurge) ...[
                 const SizedBox(height: 22),
                 OutlinedButton.icon(

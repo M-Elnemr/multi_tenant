@@ -47,7 +47,7 @@ class _TemplateCardState extends State<TemplateCard> {
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(ar ? 'شكل المتجر' : 'Store look', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       const SizedBox(height: 2),
-      Text(ar ? 'اختار شكل متجرك. المنتجات والسلة والدفع بتشتغل بنفس الطريقة في كل الأشكال.' : 'Pick how your storefront looks. Products, cart and checkout work the same in every look.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+      Text(ar ? 'اختار شكل متجرك. المنتجات والسلة والدفع بتشتغل بنفس الطريقة في كل الأشكال.' : 'Pick how your storefront looks. Products, cart and checkout work the same in every look.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
       const SizedBox(height: 10),
       if (_current == null) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
       if (_current != null) for (final l in _looks) Padding(padding: const EdgeInsets.only(bottom: 8), child: InkWell(
@@ -61,7 +61,7 @@ class _TemplateCardState extends State<TemplateCard> {
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(ar ? l.$2 : l.$3, style: const TextStyle(fontWeight: FontWeight.w900)),
-              Text(ar ? l.$4 : l.$5, style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D))),
+              Text(ar ? l.$4 : l.$5, style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A))),
             ])),
             if (_current == l.$1) Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary) else if (write) Text(ar ? 'استخدم' : 'Use', style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)),
           ]),

@@ -323,7 +323,7 @@ class _MyClinicsState extends State<MyClinics> {
                   margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: ListTile(
                     leading: Icon(Icons.local_hospital_outlined, color: _off(c) ? const Color(0xFF9AA9BA) : null),
-                    title: Text(c['name'] as String, style: TextStyle(color: _off(c) ? const Color(0xFF6B7C8D) : null)),
+                    title: Text(c['name'] as String, style: TextStyle(color: _off(c) ? const Color(0xFF55677A) : null)),
                     subtitle: _off(c)
                         ? Text(s.ar ? 'هذه العيادة متوقفة حاليًا ولا يمكن الدخول إليها' : 'This clinic is currently closed', style: const TextStyle(color: Color(0xFFD14343), fontWeight: FontWeight.w700))
                         : Text(c['host'] as String, textDirection: TextDirection.ltr),
@@ -699,7 +699,7 @@ class _RecordPageState extends State<RecordPage> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(s.ar ? 'رفع نتيجة: ${lab['testName']}' : 'Upload result: ${lab['testName']}', style: Theme.of(ctx).textTheme.titleMedium),
             const SizedBox(height: 4),
-            Text(s.ar ? 'صوّر ورقة النتيجة أو اخترها من المعرض، وسيصل إشعار للطبيب.' : 'Take a photo of the result or pick it from your gallery. Your doctor is notified.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text(s.ar ? 'صوّر ورقة النتيجة أو اخترها من المعرض، وسيصل إشعار للطبيب.' : 'Take a photo of the result or pick it from your gallery. Your doctor is notified.', style: const TextStyle(color: Color(0xFF55677A))),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.photo_camera_outlined), label: Text(s.ar ? 'كاميرا' : 'Camera'), onPressed: busy ? null : () => pick(ImageSource.camera))),

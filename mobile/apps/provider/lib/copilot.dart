@@ -86,13 +86,13 @@ class _AskTabState extends State<_AskTab> with AutomaticKeepAliveClientMixin {
               Expanded(child: _Mini(ar ? 'التغيير' : 'Change', change == null ? '-' : '${change > 0 ? '+' : ''}$change%', ltr: true)),
             ]),
             const SizedBox(height: 12),
-            _Section(ar ? 'اطلب قريب' : 'Re-order soon', _maps(d['reorder']).isEmpty ? [Text(ar ? 'مفيش منتج هيخلص قبل ما تلحق تطلب.' : 'Nothing will run out before you can re-order.', style: const TextStyle(color: Color(0xFF6B7C8D)))] : [
+            _Section(ar ? 'اطلب قريب' : 'Re-order soon', _maps(d['reorder']).isEmpty ? [Text(ar ? 'مفيش منتج هيخلص قبل ما تلحق تطلب.' : 'Nothing will run out before you can re-order.', style: const TextStyle(color: Color(0xFF55677A)))] : [
               for (final r in _maps(d['reorder'])) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(ar ? 'المتبقي ${r['stock']} • يكفي ${r['coverDays']} يوم' : '${r['stock']} left • ${r['coverDays']} days of cover'),
                 trailing: Chip(label: Text(ar ? 'اطلب ${r['suggestedOrderQuantity']}' : 'Order ${r['suggestedOrderQuantity']}'), backgroundColor: r['urgent'] == true ? const Color(0xFFFEE2E2) : const Color(0xFFFEF3C7))),
             ]),
             const SizedBox(height: 12),
-            _Section(ar ? 'أفكار للأسعار' : 'Price ideas', _maps(d['prices']).isEmpty ? [Text(ar ? 'مفيش أفكار للأسعار دلوقتي.' : 'No price ideas right now.', style: const TextStyle(color: Color(0xFF6B7C8D)))] : [
+            _Section(ar ? 'أفكار للأسعار' : 'Price ideas', _maps(d['prices']).isEmpty ? [Text(ar ? 'مفيش أفكار للأسعار دلوقتي.' : 'No price ideas right now.', style: const TextStyle(color: Color(0xFF55677A)))] : [
               for (final p in _maps(d['prices'])) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${p['name']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(p['idea'] == 'DISCOUNT'
                     ? (ar ? 'بيع بطيء: ${p['sold']} قطعة في ٢٨ يوم والمخزون ${p['stock']}' : 'Slow seller: ${p['sold']} sold in 28 days, ${p['stock']} in stock')
@@ -112,7 +112,7 @@ class _AskTabState extends State<_AskTab> with AutomaticKeepAliveClientMixin {
                 child: SelectableText('${m['content']}', style: TextStyle(color: m['role'] == 'user' ? Colors.white : const Color(0xFF1F2937))),
               ),
             ),
-            if (_busy) Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'براجع أرقامك...' : 'Checking your numbers...', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+            if (_busy) Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'براجع أرقامك...' : 'Checking your numbers...', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
           ]))),
           if (d['available'] != false) SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 8), child: Row(children: [
             Expanded(child: TextField(controller: _text, maxLength: 600, minLines: 1, maxLines: 3, textInputAction: TextInputAction.send, onSubmitted: _ask,
@@ -152,7 +152,7 @@ class _Mini extends StatelessWidget {
   final bool ltr;
   @override
   Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12), child: Column(children: [
-        Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7C8D))),
+        Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
         const SizedBox(height: 4),
         Directionality(textDirection: ltr ? TextDirection.ltr : Directionality.of(context), child: FittedBox(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)))),
       ])));
@@ -254,7 +254,7 @@ class _AssistantTabState extends State<_AssistantTab> {
           Card(child: ListTile(leading: const Icon(Icons.bolt_rounded), title: Text(ar ? 'الردود الآلية الشهر ده' : 'Automatic replies this month'), trailing: Text('${u['usedThisMonth']}', style: const TextStyle(fontWeight: FontWeight.w900)))),
           const SizedBox(height: 8),
           _Section(ar ? 'أسئلة المساعد ماقدرش يجاوبها' : 'Questions the assistant could not answer', [
-            Text(ar ? 'علّم المساعد الإجابة (من الدروس في الموقع) عشان يرد عليها المرة الجاية.' : 'Teach the assistant the answer (Lessons on the website) so it can reply next time.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+            Text(ar ? 'علّم المساعد الإجابة (من الدروس في الموقع) عشان يرد عليها المرة الجاية.' : 'Teach the assistant the answer (Lessons on the website) so it can reply next time.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
             if (open.isEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(ar ? 'مفيش أسئلة مفتوحة.' : 'No open questions.')),
             for (final q in open) ListTile(contentPadding: EdgeInsets.zero, title: Text('${q['question']}'), trailing: !write ? null : TextButton(onPressed: () async { if (await run(context, () async { await widget.ctx.api.post('store/ai/unanswered/${q['id']}/resolve', {}); }) && mounted) setState(() => _gen++); }, child: Text(ar ? 'تم' : 'Done'))),
           ]),

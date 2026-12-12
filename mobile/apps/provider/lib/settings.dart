@@ -57,11 +57,11 @@ class _ListCardState extends State<_ListCard> {
         Expanded(child: Text(isAr ? widget.titleAr : widget.titleEn, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
         if (widget.onAdd != null) FilledButton.tonalIcon(style: FilledButton.styleFrom(minimumSize: const Size(0, 36)), onPressed: () => widget.onAdd!(context, _reload), icon: const Icon(Icons.add_rounded, size: 18), label: Text(isAr ? 'إضافة' : 'Add')),
       ]),
-      if (widget.hintAr != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? widget.hintAr! : widget.hintEn!, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+      if (widget.hintAr != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? widget.hintAr! : widget.hintEn!, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
       const SizedBox(height: 6),
       if (items == null && error == null) const Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())),
       if (error != null) Column(children: [Text(errorText(error!)), TextButton(onPressed: () { setState(() => error = null); _reload(); }, child: Text(S.of(context).retry))]),
-      if (items != null && items!.isEmpty) Padding(padding: const EdgeInsets.all(10), child: Center(child: Text(isAr ? 'لا يوجد شيء بعد' : 'Nothing yet', style: const TextStyle(color: Color(0xFF6B7C8D))))),
+      if (items != null && items!.isEmpty) Padding(padding: const EdgeInsets.all(10), child: Center(child: Text(isAr ? 'لا يوجد شيء بعد' : 'Nothing yet', style: const TextStyle(color: Color(0xFF55677A))))),
       if (items != null) for (final it in items!) widget.row(context, it, _reload),
     ])));
   }
@@ -512,7 +512,7 @@ class _Banners extends StatelessWidget {
             subtitle: Text('${b['linkUrl'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               Switch(value: b['isActive'] == true, onChanged: (v) async { if (await run(c, () => ctx.api.patch('store/banners/${b['id']}', {'isActive': v}))) await reload(); }),
-              IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { if (await confirm(c, isAr ? 'حذف البانر؟' : 'Delete this banner?') && c.mounted && await run(c, () => ctx.api.delete('store/banners/${b['id']}'))) await reload(); }),
+              IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () async { if (await confirm(c, isAr ? 'حذف البانر؟' : 'Delete this banner?') && c.mounted && await run(c, () => ctx.api.delete('store/banners/${b['id']}'))) await reload(); }),
             ]),
           );
         },
@@ -563,7 +563,7 @@ class _StoreBranches extends StatelessWidget {
           subtitle: Text([b['addressLine1'], b['area'], _gov('${b['governorateCode'] ?? ''}', S.of(c).ar)].where((e) => e != null && '$e'.isNotEmpty).join('، ')),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             Switch(value: b['isActive'] == true, onChanged: (v) async { if (await run(c, () => ctx.api.patch('store/branches/${b['id']}', {'isActive': v}))) await reload(); }),
-            IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(c, b, reload)),
+            IconButton(tooltip: AppLocale.isAr ? 'تعديل' : 'Edit', icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(c, b, reload)),
           ]),
         ),
       );

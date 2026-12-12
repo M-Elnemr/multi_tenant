@@ -59,16 +59,16 @@ class _LabSheetState extends State<_LabSheet> {
           Expanded(child: Text('${lab['testName']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
           StatusPill(status == 'ORDERED' ? 'REQUESTED' : status),
         ]),
-        if ('${lab['instructions'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${lab['instructions']}', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+        if ('${lab['instructions'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${lab['instructions']}', style: const TextStyle(color: Color(0xFF55677A)))),
         const SizedBox(height: 14),
-        if (results.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(18), child: Text(isAr ? 'لم تصل نتيجة بعد. سيصلك إشعار عندما يرفع المريض النتيجة.' : 'No result yet. You will be notified when the patient uploads it.', style: const TextStyle(color: Color(0xFF6B7C8D))))),
+        if (results.isEmpty) Card(child: Padding(padding: const EdgeInsets.all(18), child: Text(isAr ? 'لم تصل نتيجة بعد. سيصلك إشعار عندما يرفع المريض النتيجة.' : 'No result yet. You will be notified when the patient uploads it.', style: const TextStyle(color: Color(0xFF55677A))))),
         for (final r in results) Card(child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(r['uploadedByPatient'] == true ? Icons.person_rounded : Icons.local_hospital_rounded, size: 18, color: const Color(0xFF6B7C8D)),
+              Icon(r['uploadedByPatient'] == true ? Icons.person_rounded : Icons.local_hospital_rounded, size: 18, color: const Color(0xFF55677A)),
               const SizedBox(width: 6),
-              Text(r['uploadedByPatient'] == true ? (isAr ? 'رفعه المريض' : 'Uploaded by the patient') : (isAr ? 'أضافته العيادة' : 'Added by the clinic'), style: const TextStyle(color: Color(0xFF6B7C8D), fontWeight: FontWeight.w700)),
+              Text(r['uploadedByPatient'] == true ? (isAr ? 'رفعه المريض' : 'Uploaded by the patient') : (isAr ? 'أضافته العيادة' : 'Added by the clinic'), style: const TextStyle(color: Color(0xFF55677A), fontWeight: FontWeight.w700)),
               const Spacer(),
               Text(fmtDate(r['uploadedAt'] as String?), textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF8A97A5), fontSize: 12)),
             ]),
@@ -115,7 +115,7 @@ class _LabImageState extends State<_LabImage> {
     return GestureDetector(
       onTap: () => showDialog<void>(context: context, builder: (d) => Dialog.fullscreen(backgroundColor: Colors.black, child: Stack(children: [
         Positioned.fill(child: InteractiveViewer(minScale: 0.8, maxScale: 6, child: Center(child: Image.memory(bytes!)))),
-        SafeArea(child: Align(alignment: AlignmentDirectional.topEnd, child: IconButton(icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30), onPressed: () => Navigator.pop(d)))),
+        SafeArea(child: Align(alignment: AlignmentDirectional.topEnd, child: IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30), onPressed: () => Navigator.pop(d)))),
       ]))),
       child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.memory(bytes!, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Padding(padding: const EdgeInsets.all(12), child: Text(isAr ? 'ملف غير قابل للعرض (PDF؟)' : 'The file cannot be shown (PDF?)')))),
     );

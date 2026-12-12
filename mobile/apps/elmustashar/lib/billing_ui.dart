@@ -204,7 +204,7 @@ class _PayBodyState extends State<PayBody> {
               ]),
             ),
             if (!disabled && status['planCode'] != null) Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ar ? 'باقتك الحالية' : 'Current plan', style: const TextStyle(color: Color(0xFF6B7C8D))),
+              Text(ar ? 'باقتك الحالية' : 'Current plan', style: const TextStyle(color: Color(0xFF55677A))),
               Text(planLabel('${status['planCode']}'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
               if (status['periodEnd'] != null) Text((ar ? 'ينتهي في ' : 'Ends on ') + fmtDate('${status['periodEnd']}', time: false)),
             ]))),
@@ -223,8 +223,8 @@ class _PayBodyState extends State<PayBody> {
                 Text(ar ? 'سيتواصل معك فريق خدمة العملاء على ${localPhone(open['phone'])} قريبًا جدًا لإتمام اشتراكك.' : 'Customer service will contact you on ${localPhone(open['phone'])} very soon to complete your subscription.', textAlign: TextAlign.center),
                 const SizedBox(height: 6),
                 Text('${planLabel('${open['planCode']}')} · ${fmtMoney(open['amountMinor'] as num?)} ${open['currency'] ?? 'EGP'}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                if (open['timing'] == 'NEXT_PERIOD') Text(ar ? 'الترقية تبدأ من الشهر القادم' : 'The upgrade starts next month', style: const TextStyle(color: Color(0xFF6B7C8D)))
-                else if (((open['creditMinor'] as num?) ?? 0) > 0) Text(ar ? 'بعد خصم ${fmtMoney(open['creditMinor'] as num?)} قيمة الأيام المتبقية' : 'After a ${fmtMoney(open['creditMinor'] as num?)} credit for the remaining days', style: const TextStyle(color: Color(0xFF6B7C8D))),
+                if (open['timing'] == 'NEXT_PERIOD') Text(ar ? 'الترقية تبدأ من الشهر القادم' : 'The upgrade starts next month', style: const TextStyle(color: Color(0xFF55677A)))
+                else if (((open['creditMinor'] as num?) ?? 0) > 0) Text(ar ? 'بعد خصم ${fmtMoney(open['creditMinor'] as num?)} قيمة الأيام المتبقية' : 'After a ${fmtMoney(open['creditMinor'] as num?)} credit for the remaining days', style: const TextStyle(color: Color(0xFF55677A))),
                 TextButton(onPressed: () => setState(() { _picked = '${open['planCode']}'; _phone.text = localPhone(open['phone']); _editing = true; }), child: Text(ar ? 'تعديل طلبي' : 'Change my request')),
               ])))
             else ...[
@@ -282,7 +282,7 @@ class _PlanTile extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(planLabel('${plan['code']}'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              Text('${domain ? '✓' : '✕'} ${domain ? (ar ? 'يشمل نطاقًا خاصًا' : 'Includes a custom domain') : (ar ? 'بدون نطاق خاص' : 'No custom domain')}', style: TextStyle(color: domain ? const Color(0xFF1E7A4A) : const Color(0xFF6B7C8D), fontSize: 13)),
+              Text('${domain ? '✓' : '✕'} ${domain ? (ar ? 'يشمل نطاقًا خاصًا' : 'Includes a custom domain') : (ar ? 'بدون نطاق خاص' : 'No custom domain')}', style: TextStyle(color: domain ? const Color(0xFF1E7A4A) : const Color(0xFF55677A), fontSize: 13)),
             ])),
             Text('${fmtMoney(plan['priceMinor'] as num?)} ${plan['currency']}\n${plan['interval'] == 'YEAR' ? (ar ? '/ سنة' : '/ year') : (ar ? '/ شهر' : '/ month')}', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w900)),
           ]),

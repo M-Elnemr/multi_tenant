@@ -195,24 +195,24 @@ class ProductCard extends StatelessWidget {
                 if (p.badge == 'BEST_SELLER') _Badge(tr('open.badge.BEST_SELLER'), kGold, dark: true),
               ])),
               PositionedDirectional(end: 8, top: 8, child: WishHeart(p)),
-              if (!p.inStock) Positioned(left: 8, right: 8, bottom: 8, child: Container(padding: const EdgeInsets.symmetric(vertical: 4), decoration: BoxDecoration(color: kNavy.withValues(alpha: .85), borderRadius: BorderRadius.circular(99)), alignment: Alignment.center, child: Text(tr('open.outOfStock'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)))),
+              if (!p.inStock) Positioned(left: 8, right: 8, bottom: 8, child: Container(padding: const EdgeInsets.symmetric(vertical: 4), decoration: BoxDecoration(color: kNavy.withValues(alpha: .85), borderRadius: BorderRadius.circular(99)), alignment: Alignment.center, child: Text(tr('open.outOfStock'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)))),
             ]),
           ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(p.shopName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMute, fontSize: 10.5, fontWeight: FontWeight.w700)),
+                Text(p.shopName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMute, fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, height: 1.3, color: kInk)),
                 const SizedBox(height: 4),
-                if (p.rating > 0) Row(children: [const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF5A524)), const SizedBox(width: 2), Text(p.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5)), Text(' (${p.ratingCount})', style: const TextStyle(color: kMute, fontSize: 11))]),
+                if (p.rating > 0) Row(children: [const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF5A524)), const SizedBox(width: 2), Text(p.rating.toStringAsFixed(1), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)), Text(' (${p.ratingCount})', style: const TextStyle(color: kMute, fontSize: 12))]),
                 const Spacer(),
                 Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 6, children: [
                   Text(money(p.price, p.currency), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: kInk)),
-                  if (p.compareAt != null) Text(money(p.compareAt, p.currency), style: const TextStyle(color: kMute, fontSize: 11, decoration: TextDecoration.lineThrough)),
+                  if (p.compareAt != null) Text(money(p.compareAt, p.currency), style: const TextStyle(color: kMute, fontSize: 12, decoration: TextDecoration.lineThrough)),
                 ]),
-                if (p.freeShipping) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('open.freeShipping'), style: const TextStyle(color: Color(0xFF067647), fontSize: 10.5, fontWeight: FontWeight.w800))),
+                if (p.freeShipping) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('open.freeShipping'), style: const TextStyle(color: Color(0xFF067647), fontSize: 12, fontWeight: FontWeight.w800))),
               ]),
             ),
           ),
@@ -233,7 +233,7 @@ class _Badge extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 4),
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-        child: Text(text, style: TextStyle(color: dark ? const Color(0xFF3A2A00) : Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
+        child: Text(text, style: TextStyle(color: dark ? const Color(0xFF3A2A00) : Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
       );
 }
 

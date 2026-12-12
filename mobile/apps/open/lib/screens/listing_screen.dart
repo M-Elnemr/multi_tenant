@@ -220,7 +220,7 @@ class _ToolButton extends StatelessWidget {
           Icon(icon, size: 17, color: kInk),
           const SizedBox(width: 5),
           ConstrainedBox(constraints: const BoxConstraints(maxWidth: 110), child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5))),
-          if (badge > 0) ...[const SizedBox(width: 5), Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(color: kAccent, borderRadius: BorderRadius.circular(99)), child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)))],
+          if (badge > 0) ...[const SizedBox(width: 5), Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(color: kAccent, borderRadius: BorderRadius.circular(99)), child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)))],
         ]),
       );
 }

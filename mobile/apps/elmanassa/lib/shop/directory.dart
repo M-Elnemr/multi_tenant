@@ -144,7 +144,7 @@ class _StoreDirectoryState extends State<StoreDirectory> {
                     controller: _search,
                     onChanged: (_) => _debounce.run(_fetch),
                     textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(hintText: s.searchShops, prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); _fetch(); })),
+                    decoration: InputDecoration(hintText: s.searchShops, prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _search.text.isEmpty ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); _fetch(); })),
                   ),
                 ),
                 SizedBox(

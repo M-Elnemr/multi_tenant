@@ -64,12 +64,15 @@ export function Field({ label, hint, error, children, name, className }: { label
 
 const inputCls = "w-full rounded-[10px] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink shadow-[0_1px_2px_rgb(16_18_24/.04)] outline-none transition duration-200 placeholder:text-faint hover:border-[color-mix(in_srgb,var(--ink)_24%,transparent)] focus:border-brand focus:ring-4 focus:ring-brand/12 disabled:bg-surface-2 disabled:text-muted";
 
+/** A field with only a placeholder still gets an accessible name (the placeholder text), so screen readers don't announce an unnamed box. */
+const nameOf = (p: { "aria-label"?: string; "aria-labelledby"?: string; placeholder?: string }) => p["aria-label"] ?? (p["aria-labelledby"] ? undefined : p.placeholder);
+
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cx(inputCls, props.className)} />;
+  return <input {...props} aria-label={nameOf(props)} className={cx(inputCls, props.className)} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={3} {...props} className={cx(inputCls, props.className)} />;
+  return <textarea rows={3} {...props} aria-label={nameOf(props)} className={cx(inputCls, props.className)} />;
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
@@ -277,7 +280,7 @@ export function Panel(props: Parameters<typeof Section>[0]) {
 
 /** "View all →" link used in section headers. */
 export function SectionLink({ href, children }: { href: string; children: ReactNode }) {
-  return <a href={href} className="group inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-muted transition hover:text-ink">{children}<Icon name="arrow" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 flip-rtl rtl:group-hover:-translate-x-0.5" /></a>;
+  return <a href={href} className="group inline-flex min-h-9 shrink-0 items-center gap-1 text-[13px] font-semibold text-muted transition hover:text-ink">{children}<Icon name="arrow" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 flip-rtl rtl:group-hover:-translate-x-0.5" /></a>;
 }
 
 /** Segmented tabs with a sliding indicator. Controlled: pass the active key and a handler. */

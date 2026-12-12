@@ -196,7 +196,7 @@ class _CommentsTabState extends State<CommentsTab> {
         child: TextField(
           controller: _search,
           onChanged: (_) { setState(() {}); _debounce?.cancel(); _debounce = Timer(const Duration(milliseconds: 400), _load); },
-          decoration: InputDecoration(isDense: true, hintText: L('ابحث في التعليقات', 'Search comments'), prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); setState(() {}); _load(); })),
+          decoration: InputDecoration(isDense: true, hintText: L('ابحث في التعليقات', 'Search comments'), prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _search.text.isEmpty ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); setState(() {}); _load(); })),
         ),
       ),
       SizedBox(
@@ -246,7 +246,7 @@ class _CommentsTabState extends State<CommentsTab> {
             Expanded(child: Text('${cm['authorName'] ?? L('زائر', 'Guest')}', style: const TextStyle(fontWeight: FontWeight.w800))),
             if (cm['question'] == true) Tag(L('سؤال', 'Question'), const Color(0xFF6D4AE0), icon: Icons.help_outline_rounded),
             if (cm['isAd'] == true) Tag(L('إعلان', 'Ad'), const Color(0xFFC77700), icon: Icons.campaign_rounded),
-            Text(shortTime('${cm['createdAt']}'), style: TextStyle(color: t.muted, fontSize: 11.5)),
+            Text(shortTime('${cm['createdAt']}'), style: TextStyle(color: t.muted, fontSize: 12)),
           ]),
           const SizedBox(height: 8),
           Text('${cm['text'] ?? ''}', style: const TextStyle(height: 1.4, fontSize: 14.5)),
@@ -271,7 +271,7 @@ class _CommentsTabState extends State<CommentsTab> {
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: accentOf(t).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(dotted([L('رد المتجر', 'Shop reply'), if (cm['repliedBy'] != null) '${cm['repliedBy']}']), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: accentOf(t))),
+              Text(dotted([L('رد المتجر', 'Shop reply'), if (cm['repliedBy'] != null) '${cm['repliedBy']}']), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accentOf(t))),
               const SizedBox(height: 2),
               Text('${cm['replyText']}'),
             ]),

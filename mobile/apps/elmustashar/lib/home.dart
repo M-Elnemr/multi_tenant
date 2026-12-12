@@ -6,6 +6,7 @@ import 'package:platform_core/platform_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'billing_ui.dart';
+import 'office_app.dart';
 import 'common.dart';
 import 'lawyer_panel.dart';
 import 'notifications.dart';
@@ -55,7 +56,7 @@ class _OfficePickerState extends State<OfficePicker> {
     }
     final ar = AppLocale.isAr;
     return Scaffold(
-      appBar: AppBar(title: Text(ar ? 'اختر المكتب' : 'Choose the office'), actions: [IconButton(onPressed: widget.onSignOut, icon: const Icon(Icons.logout_rounded))]),
+      appBar: AppBar(title: Text(ar ? 'اختر المكتب' : 'Choose the office'), actions: [IconButton(tooltip: AppLocale.isAr ? 'تسجيل الخروج' : 'Sign out', onPressed: widget.onSignOut, icon: const Icon(Icons.logout_rounded))]),
       body: RefreshIndicator(onRefresh: widget.onReload, child: ListView(padding: const EdgeInsets.all(16), children: [
         for (final b in widget.offices) Card(child: ListTile(
           leading: const Icon(Icons.gavel_rounded, color: Color(0xFFB08D57)),
@@ -90,7 +91,7 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
   Timer? _unreadTimer, _billingTimer;
   Ctx? _ctx;
   final ValueNotifier<int> _unread = ValueNotifier(0);
-  late bool _disabled = widget.office['status'] == 'SUSPENDED';   // unpaid subscription: only the pay screen is available
+  late bool _disabled = !OfficeApp.free && widget.office['status'] == 'SUSPENDED';   // unpaid subscription: only the pay screen is available
   late final AppTemplate _tpl = templateFor('LAWYER');
 
   @override
@@ -101,8 +102,10 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
     _unreadTimer = Timer.periodic(const Duration(seconds: 15), (_) { _pollUnread(); });
     _pollUnread();
     ApiClient.tenantDisabled.addListener(_onDisabled);
-    _billingTimer = Timer.periodic(const Duration(minutes: 5), (_) { _pollBilling(); });
-    _pollBilling();
+    if (!OfficeApp.free) {
+      _billingTimer = Timer.periodic(const Duration(minutes: 5), (_) { _pollBilling(); });
+      _pollBilling();
+    }
     PushService.ensure((token) async { await _api.post('me/devices', {'token': token, 'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android'}); });
     pushOpened.addListener(_openFromPush);
   }
@@ -122,9 +125,10 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) { if (state == AppLifecycleState.resumed) { _pollUnread(); _pollBilling(); } }
 
-  void _onDisabled() { if (mounted && !_disabled) setState(() => _disabled = true); }
+  void _onDisabled() { if (mounted && !_disabled && !OfficeApp.free) setState(() => _disabled = true); }
 
   Future<void> _pollBilling() async {
+    if (OfficeApp.free) return;
     final state = await BillingHub.refresh(_api, canPay: _ctx?.can('billing.manage') ?? true);
     if (state == null || !mounted) return;
     final off = state == 'DISABLED';
@@ -194,7 +198,7 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
           centerTitle: false,
           titleSpacing: 16,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(ar ? 'مكتبك' : 'Your office', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB08D57))),
+            Text(ar ? 'مكتبك' : 'Your office', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF7A5E31))),
             Text('${b['name']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, height: 1.15)),
           ]),
           actions: [
@@ -253,16 +257,16 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
                   child: Ink(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
-                      gradient: LinearGradient(colors: p.complete ? const [Color(0xFF0E9F6E), Color(0xFF34D399)] : const [Color(0xFFFACC15), Color(0xFFFDE68A)]),
-                      boxShadow: [BoxShadow(color: (p.complete ? const Color(0xFF10B981) : const Color(0xFFF59E0B)).withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))],
+                      gradient: LinearGradient(colors: p.complete ? const [Color(0xFF0E9F6E), Color(0xFF34D399)] : const [Color(0xFF14213D), Color(0xFF2C4170)]),
+                      boxShadow: [BoxShadow(color: (p.complete ? const Color(0xFF10B981) : const Color(0xFF14213D)).withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))],
                     ),
-                    child: InkWell(borderRadius: BorderRadius.circular(18), onTap: _openSetup, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), child: Row(children: [
-                      Container(width: 34, height: 34, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.4), shape: BoxShape.circle), child: Icon(p.complete ? Icons.check_rounded : Icons.auto_awesome_rounded, size: 19, color: p.complete ? Colors.white : const Color(0xFF14213D))),
+                    child: InkWell(borderRadius: BorderRadius.circular(18), onTap: _openSetup, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [
+                      Container(width: 30, height: 30, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle), child: Icon(p.complete ? Icons.check_rounded : Icons.auto_awesome_rounded, size: 19, color: p.complete ? Colors.white : const Color(0xFFFBF8F1))),
                       const SizedBox(width: 10),
-                      Expanded(child: Text(ar ? 'أهم إعدادات الموقع' : 'Key site settings', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: p.complete ? Colors.white : const Color(0xFF14213D)))),
-                      if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text(ar ? 'باقي ${p.left}' : '${p.left} left', style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900, fontSize: 12))),
+                      Expanded(child: Text(ar ? 'أهم إعدادات الموقع' : 'Key site settings', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: p.complete ? Colors.white : const Color(0xFFFBF8F1)))),
+                      if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFB08D57), borderRadius: BorderRadius.circular(20)), child: Text(ar ? 'باقي ${p.left}' : '${p.left} left', style: const TextStyle(color: Color(0xFF14213D), fontWeight: FontWeight.w900, fontSize: 12))),
                       const SizedBox(width: 4),
-                      Icon(ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: p.complete ? Colors.white : const Color(0xFF14213D)),
+                      Icon(ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: p.complete ? Colors.white : const Color(0xFFFBF8F1)),
                     ]))),
                   ),
                 ),

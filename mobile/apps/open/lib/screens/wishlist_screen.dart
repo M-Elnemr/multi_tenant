@@ -1,3 +1,4 @@
+import 'package:platform_core/platform_core.dart';
 import 'package:flutter/material.dart';
 
 import '../core/models.dart';
@@ -33,7 +34,7 @@ class WishlistScreen extends StatelessWidget {
                             AspectRatio(aspectRatio: 1, child: Img(w.image)),
                             Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 0), child: Text(w.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
                             const Spacer(),
-                            Padding(padding: const EdgeInsets.fromLTRB(10, 0, 4, 6), child: Row(children: [Expanded(child: Text(money(w.priceMinor, w.currency), style: const TextStyle(fontWeight: FontWeight.w900))), IconButton(onPressed: () => AppState.I.removeWish(w.id), icon: const Icon(Icons.favorite_rounded, color: kRed, size: 20))])),
+                            Padding(padding: const EdgeInsets.fromLTRB(10, 0, 4, 6), child: Row(children: [Expanded(child: Text(money(w.priceMinor, w.currency), style: const TextStyle(fontWeight: FontWeight.w900))), IconButton(tooltip: AppLocale.isAr ? 'أعجبني' : 'Like', onPressed: () => AppState.I.removeWish(w.id), icon: const Icon(Icons.favorite_rounded, color: kRed, size: 20))])),
                           ]),
                         ),
                       );

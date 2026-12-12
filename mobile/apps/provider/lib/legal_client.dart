@@ -378,11 +378,11 @@ class _CaseCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [legalPill(k['status']), const SizedBox(width: 6), if (k['outcome'] != 'NONE') legalPill(k['outcome']), const Spacer(),
-              Text(_no(k['number']), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF6B7C8D), fontSize: 12))]),
+              Text(_no(k['number']), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF55677A), fontSize: 12))]),
             const SizedBox(height: 8),
             Text('${k['title']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
-            Text(dotted([caseType(k['caseType']), k['court']]), style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+            Text(dotted([caseType(k['caseType']), k['court']]), style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
             if (k['nextStepAt'] != null || due > 0) const SizedBox(height: 8),
             Row(children: [
               if (k['nextStepAt'] != null) ...[const Icon(Icons.event_rounded, size: 15, color: Color(0xFF6366F1)), const SizedBox(width: 4), Text(_when('${k['nextStepAt']}'), style: const TextStyle(color: Color(0xFF6366F1), fontWeight: FontWeight.w800, fontSize: 12.5))],
@@ -436,7 +436,7 @@ class _ClientCaseScreenState extends State<ClientCaseScreen> {
     final past = steps.where((x) => !coming.contains(x)).toList();
     final billed = (k['billedMinor'] as num?) ?? 0, paid = (k['paidMinor'] as num?) ?? 0;
     Widget row(String a, Object? b) => '${b ?? ''}'.trim().isEmpty ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 110, child: Text(a, style: const TextStyle(color: Color(0xFF6B7C8D)))), Expanded(child: Text('$b', style: const TextStyle(fontWeight: FontWeight.w700)))]));
+          SizedBox(width: 110, child: Text(a, style: const TextStyle(color: Color(0xFF55677A)))), Expanded(child: Text('$b', style: const TextStyle(fontWeight: FontWeight.w700)))]));
     return [
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [legalPill(k['status']), const SizedBox(width: 6), if (k['outcome'] != 'NONE') legalPill(k['outcome'])]),
@@ -452,7 +452,7 @@ class _ClientCaseScreenState extends State<ClientCaseScreen> {
       const SizedBox(height: 8),
       Text(_l('الجلسات والمواعيد', 'Hearings and dates'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      if (steps.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(_l('لم تُحدد مواعيد بعد.', 'No dates set yet.'), style: const TextStyle(color: Color(0xFF6B7C8D)))),
+      if (steps.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(_l('لم تُحدد مواعيد بعد.', 'No dates set yet.'), style: const TextStyle(color: Color(0xFF55677A)))),
       for (final x in coming) _StepTile(x: x, coming: true),
       for (final x in past) _StepTile(x: x, coming: false),
       const SizedBox(height: 14),
@@ -481,7 +481,7 @@ class _ClientCaseScreenState extends State<ClientCaseScreen> {
         FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(0, 44)), onPressed: _uploading ? null : _upload, icon: _uploading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.upload_file_rounded, size: 18), label: Text(_l('أرسل مستندًا', 'Send a document'))),
       ]),
       const SizedBox(height: 6),
-      if (_maps(k['documents']).isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_l('لا توجد مستندات بعد.', 'No documents yet.'), style: const TextStyle(color: Color(0xFF6B7C8D)))),
+      if (_maps(k['documents']).isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_l('لا توجد مستندات بعد.', 'No documents yet.'), style: const TextStyle(color: Color(0xFF55677A)))),
       for (final d in _maps(k['documents'])) Card(child: ListTile(
         leading: Icon('${d['contentType']}'.contains('pdf') ? Icons.picture_as_pdf_rounded : Icons.image_rounded, color: '${d['contentType']}'.contains('pdf') ? const Color(0xFFD14343) : const Color(0xFF0EA5E9)),
         title: Text('${d['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -527,7 +527,7 @@ class _ClientCaseScreenState extends State<ClientCaseScreen> {
     }
   }
 
-  Widget _money(String label, String v, Color c) => Column(children: [Text(label, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)), const SizedBox(height: 4), FittedBox(child: Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 15)))]);
+  Widget _money(String label, String v, Color c) => Column(children: [Text(label, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)), const SizedBox(height: 4), FittedBox(child: Text(v, style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 15)))]);
 }
 
 class _StepTile extends StatelessWidget {
@@ -659,9 +659,9 @@ class _BookTabState extends State<_BookTab> {
                   onTap: free ? () => _loadSlots('${d['date']}') : null,
                   child: Container(width: 62, decoration: BoxDecoration(color: on ? _navy : free ? Colors.white : const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(16), border: Border.all(color: on ? _navy : const Color(0xFFE2E8F0))),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(_ar ? const ['إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'][date.weekday - 1] : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1], style: TextStyle(fontSize: 11, color: on ? Colors.white70 : const Color(0xFF6B7C8D))),
+                      Text(_ar ? const ['إثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'][date.weekday - 1] : const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1], style: TextStyle(fontSize: 12, color: on ? Colors.white70 : const Color(0xFF55677A))),
                       Text('${date.day}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: on ? Colors.white : free ? _navy : const Color(0xFFB0BBC7))),
-                      Text('${date.month}/${date.year % 100}', style: TextStyle(fontSize: 10, color: on ? Colors.white70 : const Color(0xFF9AA9BA))),
+                      Text('${date.month}/${date.year % 100}', style: TextStyle(fontSize: 12, color: on ? Colors.white70 : const Color(0xFF9AA9BA))),
                     ])),
                 ));
               }),
@@ -745,11 +745,11 @@ class _ClientBookingsState extends State<ClientBookings> {
             final open = (b['status'] == 'PENDING' || b['status'] == 'APPROVED') && d.isAfter(DateTime.now());
             return Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(width: 58, padding: const EdgeInsets.symmetric(vertical: 8), decoration: BoxDecoration(color: open ? const Color(0xFFEFF4FF) : const Color(0xFFF1F3F6), borderRadius: BorderRadius.circular(14)),
-                  child: Column(children: [Text('${d.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _navy)), Text('${d.month}/${d.year % 100}', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D)))])),
+                  child: Column(children: [Text('${d.day}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _navy)), Text('${d.month}/${d.year % 100}', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))])),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [Expanded(child: Text('${b['serviceName'] ?? _l('استشارة', 'Session')}', style: const TextStyle(fontWeight: FontWeight.w900))), legalPill(b['status'])]),
-                Text(_when('${b['startsAt']}'), style: const TextStyle(color: Color(0xFF6B7C8D))),
+                Text(_when('${b['startsAt']}'), style: const TextStyle(color: Color(0xFF55677A))),
                 if ('${b['decisionNote'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${b['decisionNote']}', style: const TextStyle(fontSize: 12.5))),
                 if (open) Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: () => _cancel(b), child: Text(_l('إلغاء', 'Cancel'), style: const TextStyle(color: Color(0xFFD14343))))),
               ])),
@@ -959,7 +959,7 @@ class _OfficeLandingState extends State<OfficeLanding> {
             for (final a in stats.take(3)) Expanded(child: Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6), child: Column(children: [
               Text('${a['value']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _navy)),
               const SizedBox(height: 2),
-              Text('${a['label']}', textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7C8D))),
+              Text('${a['label']}', textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
             ])))),
           ])),
           // ---- my requests (guests)
@@ -988,7 +988,7 @@ class _OfficeLandingState extends State<OfficeLanding> {
                 Text('${a['icon'] ?? '⚖️'}', style: const TextStyle(fontSize: 26)),
                 const SizedBox(height: 6),
                 Text('${a['title']}', style: const TextStyle(fontWeight: FontWeight.w900)),
-                if ('${a['description'] ?? ''}'.isNotEmpty) Text('${a['description']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+                if ('${a['description'] ?? ''}'.isNotEmpty) Text('${a['description']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
               ]))))),
             ])),
           ],
@@ -1088,7 +1088,7 @@ class _ClientThreadState extends State<ClientThread> {
   Widget build(BuildContext context) {
     final items = _items;
     return Column(children: [
-      Expanded(child: items == null ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(_l('لا توجد رسائل بعد. اكتب سؤالك للمكتب هنا.', 'No messages yet. Write your question to the office here.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B7C8D))))) : ListView(controller: _scroll, padding: const EdgeInsets.all(12), children: [
+      Expanded(child: items == null ? const Center(child: CircularProgressIndicator()) : items.isEmpty ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text(_l('لا توجد رسائل بعد. اكتب سؤالك للمكتب هنا.', 'No messages yet. Write your question to the office here.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF55677A))))) : ListView(controller: _scroll, padding: const EdgeInsets.all(12), children: [
         for (final m in items) Align(
           alignment: m['sender'] == 'CLIENT' ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
           child: Container(
@@ -1097,9 +1097,9 @@ class _ClientThreadState extends State<ClientThread> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: m['sender'] == 'CLIENT' ? Colors.white : _navy, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (widget.caseId == null && m['caseTitle'] != null) Text('${m['caseTitle']}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: m['sender'] == 'CLIENT' ? const Color(0xFF8A6A3A) : _gold)),
+              if (widget.caseId == null && m['caseTitle'] != null) Text('${m['caseTitle']}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: m['sender'] == 'CLIENT' ? const Color(0xFF8A6A3A) : _gold)),
               Text('${m['body']}', style: TextStyle(color: m['sender'] == 'CLIENT' ? _navy : Colors.white)),
-              Text('${m['sender'] == 'OFFICE' ? '${_l('المكتب', 'Office')} · ' : ''}${fmtDate('${m['createdAt']}')}', style: TextStyle(fontSize: 10.5, color: m['sender'] == 'CLIENT' ? const Color(0xFF8A9AAB) : Colors.white60)),
+              Text('${m['sender'] == 'OFFICE' ? '${_l('المكتب', 'Office')} · ' : ''}${fmtDate('${m['createdAt']}')}', style: TextStyle(fontSize: 12, color: m['sender'] == 'CLIENT' ? const Color(0xFF8A9AAB) : Colors.white60)),
             ]),
           ),
         ),

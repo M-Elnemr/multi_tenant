@@ -63,8 +63,8 @@
   --line-strong: rgb(20 22 28 / 0.14);
   --ink: #101218;
   --ink-2: #2b2f38;
-  --muted: #6b707b;
-  --faint: #9a9fa9;
+  --muted: #565b66;   /* 6.9:1 on white, 6.3:1 on the page */
+  --faint: #666b76;   /* 5.3:1 on white, 4.8:1 on the page: was #9a9fa9 at 2.7:1 (failed AA for every sidebar heading) */
   --night: #0e1015;
   --ok: #16a34a;
   --warn: #d97706;
@@ -105,8 +105,8 @@ html[data-theme="dark"] {
   --line-strong: rgb(255 255 255 / 0.15);
   --ink: #eef0f3;
   --ink-2: #d4d8de;
-  --muted: #9198a4;
-  --faint: #6b7280;
+  --muted: #a3aab6;
+  --faint: #8a919d;   /* was #6b7280, 3.6:1 on the dark surface */
   --night: #050608;
   --color-emerald-50: color-mix(in oklab, oklch(69.6% 0.17 162.48) 14%, #15171c);
   --color-emerald-100: color-mix(in oklab, oklch(69.6% 0.17 162.48) 22%, #15171c);
@@ -222,6 +222,7 @@ body {
 }
 ::selection { background: color-mix(in srgb, var(--brand) 25%, var(--surface)); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+main#main:focus { outline: none; }   /* the skip link lands here; the page itself needs no ring */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent; }
 img { -webkit-user-drag: none; }
 }

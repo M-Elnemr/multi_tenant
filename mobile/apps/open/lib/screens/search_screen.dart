@@ -1,3 +1,4 @@
+import 'package:platform_core/platform_core.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -67,7 +68,7 @@ class _SearchScreenState extends State<SearchScreen> {
             textInputAction: TextInputAction.search,
             onChanged: _changed,
             onSubmitted: _submit,
-            decoration: InputDecoration(hintText: tr('open.searchPlaceholder'), prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _c.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { _c.clear(); _changed(''); }), contentPadding: EdgeInsets.zero),
+            decoration: InputDecoration(hintText: tr('open.searchPlaceholder'), prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _c.text.isEmpty ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () { _c.clear(); _changed(''); }), contentPadding: EdgeInsets.zero),
           ),
         ),
       ),

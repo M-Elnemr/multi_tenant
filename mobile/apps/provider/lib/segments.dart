@@ -27,7 +27,7 @@ const _segmentNames = {'ALL': ('كل العملاء', 'All customers'), 'NEW': (
 const _platformKeys = ['WHATSAPP', 'FACEBOOK', 'INSTAGRAM'];
 const _platformNames = {'WHATSAPP': ('واتساب', 'WhatsApp'), 'FACEBOOK': ('ماسنجر', 'Messenger'), 'INSTAGRAM': ('إنستجرام', 'Instagram')};
 
-Color platformColor(String p) => switch (p) { 'WHATSAPP' => const Color(0xFF1E9E5A), 'FACEBOOK' => const Color(0xFF1877F2), 'INSTAGRAM' => const Color(0xFFC13584), _ => const Color(0xFF6B7C8D) };
+Color platformColor(String p) => switch (p) { 'WHATSAPP' => const Color(0xFF1E9E5A), 'FACEBOOK' => const Color(0xFF1877F2), 'INSTAGRAM' => const Color(0xFFC13584), _ => const Color(0xFF55677A) };
 IconData platformIcon(String p) => switch (p) { 'WHATSAPP' => Icons.chat_rounded, 'FACEBOOK' => Icons.messenger_rounded, 'INSTAGRAM' => Icons.camera_alt_rounded, _ => Icons.forum_rounded };
 String platformLabel(String p, bool ar) { final n = _platformNames[p]; return n == null ? p : (ar ? n.$1 : n.$2); }
 
@@ -41,7 +41,7 @@ class PlatformTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(10)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(platformIcon(platform), size: 12, color: c), const SizedBox(width: 3), Text(platformLabel(platform, AppLocale.isAr), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: c))]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(platformIcon(platform), size: 12, color: c), const SizedBox(width: 3), Text(platformLabel(platform, AppLocale.isAr), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c))]),
     );
   }
 }
@@ -118,7 +118,7 @@ class BroadcastQueueCard extends StatelessWidget {
     final sent = (b['sentCount'] as num?)?.toInt() ?? 0, failed = (b['failedCount'] as num?)?.toInt() ?? 0, pending = (b['pendingCount'] as num?)?.toInt() ?? 0;
     final total = sent + failed + pending;
     final progress = total == 0 ? 0.0 : (sent + failed) / total;
-    final color = switch (status) { 'SENDING' => const Color(0xFFD98200), 'PAUSED' => const Color(0xFF6B7C8D), 'DONE' => const Color(0xFF1E9E5A), _ => const Color(0xFFD14343) };
+    final color = switch (status) { 'SENDING' => const Color(0xFFD98200), 'PAUSED' => const Color(0xFF55677A), 'DONE' => const Color(0xFF1E9E5A), _ => const Color(0xFFD14343) };
     final label = switch (status) { 'SENDING' => ar ? 'بيتبعت الآن' : 'Sending now', 'PAUSED' => ar ? 'متوقف' : 'Paused', 'DONE' => ar ? 'اكتمل' : 'Done', _ => ar ? 'ملغي' : 'Canceled' };
     final id = '${b['id']}';
     final filters = <(String, String, Object?)>[('', ar ? 'الكل' : 'All', total), ('SENDING', ar ? 'بيتبعت' : 'Sending', counts['SENDING']), ('PENDING', ar ? 'منتظر' : 'Pending', counts['PENDING'] ?? pending), ('SENT', ar ? 'اتبعت' : 'Sent', counts['SENT'] ?? sent), ('FAILED', ar ? 'فشل' : 'Failed', counts['FAILED'] ?? failed)];
@@ -176,7 +176,7 @@ class BroadcastRecipientRow extends StatelessWidget {
       'SENDING' => (const Color(0xFF92400E), const Color(0xFFFEF3C7), const LoadingDots(color: Color(0xFFB45309))),
       'SENT' => (const Color(0xFF166534), const Color(0xFFDCFCE7), const Icon(Icons.check_circle_rounded, size: 18, color: Color(0xFF1E9E5A))),
       'FAILED' => (const Color(0xFF991B1B), const Color(0xFFFEE2E2), const Icon(Icons.error_rounded, size: 18, color: Color(0xFFD14343))),
-      'SKIPPED' || 'STOPPED' => (const Color(0xFF6B7C8D), const Color(0xFFF1F5F9), const Icon(Icons.remove_circle_outline_rounded, size: 18, color: Color(0xFF9AA9BA))),
+      'SKIPPED' || 'STOPPED' => (const Color(0xFF55677A), const Color(0xFFF1F5F9), const Icon(Icons.remove_circle_outline_rounded, size: 18, color: Color(0xFF9AA9BA))),
       _ => (const Color(0xFF475569), const Color(0xFFF1F5F9), const Icon(Icons.schedule_rounded, size: 18, color: Color(0xFF9AA9BA))),
     };
     final stText = switch (st) { 'SENDING' => ar ? 'بيتبعت' : 'Sending', 'SENT' => ar ? 'اتبعت' : 'Sent', 'FAILED' => ar ? 'فشل' : 'Failed', 'STOPPED' => ar ? 'اتوقف' : 'Stopped', 'SKIPPED' => ar ? 'اتخطّى' : 'Skipped', _ => ar ? 'منتظر' : 'Pending' };
@@ -190,10 +190,10 @@ class BroadcastRecipientRow extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Flexible(child: Text('${r['name'] ?? r['phone'] ?? '-'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, color: fg, fontSize: 13.5))), const SizedBox(width: 6), if (ch.isNotEmpty) PlatformTag(ch)]),
-          if (st == 'FAILED' && r['error'] != null) Text('${r['error']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C))),
-          if (st == 'SENT' && r['sentAt'] != null) Text(fmtDate('${r['sentAt']}'), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: 0.8))),
+          if (st == 'FAILED' && r['error'] != null) Text('${r['error']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
+          if (st == 'SENT' && r['sentAt'] != null) Text(fmtDate('${r['sentAt']}'), style: TextStyle(fontSize: 12, color: fg.withValues(alpha: 0.8))),
         ])),
-        Text(stText, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: fg)),
+        Text(stText, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
       ]),
     );
   }
@@ -607,11 +607,11 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Flexible(child: Text('${c['name'] ?? '-'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))), const SizedBox(width: 6), if (plat.isNotEmpty) PlatformTag(plat)]),
         if (phone.isNotEmpty) Text(localPhone(phone), textDirection: TextDirection.ltr, style: TextStyle(fontSize: 12, color: t.muted)),
-        if (!reachable && c['reason'] != null) Text(reasonText(c['reason'], ar), style: const TextStyle(fontSize: 11.5, color: Color(0xFFB91C1C))),
+        if (!reachable && c['reason'] != null) Text(reasonText(c['reason'], ar), style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C))),
       ])),
       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Text('${c['orders'] ?? 0} ${ar ? 'طلب' : 'orders'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-        Text(s.money(c['spentMinor'] as num? ?? 0, widget.ctx.currency), style: TextStyle(fontSize: 11.5, color: t.muted)),
+        Text(s.money(c['spentMinor'] as num? ?? 0, widget.ctx.currency), style: TextStyle(fontSize: 12, color: t.muted)),
       ]),
     ]));
   }
@@ -619,7 +619,7 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
   Widget _composerCard(bool ar, S s, AppTemplate t) {
     final name = ar ? 'منى' : 'Mona';
     final preview = _msg.text.replaceAll('{name}', name).replaceAll('{shop}', ar ? 'متجرك' : 'your shop').replaceAll('{last_product}', ar ? 'قميص كتان' : 'Linen shirt').replaceAll('{last_order}', 'ST-20261001-000012').replaceAll('{last_date}', '1/10/2026').replaceAll('{orders_count}', '3').replaceAllMapped(RegExp(r'\{\{([^{}]{1,300})\}\}'), (m) => m.group(1)!.split('|').first.trim()).replaceAllMapped(RegExp(r'\{([^{}|]{1,40})\|([^{}|]{1,40})\}'), (m) => _female ? m.group(2)! : m.group(1)!);
-    const mute = TextStyle(fontSize: 12, color: Color(0xFF6B7C8D));
+    const mute = TextStyle(fontSize: 12, color: Color(0xFF55677A));
     return _card(t, Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
         ActionChip(avatar: const Icon(Icons.add, size: 16), label: Text(ar ? 'اسم العميل' : 'Customer name'), onPressed: () => _insert('{name}')),
@@ -658,7 +658,7 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
       Text(ar ? 'صيغ تانية للرسالة (كل عميل يستلم صيغة منهم)' : 'Other wordings (each customer gets one)', style: const TextStyle(fontWeight: FontWeight.w800)),
       for (var i = 0; i < _versions.length; i++) Padding(padding: const EdgeInsets.only(top: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: TextFormField(key: ValueKey('v$i${_versions[i].hashCode}'), initialValue: _versions[i], maxLines: 2, maxLength: 1000, onChanged: (v) => _versions[i] = v, decoration: const InputDecoration(isDense: true))),
-        IconButton(onPressed: () => setState(() => _versions.removeAt(i)), icon: const Icon(Icons.close_rounded)),
+        IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', onPressed: () => setState(() => _versions.removeAt(i)), icon: const Icon(Icons.close_rounded)),
       ])),
       Wrap(spacing: 8, children: [
         OutlinedButton.icon(onPressed: _versions.length >= 5 ? null : () => setState(() => _versions.add('')), icon: const Icon(Icons.add), label: Text(ar ? 'أضف صيغة' : 'Add a wording')),
@@ -702,7 +702,7 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
 
   Widget _historyTile(Map<String, dynamic> h, bool ar, AppTemplate t) {
     final status = '${h['status']}';
-    final color = switch (status) { 'SENDING' => const Color(0xFFD98200), 'DONE' => const Color(0xFF1E9E5A), 'PAUSED' => const Color(0xFF6B7C8D), _ => const Color(0xFFD14343) };
+    final color = switch (status) { 'SENDING' => const Color(0xFFD98200), 'DONE' => const Color(0xFF1E9E5A), 'PAUSED' => const Color(0xFF55677A), _ => const Color(0xFFD14343) };
     final st = switch (status) { 'SENDING' => ar ? 'بيتبعت' : 'Sending', 'DONE' => ar ? 'اكتمل' : 'Done', 'PAUSED' => ar ? 'متوقف' : 'Paused', _ => ar ? 'ملغي' : 'Canceled' };
     final platforms = ((h['platforms'] as List?) ?? const []).cast<String>();
     return Padding(padding: const EdgeInsets.only(bottom: 8), child: InkWell(
@@ -712,7 +712,7 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
         Row(children: [
           Expanded(child: Text('${h['message']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(width: 8),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)), child: Text(st, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11.5))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)), child: Text(st, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12))),
         ]),
         const SizedBox(height: 4),
         Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [

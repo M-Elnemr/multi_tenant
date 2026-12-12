@@ -42,7 +42,7 @@ class _Card extends StatelessWidget {
             Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2EAF2))), child: QrImageView(data: 'TABIB:$id', size: 84, padding: EdgeInsets.zero)),
             const SizedBox(width: 16),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.ar ? 'رقم المريض' : 'Patient ID', style: const TextStyle(color: Color(0xFF6B7C8D), fontWeight: FontWeight.w700)),
+              Text(s.ar ? 'رقم المريض' : 'Patient ID', style: const TextStyle(color: Color(0xFF55677A), fontWeight: FontWeight.w700)),
               Text(id, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 4, color: c)),
               Text(s.ar ? 'اضغط لعرض رمز QR بحجم كبير' : 'Tap to show the large QR code', style: const TextStyle(color: Color(0xFF8A97A5), fontSize: 12)),
             ])),
@@ -71,7 +71,7 @@ class _Big extends StatelessWidget {
           const SizedBox(height: 14),
           Container(color: Colors.white, padding: const EdgeInsets.all(12), child: QrImageView(data: 'TABIB:$id', size: 240)),
           const SizedBox(height: 12),
-          Text(s.ar ? 'اعرض هذا الكود في العيادة لإضافتك بسرعة' : 'Show this at the clinic to be added quickly', style: const TextStyle(color: Color(0xFF6B7C8D))),
+          Text(s.ar ? 'اعرض هذا الكود في العيادة لإضافتك بسرعة' : 'Show this at the clinic to be added quickly', style: const TextStyle(color: Color(0xFF55677A))),
         ]),
       ),
     );

@@ -122,9 +122,10 @@ class TemplateHero extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(children: [
-          PositionedDirectional(top: -60, end: -40, child: _glow(210, t.accent2, 0.5)),
-          PositionedDirectional(bottom: -80, start: -50, child: _glow(200, t.accent, 0.28)),
-          PositionedDirectional(top: 18, start: 18, child: Icon(icon ?? t.heroIcon, color: t.accent2.withValues(alpha: 0.18), size: 74)),
+          // brass glowing over navy turns muddy grey-brown, so the glow is a lighter navy blue; the brass stays on the rule, the pill and the figures
+          PositionedDirectional(top: -70, end: -50, child: _glow(240, const Color(0xFF4D6CB3), 0.34)),
+          PositionedDirectional(bottom: -100, start: -60, child: _glow(220, const Color(0xFF2E4A8A), 0.30)),
+          PositionedDirectional(top: 22, end: 22, child: Icon(icon ?? t.heroIcon, color: t.accent2.withValues(alpha: 0.16), size: 64)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -212,7 +213,7 @@ class TemplateStatTile extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: text != null ? Text(text!, style: numStyle) : CountUp(value: value, style: numStyle)),
                 Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                if (hint != null) Text(hint!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.muted.withValues(alpha: 0.85), fontSize: 11)),
+                if (hint != null) Text(hint!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.muted.withValues(alpha: 0.85), fontSize: 12)),
               ]),
             ]),
           ),
@@ -225,13 +226,12 @@ class TemplateStatTile extends StatelessWidget {
 /// Two-column grid of [TemplateStatTile]s that fades in.
 Widget templateGrid(BuildContext context, List<Widget> tiles, {double aspect = 1.4}) {
   final t = AppTemplate.of(context);
-  return GridView.count(
-    crossAxisCount: 2,
+  // rows are as tall as their content needs (badge + figure + label + hint), growing with the phone's text size, so nothing can overflow
+  final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+  return GridView(
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: t.gap * 0.8,
-    crossAxisSpacing: t.gap * 0.8,
-    childAspectRatio: aspect,
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: t.gap * 0.8, crossAxisSpacing: t.gap * 0.8, mainAxisExtent: 100 + 44 * scale),
     children: [for (var i = 0; i < tiles.length; i++) FadeSlideIn(index: i + 1, child: tiles[i])],
   );
 }
@@ -327,15 +327,15 @@ class TemplateNavBar extends StatelessWidget {
 Widget templateEmpty(BuildContext context, String text, {IconData icon = Icons.inbox_outlined}) {
   final t = AppTemplate.of(context);
   return Padding(
-    padding: const EdgeInsets.all(28),
+    padding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
     child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
       Container(
-        width: 64, height: 64,
-        decoration: BoxDecoration(shape: t.isLawyer ? BoxShape.rectangle : BoxShape.circle, borderRadius: t.isLawyer ? BorderRadius.circular(10) : null, color: (t.isShop ? t.accent : t.isClinic ? t.accent : t.accent).withValues(alpha: t.isClinic ? 0.45 : 0.14)),
-        child: Icon(icon, size: 30, color: t.isShop ? t.accent : t.ink),
+        width: 76, height: 76,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: t.accent.withValues(alpha: t.isClinic ? 0.35 : 0.14), border: Border.all(color: t.accent.withValues(alpha: 0.35))),
+        child: Icon(icon, size: 34, color: t.isShop ? t.accent : t.ink),
       ),
-      const SizedBox(height: 10),
-      Text(text, textAlign: TextAlign.center, style: TextStyle(color: t.muted)),
+      const SizedBox(height: 14),
+      Text(text, textAlign: TextAlign.center, style: TextStyle(color: t.muted, fontSize: 14.5, height: 1.5, fontWeight: FontWeight.w600)),
     ])),
   );
 }
@@ -409,7 +409,7 @@ class TemplateListFigure extends StatelessWidget {
       if (pill != null) pill!,
       if (pill != null) const SizedBox(height: 4),
       Text(value, style: t.heading(14.5, color: t.isShop ? t.accent : t.ink)),
-      if (caption != null) Text(caption!, style: TextStyle(color: t.muted, fontSize: 11)),
+      if (caption != null) Text(caption!, style: TextStyle(color: t.muted, fontSize: 12)),
     ]);
   }
 }

@@ -78,7 +78,7 @@ class _InboxScreenState extends State<InboxScreen> {
                             margin: const EdgeInsetsDirectional.only(start: 6),
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                             decoration: BoxDecoration(color: const Color(0xFFD64545), borderRadius: BorderRadius.circular(10)),
-                            child: Text(tabs[i].$3 > 99 ? '99+' : '${tabs[i].$3}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                            child: Text(tabs[i].$3 > 99 ? '99+' : '${tabs[i].$3}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
                           ),
                         ]),
                       ),

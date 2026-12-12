@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:platform_core/platform_core.dart';
 
+import 'office_app.dart';
 import 'common.dart';
 import 'forms.dart' show confirm;
 import 'lawyer_panel.dart';
@@ -77,7 +78,7 @@ class SavedChip extends StatelessWidget {
     final st = saver.state;
     if (st == SaveState.idle) return const SizedBox(height: 26);
     final err = st == SaveState.error;
-    final c = err ? const Color(0xFFB42318) : st == SaveState.saved ? const Color(0xFF1E9E5A) : const Color(0xFF6B7C8D);
+    final c = err ? const Color(0xFFB42318) : st == SaveState.saved ? const Color(0xFF1E9E5A) : const Color(0xFF55677A);
     return Align(alignment: AlignmentDirectional.centerEnd, child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
@@ -208,7 +209,7 @@ class WhatsAppSettings extends StatelessWidget {
       SavedChip(s),
       Text(_l('رسائل للموكلين', 'Messages to clients'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       const SizedBox(height: 4),
-      Text(_l('جميع هذه الإشعارات مجانية ١٠٠٪، وتخرج من رقم مكتبك.', 'All these notifications are 100% free and go out from your office number.'), style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+      Text(_l('جميع هذه الإشعارات مجانية ١٠٠٪، وتخرج من رقم مكتبك.', 'All these notifications are 100% free and go out from your office number.'), style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
       const SizedBox(height: 8),
       _switch(s, 'waBookingMessages', _l('رسائل الحجز', 'Booking messages'), _l('استلام الطلب، التأكيد، تغيير الموعد، الرفض، وتذكير قبل الموعد.', 'Received, confirmed, moved, refused, and a reminder before the session.'), enabled: write),
       _switch(s, 'waHearingReminders', _l('تذكير الجلسات', 'Hearing reminders'), _l('يذكّر الموكل قبل جلسته.', 'Reminds the client before the hearing.'), enabled: write),
@@ -240,7 +241,7 @@ class LawyerMessages extends StatelessWidget {
               leading: const CircleAvatar(child: Icon(Icons.person_rounded)),
               title: Text('${m['name'] ?? ''}', style: TextStyle(fontWeight: (m['unread'] as num? ?? 0) == 0 ? FontWeight.w700 : FontWeight.w900)),
               subtitle: Text('${m['lastSender'] == 'OFFICE' ? '${_l('أنت', 'You')}: ' : ''}${m['lastBody'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: (m['unread'] as num? ?? 0) > 0 ? Badge(label: Text('${m['unread']}')) : Text(fmtDate('${m['lastAt'] ?? ''}'), style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D))),
+              trailing: (m['unread'] as num? ?? 0) > 0 ? Badge(label: Text('${m['unread']}')) : Text(fmtDate('${m['lastAt'] ?? ''}'), style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
               onTap: () async {
                 final id = m['clientId'];
                 if (id == null) return;
@@ -303,7 +304,7 @@ class _ClientThreadState extends State<ClientThread> {
                 padding: const EdgeInsets.all(10),
                 constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .78),
                 decoration: BoxDecoration(color: m['sender'] == 'CLIENT' ? const Color(0x14000000) : const Color(0x2214213D), borderRadius: BorderRadius.circular(14)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${m['body'] ?? ''}'), const SizedBox(height: 3), Text(fmtDate('${m['createdAt'] ?? ''}'), style: const TextStyle(fontSize: 10, color: Color(0xFF6B7C8D)))]),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${m['body'] ?? ''}'), const SizedBox(height: 3), Text(fmtDate('${m['createdAt'] ?? ''}'), style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))]),
               ),
             ),
           ])),
@@ -325,9 +326,10 @@ class LawyerChannels extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final write = ctx.canWrite('channels');
-    return DefaultTabController(length: 4, child: Column(children: [
-      TabBar(isScrollable: true, tabs: [Tab(text: _l('الصفحات', 'Pages')), Tab(text: _l('المساعد', 'Assistant')), Tab(text: _l('التعليقات', 'Comments')), Tab(text: _l('منشورات جاهزة', 'Ready posts'))]),
-      Expanded(child: TabBarView(children: [_Pages(ctx: ctx, write: write), _Assistant(ctx: ctx, write: write), _Comments(ctx: ctx, write: write), _Library(ctx: ctx, write: write)])),
+    final posts = !OfficeApp.free;   // the office apps do not post ready-made posts and reels
+    return DefaultTabController(length: posts ? 4 : 3, child: Column(children: [
+      TabBar(isScrollable: true, tabs: [Tab(text: _l('الصفحات', 'Pages')), Tab(text: _l('المساعد', 'Assistant')), Tab(text: _l('التعليقات', 'Comments')), if (posts) Tab(text: _l('منشورات جاهزة', 'Ready posts'))]),
+      Expanded(child: TabBarView(children: [_Pages(ctx: ctx, write: write), _Assistant(ctx: ctx, write: write), _Comments(ctx: ctx, write: write), if (posts) _Library(ctx: ctx, write: write)])),
     ]));
   }
 }
@@ -354,14 +356,14 @@ class _Pages extends StatelessWidget {
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             ),
             const SizedBox(height: 4),
-            Text(_l('سجّل دخولك في المتصفح مرة واحدة، اختر صفحتك، وارجع للتطبيق واسحب للتحديث.', 'Sign in once in the browser, pick your page, then come back and pull to refresh.'), style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+            Text(_l('سجّل دخولك في المتصفح مرة واحدة، اختر صفحتك، وارجع للتطبيق واسحب للتحديث.', 'Sign in once in the browser, pick your page, then come back and pull to refresh.'), style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
             const SizedBox(height: 10),
             if (list.isEmpty) emptyState(_l('لا توجد صفحات مربوطة', 'No pages linked'), icon: Icons.hub_outlined),
             for (final ch in list) Card(child: ListTile(
               leading: Icon(ch['platform'] == 'FACEBOOK' ? Icons.facebook_rounded : Icons.camera_alt_rounded, color: const Color(0xFF6366F1)),
               title: Text('${ch['name'] ?? ch['platform']}', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text('${ch['platform']}'),
-              trailing: write ? IconButton(icon: const Icon(Icons.link_off_rounded, color: Color(0xFFD14343)), onPressed: () async { if (await confirm(c, _l('فصل هذه الصفحة؟', 'Disconnect this page?')) && c.mounted && await run(c, () => ctx.api.delete('lawyer/social/channels/${ch['id']}'))) await reload(); }) : null,
+              trailing: write ? IconButton(tooltip: AppLocale.isAr ? 'فصل' : 'Disconnect', icon: const Icon(Icons.link_off_rounded, color: Color(0xFFD14343)), onPressed: () async { if (await confirm(c, _l('فصل هذه الصفحة؟', 'Disconnect this page?'), danger: true) && c.mounted && await run(c, () => ctx.api.delete('lawyer/social/channels/${ch['id']}'))) await reload(); }) : null,
             )),
           ]));
         },
@@ -377,7 +379,7 @@ class _Assistant extends StatelessWidget {
         SavedChip(s),
         Text(_l('المساعد الآلي (مجاني، بدون ذكاء اصطناعي)', 'Menu assistant (free, no AI)'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         const SizedBox(height: 4),
-        Text(_l('يرد على العملاء باختيارات مرقّمة: حجز استشارة، متابعة حجز أو قضية، العنوان والمواعيد، المجالات والأتعاب، أو التحدث مع المحامي.', 'Replies with numbered choices: book, follow a booking or case, address and hours, areas and fees, or talk to the lawyer.'), style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+        Text(_l('يرد على العملاء باختيارات مرقّمة: حجز استشارة، متابعة حجز أو قضية، العنوان والمواعيد، المجالات والأتعاب، أو التحدث مع المحامي.', 'Replies with numbered choices: book, follow a booking or case, address and hours, areas and fees, or talk to the lawyer.'), style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
         const SizedBox(height: 10),
         _switch(s, 'botMeta', _l('على فيسبوك وإنستجرام', 'On Facebook and Instagram'), _l('يرد على رسائل صفحاتك.', 'Answers your pages\' messages.'), enabled: write),
         _switch(s, 'botWhatsapp', _l('على واتساب', 'On WhatsApp'), _l('يرد على رسائل واتساب مكتبك.', 'Answers your office WhatsApp messages.'), enabled: write),
@@ -393,7 +395,7 @@ class _Assistant extends StatelessWidget {
               title: Text('${h['name'] ?? (h['channel'] == 'WHATSAPP' ? '+${h['userKey']}' : h['channel'])}', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(fmtDate('${h['handedOffAt']}')),
               trailing: Wrap(children: [
-                if (h['channel'] == 'WHATSAPP') IconButton(icon: const Icon(Icons.open_in_new_rounded), onPressed: () => whatsapp('${h['userKey']}')),
+                if (h['channel'] == 'WHATSAPP') IconButton(tooltip: AppLocale.isAr ? 'فتح' : 'Open', icon: const Icon(Icons.open_in_new_rounded), onPressed: () => whatsapp('${h['userKey']}')),
                 if (write) TextButton(onPressed: () async { if (await run(c, () => ctx.api.post('lawyer/bot/handoffs/resume', {'channel': h['channel'], 'userKey': h['userKey']}))) await reload(); }, child: Text(_l('أعد البوت', 'Resume bot'))),
               ]),
             )); })]);
@@ -435,7 +437,7 @@ class _CommentsState extends State<_Comments> {
     if (s == null) return const Center(child: CircularProgressIndicator());
     return ListenableBuilder(listenable: s, builder: (c, _) => ListView(padding: const EdgeInsets.all(16), children: [
       SavedChip(s),
-      Text(_l('نصوص ثابتة فقط، بدون تكلفة.', 'Fixed texts only, no cost.'), style: const TextStyle(color: Color(0xFF6B7C8D))),
+      Text(_l('نصوص ثابتة فقط، بدون تكلفة.', 'Fixed texts only, no cost.'), style: const TextStyle(color: Color(0xFF55677A))),
       const SizedBox(height: 10),
       Container(decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: SwitchListTile(value: s.values['publicReply'] == 'STAMP', onChanged: widget.write ? (v) => s.set('publicReply', v ? 'STAMP' : 'OFF', now: true) : null, title: Text(_l('رد علني على التعليق', 'Public reply to comments'), style: const TextStyle(fontWeight: FontWeight.w800)))),
       if (s.values['publicReply'] == 'STAMP') Padding(padding: const EdgeInsets.only(top: 10), child: TextFormField(initialValue: '${s.values['stampText'] ?? ''}', maxLength: 300, enabled: widget.write, onChanged: (v) => s.set('stampText', v), decoration: InputDecoration(labelText: _l('نص الرد', 'Reply text')))),
@@ -481,7 +483,7 @@ class _Library extends StatelessWidget {
             ]),
             const SizedBox(height: 14),
             Text(_l('ما نُشر على صفحتك', 'What was posted on your page'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-            if (posts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_l('لم يُنشر شيء بعد', 'Nothing posted yet'), style: const TextStyle(color: Color(0xFF6B7C8D)))),
+            if (posts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(_l('لم يُنشر شيء بعد', 'Nothing posted yet'), style: const TextStyle(color: Color(0xFF55677A)))),
             for (final x in posts) Card(child: ListTile(
               title: Text('${x['kind'] == 'REEL' ? _l('ريلز', 'Reel') : _l('منشور', 'Post')} ${x['seq']}', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(fmtDate('${x['postedAt'] ?? x['scheduledAt'] ?? ''}')),

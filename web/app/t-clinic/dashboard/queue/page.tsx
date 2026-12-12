@@ -25,6 +25,11 @@ type Doctor = { id: string; displayName: string };
 
 /** Clicking empty space on a card opens the patient; buttons, links and form controls inside keep their own action. */
 const openOnClick = (go: () => void) => (ev: React.MouseEvent) => { if (!(ev.target as HTMLElement).closest("button,a,select,input,[data-nogo]")) go(); };
+/** A card that opens on click: also reachable and openable from the keyboard (Tab, then Enter or Space) and announced as a button. */
+const openProps = (go: () => void) => ({
+  onClick: openOnClick(go), role: "button" as const, tabIndex: 0,
+  onKeyDown: (ev: React.KeyboardEvent) => { if ((ev.key === "Enter" || ev.key === " ") && ev.target === ev.currentTarget) { ev.preventDefault(); go(); } },
+});
 
 /** One waiting patient: drag handle, number, details and the actions. Dragging only starts from the handle so buttons stay clickable. */
 function WaitingRow({ e, i, last, canReorder, clinical, canManage, onCall, onSendIn, onNoShow, onRemove, onMove, onChanged, onOpen }: {
@@ -40,7 +45,7 @@ function WaitingRow({ e, i, last, canReorder, clinical, canManage, onCall, onSen
   more.push({ label: t("appt.noShow"), icon: "clock", danger: true, onSelect: onNoShow });
   return (
     <Reorder.Item value={e} dragListener={false} dragControls={controls} layout="position" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: locale === "ar" ? 80 : -80, height: 0, marginBottom: 0 }} whileDrag={{ scale: 1.015, boxShadow: "0 18px 40px -12px rgb(15 35 60 / 0.35)", zIndex: 20 }} className="relative list-none">
-      <div onClick={openOnClick(onOpen)} className="flex cursor-pointer flex-col gap-3 rounded-[16px] bg-surface p-3.5 shadow-card transition hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--rail-accent)_40%,transparent)] sm:flex-row sm:items-center sm:p-4">
+      <div {...openProps(onOpen)} className="flex cursor-pointer flex-col gap-3 rounded-[16px] bg-surface p-3.5 shadow-card transition hover:shadow-[0_0_0_1px_color-mix(in_srgb,var(--rail-accent)_40%,transparent)] sm:flex-row sm:items-center sm:p-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {canReorder && (
             <div className="flex shrink-0 flex-col items-center text-faint">
@@ -178,7 +183,7 @@ export default function QueuePage() {
             <PaperHead icon="stethoscope" title={t("queue.nowServing")} />
             <div className="space-y-3 px-5 pb-5">
               {q?.inProgress.length ? q.inProgress.map((e) => (
-                <div key={e.id} onClick={openOnClick(() => router.push(`/dashboard/patients/${e.patientId}`))} className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
+                <div key={e.id} {...openProps(() => router.push(`/dashboard/patients/${e.patientId}`))} className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={e.patientName} className="h-12 w-12 text-base" />
                     <div className="min-w-0">
@@ -195,7 +200,7 @@ export default function QueuePage() {
             <PaperHead icon="queue" title={t("queue.next")} />
             <div className="px-5 pb-5">
               {next ? (
-                <div onClick={openOnClick(() => router.push(`/dashboard/patients/${next.patientId}`))} className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
+                <div {...openProps(() => router.push(`/dashboard/patients/${next.patientId}`))} className="flex cursor-pointer flex-wrap items-center justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={next.patientName} className="h-12 w-12 text-base" />
                     <div className="min-w-0">
@@ -236,7 +241,7 @@ export default function QueuePage() {
             <PaperHead icon="calendar" title={t("queue.reserved")} action={<Pill tone="amber">{q?.reserved?.length}</Pill>} />
             <ul className="divide-y divide-line px-2 pb-2">
               {q?.reserved?.map((r) => (
-                <motion.li key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} onClick={openOnClick(() => router.push(`/dashboard/patients/${r.patientId}`))} className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-[12px] px-3 py-3 text-sm transition hover:bg-surface-2">
+                <motion.li key={r.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} {...openProps(() => router.push(`/dashboard/patients/${r.patientId}`))} className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-[12px] px-3 py-3 text-sm transition hover:bg-surface-2">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex min-w-[4.25rem] flex-col items-center rounded-[12px] bg-amber-50 px-3 py-2 text-[13px] font-semibold text-amber-800"><Icon name="clock" className="h-3.5 w-3.5" /><span dir="ltr" className="tnum">{timeOnly(r.startAt, locale, timezone)}</span></span>
                     <div className="min-w-0">

@@ -226,7 +226,7 @@ export function Switch({ checked, onChange, label, disabled, size = "md" }: { ch
   const w = size === "sm" ? "w-8 h-[18px]" : "w-10 h-6", k = size === "sm" ? "h-3.5 w-3.5" : "h-5 w-5", move = size === "sm" ? "ltr:translate-x-[14px] rtl:-translate-x-[14px]" : "ltr:translate-x-4 rtl:-translate-x-4";
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} disabled={disabled} onClick={() => onChange(!checked)}
-      className={`relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 disabled:opacity-50 ${w} ${checked ? "bg-brand" : "bg-line-strong"}`}>
+      className={`relative inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 after:absolute after:-inset-x-1 after:-inset-y-[11px] after:content-[''] disabled:opacity-50 ${w} ${checked ? "bg-brand" : "bg-line-strong"}`}>
       <span className={`${k} rounded-full bg-white shadow-sm transition-transform duration-200 ${checked ? move : ""}`} />
     </button>
   );
@@ -235,7 +235,7 @@ export function Switch({ checked, onChange, label, disabled, size = "md" }: { ch
 export function Checkbox({ checked, onChange, label, indeterminate }: { checked: boolean; onChange: (v: boolean) => void; label?: string; indeterminate?: boolean }) {
   return (
     <button type="button" role="checkbox" aria-checked={indeterminate ? "mixed" : checked} aria-label={label} onClick={(e) => { e.stopPropagation(); onChange(!checked); }}
-      className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border transition ${checked || indeterminate ? "border-brand bg-brand text-white" : "border-line-strong bg-surface hover:border-faint"}`}>
+      className={`relative grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[5px] border transition after:absolute after:-inset-[7px] after:content-[''] ${checked || indeterminate ? "border-brand bg-brand text-white" : "border-line-strong bg-surface hover:border-faint"}`}>
       {indeterminate ? <span className="h-0.5 w-2 rounded bg-white" /> : checked ? <Icon name="check" className="h-3 w-3" /> : null}
     </button>
   );

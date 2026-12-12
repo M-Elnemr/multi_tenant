@@ -48,7 +48,7 @@ export function AiSellerCard() {
         <div className="rounded-[14px] bg-white/[.06] p-3.5 ring-1 ring-inset ring-white/10">
           <p className="text-[12px] opacity-60">{t("pts.title")}</p>
           <p className={cx("mt-1.5 font-display text-[1.45rem] font-semibold leading-none tnum", lowCredit && "text-rose-300")}><AnimatedNumber value={balance} format={(n) => money(n, "EGP", locale)} /></p>
-          <Link href="/dashboard/ai?tab=settings" className="mt-2 inline-block text-[12px] font-semibold opacity-75 hover:opacity-100">{t("wa.requestTopup")}</Link>
+          <Link href="/dashboard/ai?tab=settings" className="mt-1 inline-flex min-h-9 items-center text-[12.5px] font-semibold opacity-80 hover:opacity-100">{t("wa.requestTopup")}</Link>
         </div>
         <Link href="/dashboard/inbox" className="group rounded-[14px] bg-white/[.06] p-3.5 ring-1 ring-inset ring-white/10 transition hover:bg-white/10">
           <p className="text-[12px] opacity-60">{t("inbox.st.NEEDS_REPLY")}</p>
@@ -81,7 +81,7 @@ export function InboxPreview() {
           <h2 className="truncate text-[14.5px] font-semibold text-ink">{t("home.needsReply")}</h2>
           <p className="truncate text-xs text-muted">{t("home.needsReplyHint")}</p>
         </div>
-        <Link href="/dashboard/inbox" className="group inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-muted transition hover:text-ink">{t("dash.viewAll")}<Icon name="arrow" className="h-3.5 w-3.5 flip-rtl" /></Link>
+        <Link href="/dashboard/inbox" className="group inline-flex min-h-9 shrink-0 items-center gap-1 text-[13px] font-semibold text-muted transition hover:text-ink">{t("dash.viewAll")}<Icon name="arrow" className="h-3.5 w-3.5 flip-rtl" /></Link>
       </div>
       {q.loading && !q.data ? (
         <div className="space-y-3 p-5"><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" /><Skeleton className="h-11 w-full" /></div>

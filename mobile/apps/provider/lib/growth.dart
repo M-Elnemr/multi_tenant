@@ -9,7 +9,7 @@ import 'loyalty_scan.dart';
 
 List<Map<String, dynamic>> _maps(Object? v) => ((v as List?) ?? const []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 
-Widget _note(String t) => Text(t, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5, height: 1.4));
+Widget _note(String t) => Text(t, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5, height: 1.4));
 
 // ---- incomplete carts ---------------------------------------------------------------------------------------------------
 
@@ -39,7 +39,7 @@ class _CartsScreenState extends State<CartsScreen> {
         final set = d['settings'] as Map<String, dynamic>;
         final carts = _maps(d['carts']);
         const rs = {'SENT_FREE': ('التذكير اتبعت', 'Reminder sent'), 'SENT_PAID': ('التذكير اتبعت', 'Reminder sent'), 'NO_CREDIT': ('ماتبعتش: الرصيد مش كفاية', 'Not sent: not enough credit'), 'NO_CHANNEL': ('ماتبعتش: رقم المتجر مش مربوط', 'Not sent: shop number not linked'), 'FAILED': ('فشل الإرسال', 'Failed to send')};
-        Widget tile(String t, String v, [String? h]) => Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D))), FittedBox(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))), if (h != null) Text(h, style: const TextStyle(fontSize: 10.5, color: Color(0xFF6B7C8D)))]))));
+        Widget tile(String t, String v, [String? h]) => Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))), FittedBox(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))), if (h != null) Text(h, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))]))));
         return RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.all(16), children: [
           _note(ar ? 'عملاء سابوا رقمهم وماكملوش الطلب. السلة بتظهر هنا بعد ٢٤ ساعة من بدايتها.' : 'Shoppers who left their phone number and did not finish. Carts show here 24 hours after they were started.'),
           const SizedBox(height: 8),
@@ -50,7 +50,7 @@ class _CartsScreenState extends State<CartsScreen> {
           if (carts.isEmpty) emptyState(ar ? 'مفيش سلات هنا.' : 'No carts here.', icon: Icons.shopping_cart_outlined),
           for (final c in carts) Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [Expanded(child: Text('${c['name'] ?? (ar ? 'عميل' : 'Customer')}', style: const TextStyle(fontWeight: FontWeight.w900))), Text(s.money(c['totalMinor'] as num?, '${c['currency']}'), style: const TextStyle(fontWeight: FontWeight.w900))]),
-            Text('${c['phone']}  ·  ${fmtDate(c['createdAt'] as String?)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+            Text('${c['phone']}  ·  ${fmtDate(c['createdAt'] as String?)}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
             const SizedBox(height: 4),
             for (final i in _maps(c['items'])) Text('${i['quantity']} × ${i['name']}${i['variant'] != null ? ' (${i['variant']})' : ''}'),
             if (c['contactedAt'] != null) Text(ar ? 'اتكلمت معاه' : 'Contacted', style: const TextStyle(color: Color(0xFF1D4ED8), fontSize: 12)),
@@ -206,7 +206,7 @@ class _FeedsState extends State<_Feeds> with AutomaticKeepAliveClientMixin {
           if (t['pixelId'] == null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(ar ? 'ضيف رقم Meta Pixel في إعدادات المتجر الأول.' : 'Add your Meta Pixel ID in the store settings first.', style: const TextStyle(color: Color(0xFFB45309)))),
           SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'الأحداث من السيرفر' : 'Server-side events'), value: _on ?? false, onChanged: (v) => setState(() => _on = v)),
           TextField(controller: _token, obscureText: true, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: ar ? 'توكن Conversions API' : 'Conversions API token', helperText: t['hasToken'] == true ? (ar ? 'فيه توكن محفوظ. سيبه فاضي عشان يفضل.' : 'A token is saved. Leave empty to keep it.') : null)),
-          if (t['lastStatus'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${ar ? 'آخر حدث' : 'Last event'}: ${t['lastStatus']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D)))),
+          if (t['lastStatus'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${ar ? 'آخر حدث' : 'Last event'}: ${t['lastStatus']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A)))),
           const SizedBox(height: 8),
           FilledButton(onPressed: () async { if (await run(context, () async { await widget.ctx.api.put('store/tracking', {'enabled': _on, if (_token.text.trim().isNotEmpty) 'token': _token.text.trim()}); }) && context.mounted) { toast(context, ar ? 'تم الحفظ' : 'Saved'); _token.clear(); setState(() { _on = null; _gen++; }); } }, child: Text(ar ? 'حفظ' : 'Save')),
         ]);
@@ -305,7 +305,7 @@ class _BuilderState extends State<_Builder> with AutomaticKeepAliveClientMixin {
         if ('${_res!['shortDescription']}'.isNotEmpty) Text('${_res!['descriptionSaved'] == true ? (ar ? 'اتحفظ كوصف لمتجرك' : 'Saved as your shop description') : (ar ? 'وصفك الأصلي فضل. الاقتراح' : 'Your own description was kept. Suggestion')}: ${_res!['shortDescription']}'),
         Text(ar ? 'الشكل المقترح: ${_res!['suggestedTemplate']}' : 'Suggested look: ${_res!['suggestedTemplate']}'),
         for (final p in _maps(_res!['products'])) Text('• ${p['name']} · ${s.money(p['priceMinor'] as num?, widget.ctx.currency)}'),
-        Text(ar ? 'راجع المسودات من المنتجات.' : 'Review the drafts in Products.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+        Text(ar ? 'راجع المسودات من المنتجات.' : 'Review the drafts in Products.', style: const TextStyle(color: Color(0xFF55677A))),
       ]))),
     ]);
   }

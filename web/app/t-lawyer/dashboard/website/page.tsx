@@ -105,18 +105,18 @@ function Website() {
             <div className="space-y-3">
               <div className="aspect-[4/5] overflow-hidden rounded-[16px] bg-surface-2 ring-1 ring-line">{p.photoUrl ? <img src={p.photoUrl} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-faint"><Icon name="gavel" className="h-14 w-14" /></div>}</div>
               {write && <ImageUploader category="LOGO" aspect={4 / 5} label={t("lw.web.photo")} onUploaded={(id) => set({ photoUrl: fileUrl(id, "medium") })} />}
-              {p.photoUrl && write && <button type="button" className="text-xs font-semibold text-red-600" onClick={() => set({ photoUrl: null })}>{t("offer.delete")}</button>}
+              {p.photoUrl && write && <button type="button" className="min-h-9 px-1 text-xs font-semibold text-red-600" onClick={() => set({ photoUrl: null })}>{t("offer.delete")}</button>}
             </div>
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
-                <Field name="title" error={fe.err("title")} label={t("lw.web.title")}><Input value={p.title} onChange={(e) => set({ title: e.target.value })} placeholder={t("lw.web.titlePh")} /></Field>
+                <Field name="title" error={fe.err("title")} label={t("lw.web.title")}><Input value={p.title} onChange={(e) => set({ title: e.target.value })} aria-label={t("lw.web.titlePh")} placeholder={t("lw.web.titlePh")} /></Field>
                 <Field name="displayName" error={fe.err("displayName")} label={t("lw.web.name")}><Input value={p.displayName} onChange={(e) => set({ displayName: e.target.value })} /></Field>
               </div>
-              <Field name="headline" error={fe.err("headline")} label={t("lw.web.headline")}><Input value={p.headline} onChange={(e) => set({ headline: e.target.value })} placeholder={t("lw.web.headlinePh")} /></Field>
-              <Field label={t("lw.web.bio")}><Textarea rows={5} value={p.bio} onChange={(e) => set({ bio: e.target.value })} placeholder={t("lw.web.bioPh")} /></Field>
+              <Field name="headline" error={fe.err("headline")} label={t("lw.web.headline")}><Input value={p.headline} onChange={(e) => set({ headline: e.target.value })} aria-label={t("lw.web.headlinePh")} placeholder={t("lw.web.headlinePh")} /></Field>
+              <Field label={t("lw.web.bio")}><Textarea rows={5} value={p.bio} onChange={(e) => set({ bio: e.target.value })} aria-label={t("lw.web.bioPh")} placeholder={t("lw.web.bioPh")} /></Field>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field name="yearsExperience" error={fe.err("yearsExperience")} label={t("lw.web.years")}><Input dir="ltr" inputMode="numeric" value={String(p.yearsExperience ?? "")} onChange={(e) => set({ yearsExperience: Number(e.target.value.replace(/[^0-9]/g, "")) || 0 })} /></Field>
-                <Field label={t("lw.web.barLevel")}><Input value={p.barLevel} onChange={(e) => set({ barLevel: e.target.value })} placeholder={t("lw.web.barLevelPh")} /></Field>
+                <Field label={t("lw.web.barLevel")}><Input value={p.barLevel} onChange={(e) => set({ barLevel: e.target.value })} aria-label={t("lw.web.barLevelPh")} placeholder={t("lw.web.barLevelPh")} /></Field>
                 <Field label={t("lw.web.barNo")}><Input dir="ltr" value={p.barNumber} onChange={(e) => set({ barNumber: e.target.value })} /></Field>
               </div>
             </div>
@@ -137,8 +137,8 @@ function Website() {
           <ListEditor items={p.practiceAreas} onChange={(v) => set({ practiceAreas: v })} blank={{ key: "custom", title: "", description: "", icon: "⚖️" }} addLabel={t("lw.web.addArea")}
             render={(a, s) => (
               <div className="grid gap-2 sm:grid-cols-[80px_1fr]">
-                <Select value={AREA_ICONS.includes(a.icon) ? a.icon : "⚖️"} onChange={(e) => s({ icon: e.target.value })}>{AREA_ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</Select>
-                <div className="space-y-2"><Input value={a.title} onChange={(e) => s({ title: e.target.value })} placeholder={t("lw.web.areaTitle")} /><Textarea rows={2} value={a.description} onChange={(e) => s({ description: e.target.value })} placeholder={t("lw.web.areaDesc")} /></div>
+                <Select aria-label={t("a11y.icon")} value={AREA_ICONS.includes(a.icon) ? a.icon : "⚖️"} onChange={(e) => s({ icon: e.target.value })}>{AREA_ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</Select>
+                <div className="space-y-2"><Input value={a.title} onChange={(e) => s({ title: e.target.value })} aria-label={t("lw.web.areaTitle")} placeholder={t("lw.web.areaTitle")} /><Textarea rows={2} value={a.description} onChange={(e) => s({ description: e.target.value })} aria-label={t("lw.web.areaDesc")} placeholder={t("lw.web.areaDesc")} /></div>
               </div>
             )} />
         </Section>
@@ -146,22 +146,22 @@ function Website() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Section title={t("lw.web.achievements")}>
             <ListEditor items={p.achievements} onChange={(v) => set({ achievements: v })} blank={{ value: "", label: "" }} addLabel={t("common.add")}
-              render={(a, s) => <div className="grid grid-cols-[100px_1fr] gap-2"><Input value={a.value} onChange={(e) => s({ value: e.target.value })} placeholder="500+" /><Input value={a.label} onChange={(e) => s({ label: e.target.value })} placeholder={t("lw.web.achPh")} /></div>} />
+              render={(a, s) => <div className="grid grid-cols-[100px_1fr] gap-2"><Input value={a.value} onChange={(e) => s({ value: e.target.value })} placeholder="500+" /><Input value={a.label} onChange={(e) => s({ label: e.target.value })} aria-label={t("lw.web.achPh")} placeholder={t("lw.web.achPh")} /></div>} />
           </Section>
           <Section title={t("lw.web.education")}>
             <ListEditor items={p.education} onChange={(v) => set({ education: v })} blank={{ title: "", place: "", year: "" }} addLabel={t("common.add")}
-              render={(a, s) => <div className="grid gap-2 sm:grid-cols-[1fr_1fr_80px]"><Input value={a.title} onChange={(e) => s({ title: e.target.value })} placeholder={t("lw.web.eduTitle")} /><Input value={a.place} onChange={(e) => s({ place: e.target.value })} placeholder={t("lw.web.eduPlace")} /><Input dir="ltr" value={a.year} onChange={(e) => s({ year: e.target.value })} placeholder="2005" /></div>} />
+              render={(a, s) => <div className="grid gap-2 sm:grid-cols-[1fr_1fr_80px]"><Input value={a.title} onChange={(e) => s({ title: e.target.value })} aria-label={t("lw.web.eduTitle")} placeholder={t("lw.web.eduTitle")} /><Input value={a.place} onChange={(e) => s({ place: e.target.value })} aria-label={t("lw.web.eduPlace")} placeholder={t("lw.web.eduPlace")} /><Input dir="ltr" value={a.year} onChange={(e) => s({ year: e.target.value })} placeholder="2005" /></div>} />
           </Section>
         </div>
 
         <Section title={t("lw.web.testimonials")} subtitle={t("lw.web.testimonialsNote")}>
           <ListEditor items={p.testimonials} onChange={(v) => set({ testimonials: v })} blank={{ name: "", text: "", rating: 5 }} addLabel={t("common.add")}
-            render={(a, s) => <div className="space-y-2"><Input value={a.name} onChange={(e) => s({ name: e.target.value })} placeholder={t("lw.web.tName")} /><div><p className="mb-0.5 text-xs font-semibold text-ink-2">{t("lw.web.starsLabel")} <span className="font-normal text-muted">({t("lw.web.starsDefault")})</span></p><StarRating value={a.rating || 5} label={t("lw.web.starsLabel")} onChange={(r) => s({ rating: r })} /></div><Textarea rows={2} value={a.text} onChange={(e) => s({ text: e.target.value })} placeholder={t("lw.web.tText")} /></div>} />
+            render={(a, s) => <div className="space-y-2"><Input value={a.name} onChange={(e) => s({ name: e.target.value })} aria-label={t("lw.web.tName")} placeholder={t("lw.web.tName")} /><div><p className="mb-0.5 text-xs font-semibold text-ink-2">{t("lw.web.starsLabel")} <span className="font-normal text-muted">({t("lw.web.starsDefault")})</span></p><StarRating value={a.rating || 5} label={t("lw.web.starsLabel")} onChange={(r) => s({ rating: r })} /></div><Textarea rows={2} value={a.text} onChange={(e) => s({ text: e.target.value })} aria-label={t("lw.web.tText")} placeholder={t("lw.web.tText")} /></div>} />
         </Section>
 
         <Section title={t("lw.web.faq")}>
           <ListEditor items={p.faq} onChange={(v) => set({ faq: v })} blank={{ q: "", a: "" }} addLabel={t("common.add")}
-            render={(a, s) => <div className="space-y-2"><Input value={a.q} onChange={(e) => s({ q: e.target.value })} placeholder={t("lw.web.q")} /><Textarea rows={2} value={a.a} onChange={(e) => s({ a: e.target.value })} placeholder={t("lw.web.a")} /></div>} />
+            render={(a, s) => <div className="space-y-2"><Input value={a.q} onChange={(e) => s({ q: e.target.value })} aria-label={t("lw.web.q")} placeholder={t("lw.web.q")} /><Textarea rows={2} value={a.a} onChange={(e) => s({ a: e.target.value })} aria-label={t("lw.web.a")} placeholder={t("lw.web.a")} /></div>} />
         </Section>
 
         <SeoCard p={p} set={(x) => ("listedInDirectory" in x || "governorate" in x ? void setNow(x as Partial<Profile>) : set(x as Partial<Profile>))} err={fe.err} />

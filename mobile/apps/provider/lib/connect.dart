@@ -90,7 +90,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
       title: Row(children: [
         Flexible(child: Text('${it['name']}', style: const TextStyle(fontWeight: FontWeight.w900))),
         if (beta) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: _badge(ar ? 'تجريبي' : 'Beta', const Color(0xFFB7791F))),
-        if (soon) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: _badge(ar ? 'قريباً' : 'Coming soon', const Color(0xFF6B7C8D))),
+        if (soon) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: _badge(ar ? 'قريباً' : 'Coming soon', const Color(0xFF55677A))),
       ]),
       subtitle: soon ? null : Text(help, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: soon ? null : const Icon(Icons.chevron_right_rounded),
@@ -98,7 +98,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
     ));
   }
 
-  Widget _badge(String t, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)), child: Text(t, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w800)));
+  Widget _badge(String t, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)), child: Text(t, style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w800)));
 
   Future<void> _form(BuildContext context, Map<String, dynamic> it) async {
     final ar = S.of(context).ar;
@@ -133,7 +133,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
               }
             },
           ),
-          Padding(padding: const EdgeInsets.only(top: 10), child: Center(child: Text(ar ? 'أو الصق البيانات بنفسك' : 'or paste the details yourself', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)))),
+          Padding(padding: const EdgeInsets.only(top: 10), child: Center(child: Text(ar ? 'أو الصق البيانات بنفسك' : 'or paste the details yourself', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)))),
         ],
         const SizedBox(height: 10),
         for (final f in fields) Padding(
@@ -152,9 +152,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
         ),
         tf(label, '${ar ? 'اسم الحساب' : 'Account name'} (${ar ? 'اختياري' : 'optional'})'),
         Row(children: [
-          const Icon(Icons.lock_outline_rounded, size: 14, color: Color(0xFF6B7C8D)),
+          const Icon(Icons.lock_outline_rounded, size: 14, color: Color(0xFF55677A)),
           const SizedBox(width: 6),
-          Expanded(child: Text(ar ? 'تُحفظ البيانات مشفّرة ولا تظهر مرة أخرى.' : 'Details are stored encrypted and never shown again.', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D)))),
+          Expanded(child: Text(ar ? 'تُحفظ البيانات مشفّرة ولا تظهر مرة أخرى.' : 'Details are stored encrypted and never shown again.', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))),
         ]),
         if ('${it['docsUrl']}'.isNotEmpty) Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: () => launch('${it['docsUrl']}'), child: Text(ar ? 'دليل ${it['name']} ↗' : '${it['name']} documentation ↗'))),
       ],
@@ -198,7 +198,7 @@ class _CarriersScreenState extends State<CarriersScreen> {
             leading: providerMark('${a['provider']}', '${a['name']}', size: 42),
             title: Text('${a['name']} ${_flags[a['country']] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w900)),
             subtitle: Text(a['status'] == 'ERROR' ? '${a['lastError'] ?? ''}' : '${a['label'] ?? ''}'),
-            trailing: ctx.canWrite('shipping') ? IconButton(
+            trailing: ctx.canWrite('shipping') ? IconButton(tooltip: AppLocale.isAr ? 'فصل' : 'Disconnect', 
               icon: const Icon(Icons.link_off_rounded, color: Color(0xFFD14343)),
               onPressed: () async {
                 if (!await confirm(context, ar ? 'فصل ${a['name']}؟ تبقى الشحنات الحالية كما هي.' : 'Disconnect ${a['name']}? Existing shipments stay as they are.') || !context.mounted) return;

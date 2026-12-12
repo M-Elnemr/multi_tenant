@@ -140,7 +140,7 @@ class _CartScreenState extends State<CartScreen> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               decoration: BoxDecoration(color: Colors.white, border: const Border(top: BorderSide(color: kLine)), boxShadow: softShadow(.12)),
               child: SafeArea(top: false, child: Row(children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(tr('open.cart.estimatedTotal'), style: const TextStyle(color: kMute, fontSize: 11.5)), Text(money(total, currency), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))]),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(tr('open.cart.estimatedTotal'), style: const TextStyle(color: kMute, fontSize: 12)), Text(money(total, currency), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))]),
                 const SizedBox(width: 16),
                 Expanded(child: GradientButton(label: tr('open.cart.checkout'), onPressed: blocked ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CheckoutScreen())))),
               ])),

@@ -60,10 +60,10 @@ class _OrderCard extends StatelessWidget {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ShopScreen(slug: s(o['shopSlug']), name: s(o['shopName'])))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [const Icon(Icons.storefront_rounded, size: 17), const SizedBox(width: 6), Flexible(child: Text(s(o['shopName']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)))]),
-                Text('${s(o['orderNumber'])} · ${_when(o['createdAt'])}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMute, fontSize: 11.5)),
+                Text('${s(o['orderNumber'])} · ${_when(o['createdAt'])}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMute, fontSize: 12)),
               ]),
             )),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5), decoration: BoxDecoration(color: dead ? const Color(0xFFFEF3F2) : status == 'ARRIVED' ? const Color(0xFFE8F8F0) : const Color(0xFFFFF1EA), borderRadius: BorderRadius.circular(99)), child: Text(tr('open.status.$status'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: dead ? const Color(0xFFB42318) : status == 'ARRIVED' ? const Color(0xFF067647) : const Color(0xFFC4320A)))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5), decoration: BoxDecoration(color: dead ? const Color(0xFFFEF3F2) : status == 'ARRIVED' ? const Color(0xFFE8F8F0) : const Color(0xFFFFF1EA), borderRadius: BorderRadius.circular(99)), child: Text(tr('open.status.$status'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: dead ? const Color(0xFFB42318) : status == 'ARRIVED' ? const Color(0xFF067647) : const Color(0xFFC4320A)))),
           ]),
         ),
         if (!dead)
@@ -74,7 +74,7 @@ class _OrderCard extends StatelessWidget {
                 Expanded(child: Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Column(children: [
                   ClipRRect(borderRadius: BorderRadius.circular(9), child: LinearProgressIndicator(value: i <= idx ? 1 : 0, minHeight: 6, backgroundColor: kLine, color: kGreen)),
                   const SizedBox(height: 5),
-                  Text(tr('open.status.${_steps[i]}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: i <= idx ? kInk : kMute)),
+                  Text(tr('open.status.${_steps[i]}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: i <= idx ? kInk : kMute)),
                 ]))),
             ]),
           ),
@@ -291,7 +291,7 @@ class OrdersScreen extends StatelessWidget {
         if (AppState.I.orders.isNotEmpty) ...[
           Padding(padding: const EdgeInsets.fromLTRB(2, 20, 2, 8), child: Text(tr('open.orders.onThisDevice'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
           for (final o in AppState.I.orders)
-            Card2(margin: const EdgeInsets.only(bottom: 10), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(shop: s(o['shop']), number: s(o['number'])))), child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s(o['shopName']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)), Text('${s(o['number'])} · ${_when(DateTime.fromMillisecondsSinceEpoch(n(o['at']).toInt()).toIso8601String())}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMute, fontSize: 11.5))])), Text(tr('open.done.track'), style: const TextStyle(color: kAccent, fontWeight: FontWeight.w900))])),
+            Card2(margin: const EdgeInsets.only(bottom: 10), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderDetailScreen(shop: s(o['shop']), number: s(o['number'])))), child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(s(o['shopName']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900)), Text('${s(o['number'])} · ${_when(DateTime.fromMillisecondsSinceEpoch(n(o['at']).toInt()).toIso8601String())}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMute, fontSize: 12))])), Text(tr('open.done.track'), style: const TextStyle(color: kAccent, fontWeight: FontWeight.w900))])),
         ] else
           Padding(padding: const EdgeInsets.only(top: 40), child: EmptyState(emoji: '📦', title: tr('open.orders.none'))),
       ]);
@@ -309,9 +309,9 @@ class _OrderTile extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(s(o['shopName']), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900))),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(99)), child: Text(tr('open.status.${s(o['status'])}'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
+          Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(99)), child: Text(tr('open.status.${s(o['status'])}'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900))),
         ]),
-        Text('${s(o['orderNumber'])} · ${_when(o['createdAt'])}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMute, fontSize: 11.5)),
+        Text('${s(o['orderNumber'])} · ${_when(o['createdAt'])}', textDirection: TextDirection.ltr, style: const TextStyle(color: kMute, fontSize: 12)),
         const SizedBox(height: 10),
         Row(children: [
           for (final i in items.take(4)) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: SizedBox(width: 38, height: 38, child: Img(i['image'] as String?, radius: 9))),

@@ -9,4 +9,6 @@ class OfficeApp {
   /// Extra links under the sign-in card (the office app adds «I'm a client» and «office page»).
   static List<Widget> Function(BuildContext context)? loginFooter;
   static bool get on => slug != null;
+  /// An office app is free for its team: no subscription, no pay screens, and no ready-made social posts or reels.
+  static bool get free => on;
 }

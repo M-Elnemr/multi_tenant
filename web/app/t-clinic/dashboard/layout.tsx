@@ -2,7 +2,7 @@ import { DashboardShell, type NavItem, type RailSection } from "@/components/das
 
 const NAV: NavItem[] = [
   // «ابدأ موقعك»: the guided setup, first in the menu and highlighted while it is not finished
-  { href: "/dashboard/start", label: "nav.start", perm: "settings.manage", icon: "sparkles", rail: "start", quick: true, accent: true },
+  { href: "/dashboard/start", label: "nav.start", short: "nav.startShort", perm: "settings.manage", icon: "sparkles", rail: "start", quick: true, accent: true },
   { href: "/dashboard", label: "nav.overview", group: "navgrp.clinic", screen: "appointments", icon: "dashboard", rail: "home", quick: true },
   { href: "/dashboard/appointments", label: "nav.appointments", group: "navgrp.clinic", screen: "appointments", icon: "calendar", rail: "today", quick: true },
   { href: "/dashboard/queue", label: "nav.queue", group: "navgrp.clinic", screen: "appointments", icon: "queue", rail: "today", quick: true },

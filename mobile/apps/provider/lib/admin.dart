@@ -161,7 +161,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-            Text(isAr ? 'المرضى يرون المواعيد الفارغة داخل هذه الساعات فقط.' : 'Patients only see free slots inside these hours.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text(isAr ? 'المرضى يرون المواعيد الفارغة داخل هذه الساعات فقط.' : 'Patients only see free slots inside these hours.', style: const TextStyle(color: Color(0xFF55677A))),
             const SizedBox(height: 8),
             for (final d in doctors) Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
@@ -178,7 +178,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                       : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           for (final x in rows) Row(children: [
                             Text('${x['startLocalTime']}–${x['endLocalTime']}  (${x['slotDurationMinutes']}m)', textDirection: TextDirection.ltr),
-                            if (canEdit) IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFFD14343)), onPressed: () async { if (await run(context, () => ctx.api.delete('clinic/schedules/${x['id']}'))) await reload(); }),
+                            if (canEdit) IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFFD14343)), onPressed: () async { if (await run(context, () => ctx.api.delete('clinic/schedules/${x['id']}'))) await reload(); }),
                           ]),
                         ])),
                 ]));

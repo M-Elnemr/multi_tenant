@@ -14,7 +14,7 @@ export function TrackBox() {
     <form className="rp-track" onSubmit={(e) => { e.preventDefault(); router.push(`/book/manage${n.trim() ? `?n=${encodeURIComponent(n.trim())}` : ""}`); }}>
       <p className="rp-label">{t("vn.rp.track")}</p>
       <label className="rp-track-row"><span className="rp-sr">{t("vn.manage.number")}</span>
-        <input value={n} dir="ltr" placeholder={t("vn.manage.number")} onChange={(e) => setN(e.target.value)} />
+        <input aria-label={t("vn.manage.number")} value={n} dir="ltr" placeholder={t("vn.manage.number")} onChange={(e) => setN(e.target.value)} />
         <button className="rp-track-go" aria-label={t("vn.manage.find")}><Icon name="arrow" className="h-5 w-5 flip-rtl" /></button>
       </label>
       <p className="rp-track-hint">{t("vn.rp.trackHint")}</p>

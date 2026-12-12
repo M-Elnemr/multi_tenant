@@ -88,7 +88,7 @@ class _DoctorFilterSheetState extends State<DoctorFilterSheet> {
             child: Row(children: [
               Text(ar ? 'تصفية الأطباء' : 'Filter doctors', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const Spacer(),
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+              IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
             ]),
           ),
           Expanded(

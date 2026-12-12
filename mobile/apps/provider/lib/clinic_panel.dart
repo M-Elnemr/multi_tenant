@@ -234,7 +234,7 @@ class _PatientDetailState extends State<PatientDetail> {
               if (labs.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 6), child: Text(s.ar ? 'التحاليل والأشعة' : 'Tests & radiology', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
               for (final l in labs) Card(child: ListTile(leading: const Icon(Icons.science_rounded), title: Text('${l['testName']}'), trailing: StatusPill('${l['status']}'), onTap: () async { if (await showLabSheet(context, ctx, l)) await reload(); })),
             ] else
-              Padding(padding: const EdgeInsets.all(16), child: Text(s.ar ? 'السجل الطبي متاح للأطباء فقط.' : 'The medical record is for clinical staff only.', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+              Padding(padding: const EdgeInsets.all(16), child: Text(s.ar ? 'السجل الطبي متاح للأطباء فقط.' : 'The medical record is for clinical staff only.', style: const TextStyle(color: Color(0xFF55677A)))),
           ]);
         },
       ),

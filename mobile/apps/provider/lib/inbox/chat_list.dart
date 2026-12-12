@@ -195,7 +195,7 @@ class _ChatListTabState extends State<ChatListTab> {
                 isDense: true,
                 hintText: L('ابحث بالاسم أو الرقم أو الرسالة', 'Search name, phone or message'),
                 prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); setState(() {}); _reload(); }),
+                suffixIcon: _search.text.isEmpty ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); setState(() {}); _reload(); }),
               ),
             ),
           ),
@@ -288,7 +288,7 @@ class _ChatRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: unread ? FontWeight.w900 : FontWeight.w700, fontSize: 15.5))),
-                  Text(shortTime('${row['updatedAt']}'), style: TextStyle(fontSize: 11.5, color: unread ? accentOf(t) : t.muted, fontWeight: unread ? FontWeight.w800 : FontWeight.w500)),
+                  Text(shortTime('${row['updatedAt']}'), style: TextStyle(fontSize: 12, color: unread ? accentOf(t) : t.muted, fontWeight: unread ? FontWeight.w800 : FontWeight.w500)),
                 ]),
                 const SizedBox(height: 2),
                 Row(children: [
@@ -299,7 +299,7 @@ class _ChatRow extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       constraints: const BoxConstraints(minWidth: 22),
                       decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), gradient: t.isShop ? LinearGradient(colors: t.accentGradient) : null, color: t.isShop ? null : (t.isClinic ? t.ink : t.accent)),
-                      child: Text(n > 99 ? '99+' : '$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900)),
+                      child: Text(n > 99 ? '99+' : '$n', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
                     ),
                 ]),
                 if (statuses.isNotEmpty || row['aiPaused'] == true || row['priority'] == 'HIGH')

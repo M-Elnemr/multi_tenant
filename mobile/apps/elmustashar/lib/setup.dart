@@ -89,28 +89,42 @@ class _SetupScreenState extends State<SetupScreen> {
     final firstOpen = kSetupSteps.indexWhere((s) => !_isDone(s.key));
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
       Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: p.complete ? const Color(0x2210B981) : const Color(0x33FACC15), borderRadius: BorderRadius.circular(18), border: Border.all(color: p.complete ? const Color(0xFF10B981) : const Color(0xFFFACC15), width: 1.6)),
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: p.complete ? const [Color(0xFF0E7C57), Color(0xFF16A06F)] : const [Color(0xFF14213D), Color(0xFF2C4170)]),
+          boxShadow: [BoxShadow(color: const Color(0xFF14213D).withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 10))],
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text(_l('اكتمل ${p.done} من ${p.total} خطوة', '${p.done} of ${p.total} steps done'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-            if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: const Color(0xFF14213D), borderRadius: BorderRadius.circular(20)), child: Text(_l('باقي ${p.left}', '${p.left} left'), style: const TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w900, fontSize: 12))),
+            Expanded(child: Text(_l('اكتمل ${p.done} من ${p.total} خطوة', '${p.done} of ${p.total} steps done'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: Colors.white))),
+            if (!p.complete) Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFB08D57), borderRadius: BorderRadius.circular(20)), child: Text(_l('باقي ${p.left}', '${p.left} left'), style: const TextStyle(color: Color(0xFF14213D), fontWeight: FontWeight.w900, fontSize: 12.5))),
           ]),
-          const SizedBox(height: 10),
-          LinearProgressIndicator(value: p.done / p.total, minHeight: 10, borderRadius: BorderRadius.circular(8), color: const Color(0xFF10B981), backgroundColor: Colors.white70),
+          const SizedBox(height: 12),
+          LinearProgressIndicator(value: p.done / p.total, minHeight: 8, borderRadius: BorderRadius.circular(8), color: const Color(0xFFD9B97F), backgroundColor: Colors.white.withValues(alpha: 0.18)),
           if (!p.complete && firstOpen >= 0) ...[
-            const SizedBox(height: 12),
-            FilledButton.icon(onPressed: () => _open(firstOpen), icon: const Icon(Icons.play_arrow_rounded), label: Text(_l('كمّل من «${_ar ? kSetupSteps[firstOpen].ar : kSetupSteps[firstOpen].en}»', 'Continue with «${kSetupSteps[firstOpen].en}»'))),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB08D57), foregroundColor: const Color(0xFF14213D)),
+              onPressed: () => _open(firstOpen), icon: const Icon(Icons.play_arrow_rounded), label: Text(_l('كمّل من «${_ar ? kSetupSteps[firstOpen].ar : kSetupSteps[firstOpen].en}»', 'Continue with «${kSetupSteps[firstOpen].en}»'))),
           ],
         ]),
       ),
-      const SizedBox(height: 10),
-      for (var i = 0; i < kSetupSteps.length; i++) Card(child: ListTile(
-        leading: CircleAvatar(backgroundColor: _isDone(kSetupSteps[i].key) ? const Color(0xFF10B981) : const Color(0xFFFACC15), foregroundColor: _isDone(kSetupSteps[i].key) ? Colors.white : const Color(0xFF14213D), child: Icon(_isDone(kSetupSteps[i].key) ? Icons.check_rounded : kSetupSteps[i].icon)),
-        title: Text('${i + 1}. ${_ar ? kSetupSteps[i].ar : kSetupSteps[i].en}', style: const TextStyle(fontWeight: FontWeight.w800)),
-        trailing: Icon(_ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded),
-        onTap: () => _open(i),
-      )),
+      const SizedBox(height: 14),
+      for (var i = 0; i < kSetupSteps.length; i++) Builder(builder: (context) {
+        final done = _isDone(kSetupSteps[i].key), next = i == firstOpen;
+        return Card(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: next ? const Color(0xFFB08D57) : const Color(0xFFDCE6F3), width: next ? 1.6 : 1)),
+          child: ListTile(
+            minVerticalPadding: 14,
+            leading: CircleAvatar(radius: 21, backgroundColor: done ? const Color(0xFF10B981) : next ? const Color(0xFFB08D57) : const Color(0xFFEEF1F6), foregroundColor: done ? Colors.white : const Color(0xFF14213D), child: Icon(done ? Icons.check_rounded : kSetupSteps[i].icon, size: 22)),
+            title: Text('${i + 1}. ${_ar ? kSetupSteps[i].ar : kSetupSteps[i].en}', style: TextStyle(fontWeight: FontWeight.w800, color: done ? const Color(0xFF5E6B80) : const Color(0xFF14213D))),
+            subtitle: done ? Text(_l('تم', 'Done'), style: const TextStyle(color: Color(0xFF166B43), fontWeight: FontWeight.w700)) : next ? Text(_l('الخطوة التالية', 'Next step'), style: const TextStyle(color: Color(0xFF8A7440), fontWeight: FontWeight.w800)) : null,
+            trailing: Icon(_ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded),
+            onTap: () => _open(i),
+          ),
+        );
+      }),
     ]));
   }
 }
@@ -149,7 +163,10 @@ class _StepPageState extends State<_StepPage> {
   Widget build(BuildContext context) {
     final last = widget.index == kSetupSteps.length - 1;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.index + 1}/${kSetupSteps.length} · ${_ar ? _step.ar : _step.en}')),
+      appBar: AppBar(
+        title: Text('${widget.index + 1}/${kSetupSteps.length} · ${_ar ? _step.ar : _step.en}'),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(4), child: LinearProgressIndicator(value: (widget.index + 1) / kSetupSteps.length, minHeight: 4, color: const Color(0xFFB08D57), backgroundColor: const Color(0xFFDCE6F3))),
+      ),
       body: _step.build(widget.ctx),
       bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(12, 6, 12, 10), child: Row(children: [
         if (widget.index > 0) OutlinedButton(

@@ -188,7 +188,7 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-              Text(dotted([channelText(c['channel']), if ('${c['customerPhone'] ?? ''}'.isNotEmpty) localPhone(c['customerPhone'])]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: (t.darkAppBar ? t.onInk : t.text).withValues(alpha: 0.7))),
+              Text(dotted([channelText(c['channel']), if ('${c['customerPhone'] ?? ''}'.isNotEmpty) localPhone(c['customerPhone'])]), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: (t.darkAppBar ? t.onInk : t.text).withValues(alpha: 0.7))),
             ])),
           ]),
         ),
@@ -376,7 +376,7 @@ class _DayChip extends StatelessWidget {
     final now = DateTime.now();
     final diff = DateTime(now.year, now.month, now.day).difference(DateTime(d.year, d.month, d.day)).inDays;
     final label = diff == 0 ? L('النهارده', 'Today') : diff == 1 ? L('امبارح', 'Yesterday') : '${d.day}/${d.month}/${d.year}';
-    return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: t.line.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(12)), child: Text(label, style: TextStyle(fontSize: 11.5, color: t.muted, fontWeight: FontWeight.w700))));
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: t.line.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(12)), child: Text(label, style: TextStyle(fontSize: 12, color: t.muted, fontWeight: FontWeight.w700))));
   }
 }
 
@@ -411,11 +411,11 @@ class _Bubble extends StatelessWidget {
           if (!grouped) Padding(padding: const EdgeInsets.only(bottom: 2), child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (follow) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.schedule_rounded, size: 12, color: fg.withValues(alpha: 0.7))),
             if (!customer && !follow && !team) Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: Icon(Icons.auto_awesome_rounded, size: 12, color: fg.withValues(alpha: 0.7))),
-            Text(who, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg.withValues(alpha: 0.7))),
+            Text(who, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg.withValues(alpha: 0.7))),
           ])),
           if (media.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(media, width: 220, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 220, height: 80, color: t.line, child: const Icon(Icons.broken_image_outlined))))),
           if ('${m['content'] ?? ''}'.isNotEmpty) SelectableText('${m['content']}', style: TextStyle(color: fg, height: 1.4, fontSize: 14.5)),
-          Align(alignment: AlignmentDirectional.centerEnd, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(clock('${m['createdAt']}'), style: TextStyle(fontSize: 10.5, color: fg.withValues(alpha: 0.55))))),
+          Align(alignment: AlignmentDirectional.centerEnd, child: Padding(padding: const EdgeInsets.only(top: 2), child: Text(clock('${m['createdAt']}'), style: TextStyle(fontSize: 12, color: fg.withValues(alpha: 0.55))))),
         ]),
       ),
     );
@@ -458,7 +458,7 @@ class _EventPill extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(child: Text(_eventText(kind, who, step ?? ''), style: TextStyle(fontSize: 12, color: t.muted), overflow: TextOverflow.ellipsis, maxLines: 2)),
           const SizedBox(width: 8),
-          Text(clock('${e['createdAt']}'), style: TextStyle(fontSize: 11, color: t.muted.withValues(alpha: 0.8))),
+          Text(clock('${e['createdAt']}'), style: TextStyle(fontSize: 12, color: t.muted.withValues(alpha: 0.8))),
         ]),
       )),
     );
@@ -480,7 +480,7 @@ class _NoteCard extends StatelessWidget {
             Row(children: [
               const Icon(Icons.lock_outline_rounded, size: 13, color: Color(0xFFA06A00)),
               const SizedBox(width: 5),
-              Expanded(child: Text(dotted([L('ملاحظة داخلية', 'Internal note'), n['author'], clock('${n['createdAt']}')]), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFA06A00)))),
+              Expanded(child: Text(dotted([L('ملاحظة داخلية', 'Internal note'), n['author'], clock('${n['createdAt']}')]), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFA06A00)))),
               if (onDelete != null) InkWell(onTap: onDelete, borderRadius: BorderRadius.circular(12), child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFA06A00)))),
             ]),
             const SizedBox(height: 4),

@@ -104,13 +104,13 @@ class _CurrentExamState extends State<CurrentExam> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        Text(isAr ? 'المريض الذي أدخلته السكرتيرة. افتح الكشف لإضافة العلامات الحيوية والملاحظات والروشتة والتحاليل.' : 'The patient the secretary sent in. Open the exam to add vitals, notes, prescription and tests.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+        Text(isAr ? 'المريض الذي أدخلته السكرتيرة. افتح الكشف لإضافة العلامات الحيوية والملاحظات والروشتة والتحاليل.' : 'The patient the secretary sent in. Open the exam to add vitals, notes, prescription and tests.', style: const TextStyle(color: Color(0xFF55677A))),
         const SizedBox(height: 10),
         if (current != null) Card(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: blue.withValues(alpha: 0.5), width: 2)),
           child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${current['patientName']}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-            Text('${current['patientCode']} · #${current['queueNumber']}', style: const TextStyle(color: Color(0xFF6B7C8D), fontFamily: 'monospace')),
+            Text('${current['patientCode']} · #${current['queueNumber']}', style: const TextStyle(color: Color(0xFF55677A), fontFamily: 'monospace')),
             const SizedBox(height: 8),
             kv(isAr ? 'السن' : 'Age', _age(current, isAr)),
             kv(isAr ? 'الموبايل' : 'Mobile', '${current['patientPhone'] ?? ''}', ltr: true),
@@ -132,7 +132,7 @@ class _CurrentExamState extends State<CurrentExam> {
               ],
             ]),
           ])),
-        ) else Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text(isAr ? 'لا يوجد مريض في الغرفة الآن.' : 'No patient in the room right now.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 16))))),
+        ) else Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 28), child: Center(child: Text(isAr ? 'لا يوجد مريض في الغرفة الآن.' : 'No patient in the room right now.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 16))))),
         if (others.isNotEmpty) ...[
           sectionTitle(isAr ? 'مرضى آخرون داخل الغرفة' : 'Also in the room'),
           for (final e in others) QueueCard(
@@ -356,7 +356,7 @@ class _EncounterPageState extends State<EncounterPage> {
             controller: _follow,
             readOnly: true,
             textDirection: TextDirection.ltr,
-            decoration: InputDecoration(labelText: isAr ? 'موعد المتابعة' : 'Follow-up date', suffixIcon: _follow.text.isEmpty ? const Icon(Icons.event) : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _follow.clear()))),
+            decoration: InputDecoration(labelText: isAr ? 'موعد المتابعة' : 'Follow-up date', suffixIcon: _follow.text.isEmpty ? const Icon(Icons.event) : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close), onPressed: () => setState(() => _follow.clear()))),
             onTap: () async {
               final d = await showDatePicker(context: context, initialDate: DateTime.now().add(const Duration(days: 7)), firstDate: DateTime.now(), lastDate: DateTime.now().add(const Duration(days: 730)));
               if (d != null) setState(() => _follow.text = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}');
@@ -364,7 +364,7 @@ class _EncounterPageState extends State<EncounterPage> {
           ),
         ]),
         const SizedBox(height: 12),
-        _card(isAr ? 'العلامات الحيوية' : 'Vitals', [Text(isAr ? 'سُجّل ${vitals.length} مرة' : '${vitals.length} recorded', style: const TextStyle(color: Color(0xFF6B7C8D)))], onAdd: _vitals, addLabel: isAr ? 'تسجيل' : 'Record'),
+        _card(isAr ? 'العلامات الحيوية' : 'Vitals', [Text(isAr ? 'سُجّل ${vitals.length} مرة' : '${vitals.length} recorded', style: const TextStyle(color: Color(0xFF55677A)))], onAdd: _vitals, addLabel: isAr ? 'تسجيل' : 'Record'),
         const SizedBox(height: 12),
         _card(isAr ? 'التشخيص' : 'Diagnosis', [
           if (conditions.isEmpty) Text(isAr ? 'لا يوجد' : 'None', style: const TextStyle(color: Color(0xFF8A97A5))),

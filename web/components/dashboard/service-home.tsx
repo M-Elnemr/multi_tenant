@@ -41,7 +41,7 @@ export function ServiceOverview() {
         { label: t("svc.home.earned"), value: money(earned, currency, locale), hint: t("svc.home.earnedHint"), icon: "wallet" },
       ]} />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <Section title={t("svc.home.diary")} action={<Link href="/dashboard/bookings" className="text-[13px] font-semibold text-brand hover:underline">{t("svc.home.all")}</Link>}>
+        <Section title={t("svc.home.diary")} action={<Link href="/dashboard/bookings" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-brand hover:underline">{t("svc.home.all")}</Link>}>
           {todays.loading && !todays.data ? <Loading variant="table" /> : list.length === 0 ? <Empty icon="calendar" title={t("svc.home.none")}>{t("svc.home.noneHint")}</Empty> : (
             <ul className="divide-y divide-line rounded-[14px] bg-surface shadow-card">
               {list.map((b) => (
@@ -66,7 +66,7 @@ export function ServiceOverview() {
             )}
           </Section>
           {(services.data ?? []).filter((s) => s.isActive).length === 0 && can("booking.manage") && (
-            <div className="rounded-[14px] bg-brand-soft p-4 text-[13.5px] text-ink"><p className="font-semibold">{t("svc.home.setup")}</p><p className="mt-1 text-muted">{t("svc.home.setupHint")}</p><Link href="/dashboard/bookings?tab=services" className="mt-2 inline-block font-semibold text-brand hover:underline">{t("svc.home.addServices")}</Link></div>
+            <div className="rounded-[14px] bg-brand-soft p-4 text-[13.5px] text-ink"><p className="font-semibold">{t("svc.home.setup")}</p><p className="mt-1 text-muted">{t("svc.home.setupHint")}</p><Link href="/dashboard/bookings?tab=services" className="mt-1 inline-flex min-h-9 items-center font-semibold text-brand hover:underline">{t("svc.home.addServices")}</Link></div>
           )}
           {canSee("ai") && <AiSellerCard />}
         </div>

@@ -289,7 +289,7 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(color: green ? const Color(0xFFE6F6EF) : const Color(0xFFF2F4F3), borderRadius: BorderRadius.circular(99)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: fg), const SizedBox(width: 4), Text(text, style: TextStyle(fontSize: 11.5, fontWeight: strong ? FontWeight.w800 : FontWeight.w600, color: fg))]),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: fg), const SizedBox(width: 4), Text(text, style: TextStyle(fontSize: 12, fontWeight: strong ? FontWeight.w800 : FontWeight.w600, color: fg))]),
     );
   }
 }

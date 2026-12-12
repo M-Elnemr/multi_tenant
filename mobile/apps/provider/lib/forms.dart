@@ -94,7 +94,7 @@ class CopyRow extends StatelessWidget {
         child: Row(children: [
           SizedBox(width: 56, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
           Expanded(child: SelectableText(value, textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))),
-          IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: value)); toast(context, S.of(context).ar ? 'تم النسخ' : 'Copied'); }),
+          IconButton(tooltip: AppLocale.isAr ? 'نسخ' : 'Copy', visualDensity: VisualDensity.compact, icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: value)); toast(context, S.of(context).ar ? 'تم النسخ' : 'Copied'); }),
         ]),
       );
 }
@@ -238,7 +238,7 @@ class _FormCardState extends State<FormCard> {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(isAr ? widget.titleAr : widget.titleEn, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        if (widget.subtitleAr != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? widget.subtitleAr! : widget.subtitleEn!, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+        if (widget.subtitleAr != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? widget.subtitleAr! : widget.subtitleEn!, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
         const SizedBox(height: 10),
         if (m == null && error == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         if (error != null) Column(children: [Text(errorText(error!)), TextButton(onPressed: () { setState(() => error = null); _load(); }, child: Text(S.of(context).retry))]),
@@ -324,7 +324,7 @@ class _FormCardState extends State<FormCard> {
             final ok = await run(context, () async { nid = await pickAndUpload(context, widget.ctx.api, f.category, aspect: RegExp('cover|banner', caseSensitive: false).hasMatch(f.key) ? 16 / 9 : 1); });
             if (ok && nid != null) setState(() => m![f.key] = nid);
           })),
-          if (id != null && id.isNotEmpty) IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => m![f.key] = null)),
+          if (id != null && id.isNotEmpty) IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => m![f.key] = null)),
         ]));
       case FK.gallery:
         final ids = ((m![f.key] as List?) ?? const []).cast<String>().toList();
@@ -386,7 +386,7 @@ class _FormCardState extends State<FormCard> {
     return Row(children: [
       SizedBox(width: 78, child: Text(isAr ? _daysAr[d]! : _daysEn[d]!)),
       Switch(value: !closed, onChanged: (v) { day['closed'] = !v; h[d] = day; setState(() => m![key] = h); }),
-      if (closed) Text(isAr ? 'مغلق' : 'Closed', style: const TextStyle(color: Color(0xFF6B7C8D))) else ...[
+      if (closed) Text(isAr ? 'مغلق' : 'Closed', style: const TextStyle(color: Color(0xFF55677A))) else ...[
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => pick('open'), child: Text('${day['open']}')),
         const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('-')),
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => pick('close'), child: Text('${day['close']}')),

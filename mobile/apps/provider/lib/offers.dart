@@ -112,7 +112,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 const SizedBox(height: 8),
                 Text(ar ? 'لا توجد عروض هنا بعد' : 'No offers here yet', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                 const SizedBox(height: 4),
-                Text(ar ? 'العروض تحوّل الزوار لمشترين: ابدأ بتخفيض أو هدية أو توصيل مجاني.' : 'Offers turn visitors into buyers.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B7C8D))),
+                Text(ar ? 'العروض تحوّل الزوار لمشترين: ابدأ بتخفيض أو هدية أو توصيل مجاني.' : 'Offers turn visitors into buyers.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF55677A))),
               ])),
               for (var i = 0; i < items.length; i++) FadeSlideIn(index: i < 8 ? i : 0, child: _card(context, items[i], reload, money, ar)),
             ]),
@@ -126,7 +126,7 @@ class _OffersScreenState extends State<OffersScreen> {
         Container(width: 38, height: 38, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 20)),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D))),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
           Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         ])),
       ])));
@@ -151,7 +151,7 @@ class _OffersScreenState extends State<OffersScreen> {
             Text(coupon ? '${o['code']}' : '${o['name']}', style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: state == 'ACTIVE' ? Colors.white : Colors.black26, borderRadius: BorderRadius.circular(20)),
-              child: Text((ar ? _stateAr : _stateEn)[state] ?? state, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: state == 'ACTIVE' ? const Color(0xFF1E9E5A) : Colors.white))),
+              child: Text((ar ? _stateAr : _stateEn)[state] ?? state, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: state == 'ACTIVE' ? const Color(0xFF1E9E5A) : Colors.white))),
         ]),
       ),
       Padding(padding: const EdgeInsets.fromLTRB(14, 10, 14, 4), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -161,7 +161,7 @@ class _OffersScreenState extends State<OffersScreen> {
           if (left != null && !left.isNegative) (left.inDays > 0 ? (ar ? 'متبقي ${left.inDays} يوم' : '${left.inDays}d left') : (ar ? 'متبقي ${left.inHours} ساعة' : '${left.inHours}h left')),
           '${ar ? 'استُخدم' : 'Used'} ${o['usageCount'] ?? 0}${o['maxUses'] != null ? ' / ${o['maxUses']}' : ''}',
           if (((o['discountGivenMinor'] as num?) ?? 0) > 0) '${ar ? 'مُنح' : 'Given'} ${money(o['discountGivenMinor'] as num)}',
-        ]), style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+        ]), style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
       ])),
       if (ctx.can('coupon.manage')) Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 6), child: Row(children: [
         if (!coupon) TextButton.icon(onPressed: () async {
@@ -173,7 +173,7 @@ class _OffersScreenState extends State<OffersScreen> {
             child: Text(o['active'] == true && o['draft'] != true ? (ar ? '⏸ إيقاف' : '⏸ Pause') : (ar ? '▶ تشغيل' : '▶ Start'))),
         if (!coupon) TextButton(onPressed: () async { if (await run(context, () => ctx.api.post('store/offers/${o['id']}/duplicate', {}))) await reload(); }, child: Text(ar ? 'نسخ' : 'Copy')),
         const Spacer(),
-        IconButton(icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFD14343)), onPressed: () async {
+        IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFD14343)), onPressed: () async {
           if (await confirm(context, ar ? 'حذف هذا العرض؟' : 'Delete this offer?') && context.mounted && await run(context, () => ctx.api.delete(base))) await reload();
         }),
       ])),
@@ -204,7 +204,7 @@ class OfferTypePage extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text('${e.value[ar ? 3 : 4]}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                 const SizedBox(height: 4),
-                Expanded(child: Text('${e.value[ar ? 5 : 6]}', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D), height: 1.35))),
+                Expanded(child: Text('${e.value[ar ? 5 : 6]}', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A), height: 1.35))),
               ])),
             ),
           ),
@@ -367,7 +367,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
             for (var i = 0; i < tiers.length; i++) Row(key: i == 0 ? fe.key('config.tiers') : null, children: [
               Text(ar ? 'من ' : 'From '), SizedBox(width: 60, child: TextField(controller: TextEditingController(text: tiers[i]['minQty']), keyboardType: TextInputType.number, onChanged: (v) => tiers[i]['minQty'] = v)),
               Text(ar ? ' قطع ← خصم ' : ' pieces → '), SizedBox(width: 60, child: TextField(controller: TextEditingController(text: tiers[i]['percent']), keyboardType: TextInputType.number, onChanged: (v) => tiers[i]['percent'] = v)), const Text(' %'),
-              IconButton(onPressed: () => setState(() => tiers.removeAt(i)), icon: const Icon(Icons.close_rounded)),
+              IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', onPressed: () => setState(() => tiers.removeAt(i)), icon: const Icon(Icons.close_rounded)),
             ]),
             TextButton.icon(onPressed: () => setState(() => tiers.add({'minQty': '${(int.tryParse(tiers.isEmpty ? '1' : tiers.last['minQty']!) ?? 1) + 2}', 'percent': ''})), icon: const Icon(Icons.add_rounded), label: Text(ar ? 'إضافة شريحة' : 'Add a tier')),
           ],
@@ -402,8 +402,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
           ],
         ]),
         _section(ar ? 'المدة' : 'When', [
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.play_circle_outline_rounded), title: Text(ar ? 'يبدأ' : 'Starts'), subtitle: Text(starts == null ? (ar ? 'الآن' : 'Now') : when(starts)), onTap: () async { final d = await _pickDateTime(starts); setState(() => starts = d); }, trailing: starts == null ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => starts = null))),
-          ListTile(key: fe.key('endsAt'), contentPadding: EdgeInsets.zero, leading: const Icon(Icons.stop_circle_outlined), title: Text(ar ? 'ينتهي' : 'Ends'), subtitle: Text(ends == null ? (ar ? 'حتى توقفه' : 'Until you stop it') : when(ends)), onTap: () async { final d = await _pickDateTime(ends); setState(() { ends = d; fe.clear('endsAt'); }); }, trailing: ends == null ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => ends = null))),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.play_circle_outline_rounded), title: Text(ar ? 'يبدأ' : 'Starts'), subtitle: Text(starts == null ? (ar ? 'الآن' : 'Now') : when(starts)), onTap: () async { final d = await _pickDateTime(starts); setState(() => starts = d); }, trailing: starts == null ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => starts = null))),
+          ListTile(key: fe.key('endsAt'), contentPadding: EdgeInsets.zero, leading: const Icon(Icons.stop_circle_outlined), title: Text(ar ? 'ينتهي' : 'Ends'), subtitle: Text(ends == null ? (ar ? 'حتى توقفه' : 'Until you stop it') : when(ends)), onTap: () async { final d = await _pickDateTime(ends); setState(() { ends = d; fe.clear('endsAt'); }); }, trailing: ends == null ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => ends = null))),
           _err('endsAt'),
           Wrap(spacing: 6, children: [for (final h in const [24, 72, 168, 720]) ActionChip(label: Text(ar ? {24: '24 ساعة', 72: '3 أيام', 168: 'أسبوع', 720: 'شهر'}[h]! : {24: '24h', 72: '3 days', 168: 'A week', 720: 'A month'}[h]!), onPressed: () => setState(() { final st = starts ?? DateTime.now(); ends = st.add(Duration(hours: h)); fe.clear('endsAt'); }))]),
           const SizedBox(height: 10),

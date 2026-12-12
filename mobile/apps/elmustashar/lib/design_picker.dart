@@ -135,7 +135,7 @@ class DesignChooser extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(_l('اضغط على أي تصميم لتشاهد موقعك به وتختار ألوانه.', 'Tap any design to see your own website in it, and choose its colours.'), style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D))),
+      Text(_l('اضغط على أي تصميم لتشاهد موقعك به وتختار ألوانه.', 'Tap any design to see your own website in it, and choose its colours.'), style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A))),
       const SizedBox(height: 10),
       GridView.count(
         crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .98,
@@ -155,10 +155,10 @@ class DesignChooser extends StatelessWidget {
                     final p = designPalette(id);
                     return Container(color: p == null ? const Color(0xFFE8EEF4) : _c(p['bg']!), child: Center(child: Icon(Icons.balance_rounded, color: p == null ? Colors.grey : _c(p['accent']!), size: 36)));
                   }),
-                  if (id == current) PositionedDirectional(top: 6, start: 6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFB08D57), borderRadius: BorderRadius.circular(12)), child: Text(_l('تصميمك الحالي', 'Your design'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)))),
+                  if (id == current) PositionedDirectional(top: 6, start: 6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: const Color(0xFFB08D57), borderRadius: BorderRadius.circular(12)), child: Text(_l('تصميمك الحالي', 'Your design'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)))),
                 ])),
                 Padding(padding: const EdgeInsets.fromLTRB(8, 6, 8, 2), child: Text(designName(id), style: const TextStyle(fontWeight: FontWeight.w900))),
-                Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text(designHint(id), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D)))),
+                Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: Text(designHint(id), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))),
               ]),
             ),
           ),
@@ -259,7 +259,7 @@ class _DesignPreviewState extends State<DesignPreview> {
           elevation: 8,
           child: SafeArea(top: false, child: SizedBox(height: MediaQuery.of(context).size.height * .38, child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), children: [
             Text(_l('الألوان', 'Colours'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-            Text(_l('أي لون تغيّره يظهر فورًا في المعاينة.', 'Every colour you change shows on the preview at once.'), style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+            Text(_l('أي لون تغيّره يظهر فورًا في المعاينة.', 'Every colour you change shows on the preview at once.'), style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
             row('bg', _l('لون الخلفية', 'Background colour'), _l('اللون الذي خلف الصفحة', 'The colour behind the page'), p.bg),
             row('primary', _l('اللون الأساسي', 'Main colour'), _l('العناوين والمساحات الغامقة', 'Headings and the deep areas'), p.primary),
             row('accent', _l('اللون المميز', 'Highlight colour'), _l('الأزرار والتفاصيل الصغيرة', 'Buttons and small details'), p.accent),

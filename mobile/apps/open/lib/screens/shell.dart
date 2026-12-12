@@ -60,12 +60,12 @@ class _ShellState extends State<Shell> {
                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                             Badge(
                               isLabelVisible: items[i].$4 > 0,
-                              label: Text('${items[i].$4}', style: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w900, fontSize: 10)),
+                              label: Text('${items[i].$4}', style: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w900, fontSize: 12)),
                               backgroundColor: kAccent,
                               child: AnimatedScale(scale: _tab == i ? 1.12 : 1, duration: const Duration(milliseconds: 180), child: Icon(_tab == i ? items[i].$2 : items[i].$1, size: 25, color: _tab == i ? kAccent : kMute)),
                             ),
                             const SizedBox(height: 3),
-                            Text(items[i].$3, maxLines: 1, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _tab == i ? kAccent : kMute)),
+                            Text(items[i].$3, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _tab == i ? kAccent : kMute)),
                           ]),
                         ),
                       ),

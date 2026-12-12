@@ -31,7 +31,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     Widget group(String title, String key, Map<String, String> options, void Function(void Function()) set) => Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF6B7C8D), fontSize: 12)),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF55677A), fontSize: 12)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final o in options.entries) ChoiceChip(label: Text(o.value), selected: f[key] == o.key, showCheckmark: false, onSelected: (v) => set(() => v ? f[key] = o.key : f.remove(key)))]),
           ]),
@@ -49,7 +49,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           group(ar ? 'الخصم' : 'Discount', 'discount', ar ? {'OFFER': 'بعرض', 'COUPON': 'بكوبون', 'ANY': 'بأي خصم', 'NONE': 'بدون خصم'} : {'OFFER': 'Offer', 'COUPON': 'Coupon', 'ANY': 'Any', 'NONE': 'None'}, set),
           group(ar ? 'المخاطرة' : 'Risk', 'risk', ar ? {'HIGH': 'عالية', 'MEDIUM': 'متوسطة', 'LOW': 'منخفضة'} : {'HIGH': 'High', 'MEDIUM': 'Medium', 'LOW': 'Low'}, set),
           group(ar ? 'المصدر' : 'Placed from', 'source', ar ? {'WEB': 'الموقع', 'AI_CHAT': 'البائع الذكي', 'POS': 'نقطة البيع', 'OPEN': 'السوق المفتوح'} : {'WEB': 'Website', 'AI_CHAT': 'AI seller', 'POS': 'POS', 'OPEN': 'Marketplace'}, set),
-          Text(ar ? 'قيمة الطلب' : 'Order total', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF6B7C8D), fontSize: 12)),
+          Text(ar ? 'قيمة الطلب' : 'Order total', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF55677A), fontSize: 12)),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(child: TextField(controller: min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: ar ? 'من' : 'From', isDense: true))),
@@ -267,7 +267,7 @@ class ReturnsScreen extends StatelessWidget {
       itemBuilder: (c, r, reload) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [Expanded(child: Text('${r['orderNumber']}', textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontWeight: FontWeight.w900))), StatusPill('${r['status']}')]),
         const SizedBox(height: 4),
-        Text('${r['customerNameSnapshot']} · ${s.money(r['totalMinor'] as num, (r['currency'] as String?) ?? ctx.currency)}', style: const TextStyle(color: Color(0xFF6B7C8D))),
+        Text('${r['customerNameSnapshot']} · ${s.money(r['totalMinor'] as num, (r['currency'] as String?) ?? ctx.currency)}', style: const TextStyle(color: Color(0xFF55677A))),
         const SizedBox(height: 6),
         Text('${r['reason']}${(r['details'] as String?)?.isNotEmpty == true ? '\n${r['details']}' : ''}'),
         if (r['status'] == 'REQUESTED') Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [
@@ -275,7 +275,7 @@ class ReturnsScreen extends StatelessWidget {
           const SizedBox(width: 8),
           OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 38)), onPressed: () async { if (await run(c, () => ctx.api.post('store/returns/${r['id']}/decision', {'status': 'REJECTED'}))) await reload(); }, child: Text(ar ? 'رفض' : 'Reject')),
           const SizedBox(width: 8),
-          IconButton(onPressed: () => dial(r['customerPhoneSnapshot'] as String?), icon: const Icon(Icons.call_rounded)),
+          IconButton(tooltip: AppLocale.isAr ? 'اتصال' : 'Call', onPressed: () => dial(r['customerPhoneSnapshot'] as String?), icon: const Icon(Icons.call_rounded)),
         ])),
       ]))),
     );
@@ -459,7 +459,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           title: Text('${r['productName']}${(r['comboKey'] as String?)?.isNotEmpty == true ? ' · ${comboLabel(r['comboKey'])}' : ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('${r['sku']} · ${r['branchName']}\n${ar ? 'متاح' : 'Available'}: ${r['available']}  (${ar ? 'محجوز' : 'reserved'} ${r['quantityReserved']})'),
           isThreeLine: true,
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [if (low) const Icon(Icons.warning_amber_rounded, color: Color(0xFFD98200)), if (widget.ctx.can('inventory.adjust')) IconButton(onPressed: () => _adjust(r, reload), icon: const Icon(Icons.edit_rounded))]),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [if (low) const Icon(Icons.warning_amber_rounded, color: Color(0xFFD98200)), if (widget.ctx.can('inventory.adjust')) IconButton(tooltip: AppLocale.isAr ? 'تعديل' : 'Edit', onPressed: () => _adjust(r, reload), icon: const Icon(Icons.edit_rounded))]),
         ));
       },
     );
@@ -488,7 +488,7 @@ class CustomersScreen extends StatelessWidget {
         title: Text('${u['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text('${localPhone(u['phone'])}\n${u['ordersCount']} ${ar ? 'طلب' : 'orders'} · ${s.money(u['totalSpentMinor'] as num?, ctx.currency)}', textDirection: TextDirection.ltr, textAlign: TextAlign.start),
         isThreeLine: true,
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(onPressed: () => dial(u['phone'] as String?), icon: const Icon(Icons.call_rounded)), IconButton(onPressed: () => whatsapp(u['phone'] as String?), icon: const Icon(Icons.chat_rounded))]),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [IconButton(tooltip: AppLocale.isAr ? 'اتصال' : 'Call', onPressed: () => dial(u['phone'] as String?), icon: const Icon(Icons.call_rounded)), IconButton(tooltip: AppLocale.isAr ? 'إرسال رسالة' : 'Message', onPressed: () => whatsapp(u['phone'] as String?), icon: const Icon(Icons.chat_rounded))]),
       )),
     );
   }
@@ -572,7 +572,7 @@ class _GenderRowState extends State<_GenderRow> {
       Text(ar ? 'النوع' : 'Gender', style: const TextStyle(fontWeight: FontWeight.w700)),
       ChoiceChip(label: Text(ar ? 'ذكر' : 'Male'), selected: _g == 'MALE', onSelected: self ? null : (_) => _set('MALE')),
       ChoiceChip(label: Text(ar ? 'أنثى' : 'Female'), selected: _g == 'FEMALE', onSelected: self ? null : (_) => _set('FEMALE')),
-      Text(note, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7C8D))),
+      Text(note, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
     ]));
   }
 }

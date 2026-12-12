@@ -123,7 +123,7 @@ class _Header extends StatelessWidget {
             const SizedBox(width: 10),
             Text(tr('brand.name'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19)),
             const SizedBox(width: 6),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(6)), child: const Text('OPEN', style: TextStyle(color: Color(0xFF3A2A00), fontWeight: FontWeight.w900, fontSize: 10.5))),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(6)), child: const Text('OPEN', style: TextStyle(color: Color(0xFF3A2A00), fontWeight: FontWeight.w900, fontSize: 12))),
             const Spacer(),
             IconButton(onPressed: AppLocale.toggle, icon: const Icon(Icons.translate_rounded, color: Colors.white70), tooltip: AppLocale.isAr ? 'English' : 'العربية'),
           ]),
@@ -215,7 +215,7 @@ class _HeroState extends State<_Hero> {
                     Padding(
                       padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 138, 14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(99)), child: Text(s.eyebrow, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800))),
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(99)), child: Text(s.eyebrow, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
                         const SizedBox(height: 8),
                         Text(s.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, height: 1.2)),
                         const SizedBox(height: 4),
@@ -250,7 +250,7 @@ class _CatTile extends StatelessWidget {
         child: SizedBox(width: 74, child: Column(children: [
           Container(width: 64, height: 64, decoration: BoxDecoration(color: _tints[i % _tints.length], borderRadius: BorderRadius.circular(22)), alignment: Alignment.center, child: Text(s(c['icon']).isEmpty ? '🛍️' : s(c['icon']), style: const TextStyle(fontSize: 30))),
           const SizedBox(height: 6),
-          Text(localName(c), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, height: 1.25)),
+          Text(localName(c), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, height: 1.25)),
         ])),
       );
 }

@@ -179,7 +179,7 @@ class _TrackPageState extends State<TrackPage> {
             if (!closed) Row(children: [for (var i = 0; i < steps.length; i++) Expanded(child: Column(children: [
               CircleAvatar(radius: 18, backgroundColor: i <= idx ? cs.primary : cs.surfaceContainerHighest, child: i < idx ? const Icon(Icons.check, size: 18, color: Colors.white) : Text('${i + 1}', style: TextStyle(color: i <= idx ? Colors.white : Colors.grey, fontWeight: FontWeight.w800))),
               const SizedBox(height: 6),
-              Text(statusLabel(s, steps[i]), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: i <= idx ? null : Colors.grey)),
+              Text(statusLabel(s, steps[i]), textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: i <= idx ? null : Colors.grey)),
             ]))]) else Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)), child: Center(child: Text(statusLabel(s, status), style: const TextStyle(fontWeight: FontWeight.w900)))),
             if (status == 'REQUESTED' && o['confirmed'] == false) Padding(padding: const EdgeInsets.only(top: 14), child: Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(14)), child: Text(s.ar ? '📞 سنتصل بك قريبًا لتأكيد طلبك.' : '📞 We will call you shortly to confirm your order.', style: TextStyle(color: Colors.amber.shade900, fontWeight: FontWeight.w700)))),
             if ((o['courierName'] as String?)?.isNotEmpty == true || (o['trackingNumber'] as String?)?.isNotEmpty == true) Card(margin: const EdgeInsets.only(top: 14), child: ListTile(

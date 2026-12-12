@@ -29,7 +29,7 @@ import { dateTime } from "@/lib/format";
  * `badge` polls a count to show next to the item (and on its rail icon): `{path, field}` of a JSON endpoint.
  */
 export type NavItem = {
-  href: string; label: string; perm?: string | string[]; screen?: string | string[]; write?: boolean; icon?: string; group?: string; advanced?: boolean; quick?: boolean;
+  href: string; label: string; short?: string; perm?: string | string[]; screen?: string | string[]; write?: boolean; icon?: string; group?: string; advanced?: boolean; quick?: boolean;
   rail?: string; badge?: { path: string; field: string; tone?: "red" | "brand" };
   /** Highlighted (warm gradient) while the owner has neither finished nor dismissed «ابدأ موقعك»; used by that one item. */
   accent?: boolean;
@@ -104,6 +104,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const pinned = useSyncExternalStore(subscribe, () => readFlag(PANEL_KEY, true), () => true);
   const advancedOpen = useSyncExternalStore(subscribe, () => readFlag(ADVANCED_KEY, false), () => false);
   const [cmd, setCmd] = useState(false);
+  const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});   // the sub-menu groups the person opened or closed by hand
   const [more, setMore] = useState(false);
   const [flyout, setFlyout] = useState<string | null>(null);
   const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -209,14 +210,35 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       );
     };
     const list = (items: NavItem[], sub: boolean) => {
-      const out: React.ReactNode[] = [];
-      let last: string | undefined;
+      // sections = the items under one sub-heading; with two or more of them the headings fold, and only the one holding the open page starts open
+      const sections: { group?: string; rows: NavItem[] }[] = [];
       items.forEach((n) => {
-        if (n.group && n.group !== last) out.push(<div key={`h-${n.group}-${n.href}`} className={sub ? "nav-subsection" : "nav-section"}>{t(n.group)}</div>);
-        last = n.group;
-        out.push(link(n));
+        const lastSec = sections[sections.length - 1];
+        if (lastSec && lastSec.group === n.group) lastSec.rows.push(n); else sections.push({ group: n.group, rows: [n] });
       });
-      return out;
+      const foldable = !sub && sections.filter((x) => x.group).length >= 2;
+      return sections.map((sec2, i) => {
+        if (!sec2.group) return <div key={`s-${i}`}>{sec2.rows.map(link)}</div>;
+        if (!foldable) return <div key={`s-${i}`}><div className={sub ? "nav-subsection" : "nav-section"}>{t(sec2.group)}</div>{sec2.rows.map(link)}</div>;
+        const id = `${key}:${sec2.group}`;
+        const open = groupOpen[id] ?? (sec2.rows.includes(current as NavItem) || (!current && i === 0) || (sections.every((x) => !x.rows.includes(current as NavItem)) && i === 0));
+        return (
+          <div key={`s-${i}`}>
+            <button type="button" aria-expanded={open} onClick={() => setGroupOpen((g) => ({ ...g, [id]: !open }))}
+              className="nav-section flex w-full items-center gap-1.5 text-start transition-colors hover:text-ink">
+              <span className="flex-1">{t(sec2.group)}</span>
+              <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-90" : "flip-rtl"}`} />
+            </button>
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
+                  {sec2.rows.map(link)}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        );
+      });
     };
     return (
       <div className="flex h-full flex-col">
@@ -263,6 +285,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
 
   return (
     <div data-role={role} className={`bg-canvas print:block ${bleed ? "flex h-dvh flex-col overflow-hidden lg:flex-row" : "min-h-dvh lg:flex"}`}>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-[10px] focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-card focus:ring-2 focus:ring-[var(--brand)]">{t("a11y.skip")}</a>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} items={commandItems} />
 
       {/* ---------- desktop: icon rail + section panel ---------- */}
@@ -314,7 +337,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <header className="glass sticky top-0 z-30 flex items-center justify-between gap-2 px-2.5 py-2 hairline-b print:hidden lg:hidden">
         <Link href="/dashboard" className="flex min-w-0 items-center gap-2 ps-1"><TenantMark className="h-8 w-8" /><span className="truncate font-display text-[15px] font-semibold text-ink">{current ? t(current.label) : siteName}</span></Link>
         <span className="flex items-center">
-          {onboardingOpen && <Link href="/dashboard/start" className={`me-1 inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12.5px] font-extrabold ${hotBg} ${hotShadow}`}><Icon name={setupDone ? "check" : "sparkles"} className="h-3.5 w-3.5" />{t("nav.start")}{!setupDone && progress.left > 0 && <span className="rounded-full bg-slate-900/80 px-1.5 text-[11px] tnum text-amber-300">{progress.left}</span>}</Link>}
+          {onboardingOpen && <Link href="/dashboard/start" className={`me-1 inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[12.5px] font-extrabold max-sm:hidden ${hotBg} ${hotShadow}`}><Icon name={setupDone ? "check" : "sparkles"} className="h-3.5 w-3.5" />{t("nav.start")}{!setupDone && progress.left > 0 && <span className="rounded-full bg-slate-900/80 px-1.5 text-[11px] tnum text-amber-300">{progress.left}</span>}</Link>}
           <button onClick={() => setCmd(true)} aria-label={t("nav.search")} className="grid h-11 w-11 place-items-center rounded-[10px] text-muted"><Icon name="search" className="h-[19px] w-[19px]" /></button>
           <Bell />
         </span>
@@ -338,7 +361,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
             </div>
           </header>
         )}
-        <motion.main key={bleed ? "bleed" : path} initial={reduce || bleed ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
+        <motion.main id="main" tabIndex={-1} key={bleed ? "bleed" : path} initial={reduce || bleed ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
           className={bleed ? "relative flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden pb-[var(--tabbar-h)] lg:pb-0" : "mx-auto w-full min-w-0 max-w-[90rem] flex-1 overflow-x-clip p-4 pb-[calc(var(--tabbar-h)+var(--safe-b)+2.5rem)] sm:p-6 sm:pb-[calc(var(--tabbar-h)+var(--safe-b)+2.5rem)] lg:px-10 lg:py-8 print:p-0"}>
           <SwRegister />
           {!online && <div className="mb-4 flex shrink-0 items-center gap-2 rounded-[12px] bg-amber-50 px-4 py-2.5 text-sm text-amber-900 ring-1 ring-inset ring-amber-600/20 print:hidden"><Icon name="alert" className="h-4 w-4" />{t("offline.dashboard")}</div>}
@@ -361,7 +384,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
                 <span className={`relative ${on ? "text-brand" : ""}`}><NavIcon icon={n.icon} className="h-5 w-5" /></span>
                 {count > 0 && (accentOn(n) ? <span className="absolute -end-0.5 -top-1 min-w-4 rounded-full bg-slate-900 px-1 text-center text-[10px] font-bold leading-4 text-amber-300 tnum">{count}</span> : <span className="absolute end-2 top-0 h-2 w-2 rounded-full bg-red-500 ring-2 ring-surface" />)}
               </span>
-              <span className="max-w-full truncate">{t(n.label)}</span>
+              <span className="max-w-full truncate">{t(n.short ?? n.label)}</span>
             </Link>
           );
         })}

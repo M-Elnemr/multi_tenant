@@ -73,7 +73,7 @@ function Cases() {
       <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={(v) => { setQ(v); reset(); }} placeholder={t("lw.cases.search")} />
         <DateRangePicker value={range} onChange={(r) => { setRange(r); reset(); }} label={t("lw.cases.opened")} />
-        <Select className="!w-auto min-h-11" value={sort} onChange={(e) => setSort(e.target.value)}>{["NEWEST", "OLDEST", "NEXT_STEP", "UPDATED"].map((s) => <option key={s} value={s}>{t(`lw.sort.${s}`)}</option>)}</Select>
+        <Select aria-label={t("a11y.sortBy")} className="!w-auto min-h-11" value={sort} onChange={(e) => setSort(e.target.value)}>{["NEWEST", "OLDEST", "NEXT_STEP", "UPDATED"].map((s) => <option key={s} value={s}>{t(`lw.sort.${s}`)}</option>)}</Select>
         <MoreFilters count={more} onClear={() => { setTypes([]); setClient([]); setCourt(""); reset(); }}>
           <FilterGroup label={t("lw.case.type")}><div className="flex flex-wrap gap-1.5">{CASE_TYPES.map((x) => <button key={x} type="button" onClick={() => { setTypes(types.includes(x) ? types.filter((y) => y !== x) : [...types, x]); reset(); }} className={`chip ${types.includes(x) ? "chip-on" : ""}`}>{t(`lw.type.${x}`)}</button>)}</div></FilterGroup>
           <FilterGroup label={t("lw.case.clients")}><ClientPicker single value={client} onChange={(v) => { setClient(v); reset(); }} /></FilterGroup>

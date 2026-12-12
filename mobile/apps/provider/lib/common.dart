@@ -137,7 +137,7 @@ Color toneFor(String status) => switch (status) {
       'PENDING' || 'PENDING_CONFIRMATION' || 'REQUESTED' || 'NEW' || 'UNPAID' || 'PREPARING' || 'DRAFT' || 'PATIENT_UPLOADED' || 'UNDER_REVIEW' => const Color(0xFFD98200),
       'CHECKED_IN' || 'IN_PROGRESS' || 'SHIPPED' || 'PROCESSING' || 'TRIALING' || 'CONTACTED' => const Color(0xFF1F6A99),
       'CANCELLED' || 'REJECTED' || 'NO_SHOW' || 'RETURNED' || 'REFUNDED' || 'HIDDEN' || 'SUSPENDED' || 'PAST_DUE' || 'EXPIRED' => const Color(0xFFD14343),
-      _ => const Color(0xFF6B7C8D),
+      _ => const Color(0xFF55677A),
     };
 
 /// Small coloured status label, translated for the common order/appointment states.
@@ -369,7 +369,7 @@ class PagedListState extends State<PagedList> {
             child: TextField(
               controller: _search,
               onChanged: (_) { _t?.cancel(); _t = Timer(const Duration(milliseconds: 350), reload); },
-              decoration: InputDecoration(hintText: widget.searchHint, prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _search.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); reload(); })),
+              decoration: InputDecoration(hintText: widget.searchHint, prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _search.text.isEmpty ? null : IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () { _search.clear(); reload(); })),
             ),
           ),
         if (widget.filters != null || widget.dateRange || widget.extraFilters != null)

@@ -111,7 +111,7 @@ class _LawyerInboxState extends State<LawyerInbox> {
               leading: CircleAvatar(backgroundColor: const Color(0xFFF1F4F8), child: channelIcon(r['channel'])),
               title: Row(children: [
                 Expanded(child: Text('${r['title']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: unread ? FontWeight.w900 : FontWeight.w700))),
-                if (r['needsHuman'] == true) Container(margin: const EdgeInsetsDirectional.only(start: 6), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0x33F59E0B), borderRadius: BorderRadius.circular(12)), child: Text(_l('تنتظر ردك', 'Needs you'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF92400E)))),
+                if (r['needsHuman'] == true) Container(margin: const EdgeInsetsDirectional.only(start: 6), padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0x33F59E0B), borderRadius: BorderRadius.circular(12)), child: Text(_l('تنتظر ردك', 'Needs you'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF92400E)))),
                 if (unread) Container(margin: const EdgeInsetsDirectional.only(start: 6), width: 9, height: 9, decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle)),
               ]),
               subtitle: Text('${r['lastRole'] == 'assistant' ? '↩ ' : ''}${r['lastText'] ?? ''}\n${fmtDate('${r['updatedAt']}')}', maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -189,8 +189,8 @@ class _InboxThreadState extends State<InboxThread> {
       appBar: AppBar(
         title: Row(children: [channelIcon(c['channel']), const SizedBox(width: 8), Expanded(child: Text('${c['title']}', overflow: TextOverflow.ellipsis))]),
         actions: [
-          if (phone.isNotEmpty) IconButton(onPressed: () => dial(phone), icon: const Icon(Icons.phone_rounded)),
-          if (phone.isNotEmpty) IconButton(onPressed: () => whatsapp(phone), icon: const Icon(Icons.chat_rounded, color: Color(0xFF25D366))),
+          if (phone.isNotEmpty) IconButton(tooltip: AppLocale.isAr ? 'اتصال' : 'Call', onPressed: () => dial(phone), icon: const Icon(Icons.phone_rounded)),
+          if (phone.isNotEmpty) IconButton(tooltip: AppLocale.isAr ? 'إرسال رسالة' : 'Message', onPressed: () => whatsapp(phone), icon: const Icon(Icons.chat_rounded, color: Color(0xFF25D366))),
           if (write) PopupMenuButton<String>(onSelected: (v) async {
             if (v == 'close') { if (await run(context, () => widget.ctx.api.post('lawyer/inbox/conversations/${widget.id}/status', {'closed': !closed}))) await _load(); }
             if (v == 'assistant' && context.mounted) { if (await run(context, () => widget.ctx.api.post('lawyer/inbox/conversations/${widget.id}/assistant', {}))) { await _load(); if (context.mounted) toast(context, _l('المساعد هيرد على هذه المحادثة من جديد', 'The assistant answers this chat again')); } }
@@ -215,9 +215,9 @@ class _InboxThreadState extends State<InboxThread> {
                 border: Border.all(color: m['role'] == 'user' ? const Color(0xFFE2E8F0) : m['byOwner'] == true ? Colors.transparent : const Color(0xFFFCD9A0)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (m['role'] == 'assistant') Text(m['byOwner'] == true ? _l('أنت', 'You') : _l('المساعد', 'Assistant'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: m['byOwner'] == true ? Colors.white70 : const Color(0xFF92400E))),
+                if (m['role'] == 'assistant') Text(m['byOwner'] == true ? _l('أنت', 'You') : _l('المساعد', 'Assistant'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: m['byOwner'] == true ? Colors.white70 : const Color(0xFF92400E))),
                 SelectableText('${m['content']}', style: TextStyle(color: m['byOwner'] == true && m['role'] != 'user' ? Colors.white : const Color(0xFF14213D))),
-                Text(fmtDate('${m['createdAt']}'), style: TextStyle(fontSize: 10.5, color: m['byOwner'] == true && m['role'] != 'user' ? Colors.white60 : const Color(0xFF8A9AAB))),
+                Text(fmtDate('${m['createdAt']}'), style: TextStyle(fontSize: 12, color: m['byOwner'] == true && m['role'] != 'user' ? Colors.white60 : const Color(0xFF8A9AAB))),
               ]),
             ),
           ),
@@ -294,14 +294,14 @@ class _InquiryCardState extends State<_InquiryCard> {
     return Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         channelIcon(i['channel'], size: 18), const SizedBox(width: 6),
-        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: i['kind'] == 'HUMAN' ? const Color(0x33F59E0B) : const Color(0x222563EB), borderRadius: BorderRadius.circular(12)), child: Text(_l(kind[0], kind[1]), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800))),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: i['kind'] == 'HUMAN' ? const Color(0x33F59E0B) : const Color(0x222563EB), borderRadius: BorderRadius.circular(12)), child: Text(_l(kind[0], kind[1]), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
         const Spacer(),
-        Text(fmtDate('${i['createdAt']}'), style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7C8D))),
+        Text(fmtDate('${i['createdAt']}'), style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
       ]),
       const SizedBox(height: 8),
       Text('${i['name'] ?? ''}'.isEmpty ? _l('بدون اسم', 'No name given') : '${i['name']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       if (phone.isNotEmpty) Text(localPhone(phone), textDirection: TextDirection.ltr, textAlign: TextAlign.start),
-      if ('${i['area'] ?? ''}'.isNotEmpty) Text('${i['area']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D))),
+      if ('${i['area'] ?? ''}'.isNotEmpty) Text('${i['area']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A))),
       if ('${i['topic'] ?? ''}'.isNotEmpty) Container(width: double.infinity, margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFF4F6F9), borderRadius: BorderRadius.circular(12)), child: Text('${i['topic']}')),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 6, children: [
@@ -320,7 +320,7 @@ class _InquiryCardState extends State<_InquiryCard> {
             onSelected: (_) async { if (await run(context, () => widget.ctx.api.put('lawyer/inbox/inquiries/${i['id']}', {'status': s, 'note': _note.text.trim()}))) { if (context.mounted) toast(context, _l('تم الحفظ', 'Saved')); widget.onChanged(); } },
           ),
         ]),
-        if (i['handledByName'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_l('آخر تعامل: ${i['handledByName']}', 'Last handled by ${i['handledByName']}'), style: const TextStyle(fontSize: 11.5, color: Color(0xFF8A9AAB)))),
+        if (i['handledByName'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_l('آخر تعامل: ${i['handledByName']}', 'Last handled by ${i['handledByName']}'), style: const TextStyle(fontSize: 12, color: Color(0xFF5E6B80)))),
       ],
     ])));
   }
@@ -388,11 +388,11 @@ class _LawyerExpensesState extends State<LawyerExpenses> {
         builder: (context, r, reload) {
           final rows = _maps(r['data']);
           return RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 96), children: [
-            if (widget.mine) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_l('سجّل ما صرفته في شغلك (مواصلات، رسوم محاكم…). ترى مصروفاتك أنت فقط.', 'Record what you spent on your work (transport, court fees…). You see only your own expenses.'), style: const TextStyle(color: Color(0xFF6B7C8D)))),
+            if (widget.mine) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_l('سجّل ما صرفته في شغلك (مواصلات، رسوم محاكم…). ترى مصروفاتك أنت فقط.', 'Record what you spent on your work (transport, court fees…). You see only your own expenses.'), style: const TextStyle(color: Color(0xFF55677A)))),
             Row(children: [
-              IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)), icon: Icon(_ar ? Icons.chevron_right_rounded : Icons.chevron_left_rounded)),
+              IconButton(tooltip: AppLocale.isAr ? 'التالي' : 'Next', onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)), icon: Icon(_ar ? Icons.chevron_right_rounded : Icons.chevron_left_rounded)),
               Expanded(child: Text('${_month.month}/${_month.year}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
-              IconButton(onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)), icon: Icon(_ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded)),
+              IconButton(tooltip: AppLocale.isAr ? 'السابق' : 'Previous', onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)), icon: Icon(_ar ? Icons.chevron_left_rounded : Icons.chevron_right_rounded)),
             ]),
             Card(color: const Color(0xFFFFF1F2), child: ListTile(leading: const Icon(Icons.receipt_long_rounded, color: Color(0xFFBE123C)), title: Text(_l('إجمالي الشهر', 'Total this month')), trailing: Text(s.money((r['sumMinor'] as num?) ?? 0, widget.ctx.currency), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFBE123C), fontSize: 16)))),
             if (rows.isEmpty) emptyState(_l('لا توجد مصروفات في هذه الفترة', 'No expenses in this period'), icon: Icons.receipt_long_outlined),
@@ -401,7 +401,7 @@ class _LawyerExpensesState extends State<LawyerExpenses> {
               subtitle: Text(dotted([e['spentOn'], if (e['caseNumber'] != null) '${_no(e['caseNumber'])} ${e['caseTitle'] ?? ''}'])),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text('−${s.money((e['amountMinor'] as num?) ?? 0, widget.ctx.currency)}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFBE123C))),
-                if (write) IconButton(onPressed: () async { if (await confirm(context, _l('حذف المصروف؟', 'Delete this expense?')) && context.mounted && await run(context, () => widget.ctx.api.delete('lawyer/expenses/${e['id']}'))) setState(() => _v++); }, icon: const Icon(Icons.delete_outline_rounded)),
+                if (write) IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', onPressed: () async { if (await confirm(context, _l('حذف المصروف؟', 'Delete this expense?'), danger: true) && context.mounted && await run(context, () => widget.ctx.api.delete('lawyer/expenses/${e['id']}'))) setState(() => _v++); }, icon: const Icon(Icons.delete_outline_rounded)),
               ]),
             )),
           ]));
@@ -452,7 +452,7 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
         tf(phone, _l('رقم الواتساب', 'WhatsApp number'), ltr: true, number: true, fe: fe, field: 'phone', hint: _l('يدخل المحامي بهذا الرقم وكود لمرة واحدة.', 'The lawyer signs in with this number and a one-time code.')),
         const SizedBox(height: 6),
         Text(_l('الماليه', 'Money'), style: const TextStyle(fontWeight: FontWeight.w800)),
-        Text(_l('هل يرى هذا المحامي الأتعاب والمدفوعات والمبالغ؟ تقدر تغيّر ده في أي وقت.', 'Should this lawyer see fees, payments and amounts? You can change it any time.'), style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D))),
+        Text(_l('هل يرى هذا المحامي الأتعاب والمدفوعات والمبالغ؟ تقدر تغيّر ده في أي وقت.', 'Should this lawyer see fees, payments and amounts? You can change it any time.'), style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A))),
         const SizedBox(height: 6),
         _moneyPicker(money, (v) => set(() => money = v)),
         const SizedBox(height: 12),
@@ -487,7 +487,7 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
           backgroundColor: Colors.transparent,
           floatingActionButton: FloatingActionButton.extended(heroTag: 'firm', onPressed: () => _add(status), icon: const Icon(Icons.person_add_alt_1_rounded), label: Text(_l('إضافة محامٍ', 'Add a lawyer'))),
           body: RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.fromLTRB(14, 10, 14, 96), children: [
-            Text(_l('أضف محامين تحت مكتبك. كل محامٍ يرى قضاياه وموكليه ومواعيده فقط، وأنت ترى كل شيء وتقرر من يعمل على ماذا.', 'Add lawyers under your office. Each lawyer sees only their own cases, clients and appointments. You see everything and decide who works on what.'), style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text(_l('أضف محامين تحت مكتبك. كل محامٍ يرى قضاياه وموكليه ومواعيده فقط، وأنت ترى كل شيء وتقرر من يعمل على ماذا.', 'Add lawyers under your office. Each lawyer sees only their own cases, clients and appointments. You see everything and decide who works on what.'), style: const TextStyle(color: Color(0xFF55677A))),
             const SizedBox(height: 10),
             if (_pin != null) Card(color: const Color(0xFFECFDF5), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               CopyRow(_l('كود الدخول لـ ${_pin!['name']}', 'Sign-in code for ${_pin!['name']}'), '${_pin!['pin']}'),
@@ -507,7 +507,7 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
                     Text(_fullName(l), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                     if (l['owner'] == true) _tag(_l('صاحب المكتب', 'Office owner'), const Color(0xFFB45309)) else if (l['userStatus'] == 'INVITED') _tag(_l('لم يدخل بعد', 'Has not signed in yet'), const Color(0xFF0369A1)),
                   ]),
-                  Text(localPhone(l['phone']), textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(color: Color(0xFF6B7C8D))),
+                  Text(localPhone(l['phone']), textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(color: Color(0xFF55677A))),
                   Text(_l('${l['caseCount']} قضية · ${l['clientCount']} موكل', '${l['caseCount']} case(s) · ${l['clientCount']} client(s)'), style: const TextStyle(fontSize: 13)),
                 ])),
                 if (l['owner'] != true) PopupMenuButton<String>(onSelected: (v) async {
@@ -527,7 +527,7 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
               ]),
               if (l['owner'] != true) ...[
                 const Divider(height: 20),
-                Text(_l('الماليه', 'Money'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF6B7C8D))),
+                Text(_l('الماليه', 'Money'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF55677A))),
                 const SizedBox(height: 6),
                 _moneyPicker('${l['money'] ?? 'HIDDEN'}', (m) async { if (await run(context, () => ctx.api.put('lawyer/firm/lawyers/${l['userId']}', {'money': m}))) { if (context.mounted) toast(context, _l('تم الحفظ', 'Saved')); setState(() => _v++); } }),
               ],
@@ -542,7 +542,7 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
     );
   }
 
-  Widget _tag(String t, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Text(t, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: c)));
+  Widget _tag(String t, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: c.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c)));
 }
 
 /// The owner's list of the office's lawyers (empty for everyone else: only the owner can hand work over).
@@ -577,7 +577,7 @@ class _LawyerAssignCardState extends State<LawyerAssignCard> {
     if (!owner) {
       if (widget.current.isEmpty) return const SizedBox.shrink();
       return Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        const Icon(Icons.groups_rounded, size: 18, color: Color(0xFF6B7C8D)), Text(_l('المحامون على هذا:', 'Lawyers on this:')),
+        const Icon(Icons.groups_rounded, size: 18, color: Color(0xFF55677A)), Text(_l('المحامون على هذا:', 'Lawyers on this:')),
         for (final c in widget.current) Chip(label: Text('${c['name']}')),
       ]));
     }
@@ -586,7 +586,7 @@ class _LawyerAssignCardState extends State<LawyerAssignCard> {
     final ids = _picked ?? current;
     final dirty = _picked != null && (_picked!.length != current.length || !_picked!.containsAll(current));
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Icon(Icons.groups_rounded, size: 18, color: Color(0xFF6B7C8D)), const SizedBox(width: 6), Text(_l('المحامون الذين يعملون على هذا', 'Lawyers working on this'), style: const TextStyle(fontWeight: FontWeight.w800))]),
+      Row(children: [const Icon(Icons.groups_rounded, size: 18, color: Color(0xFF55677A)), const SizedBox(width: 6), Text(_l('المحامون الذين يعملون على هذا', 'Lawyers working on this'), style: const TextStyle(fontWeight: FontWeight.w800))]),
       const SizedBox(height: 8),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final l in lawyers) FilterChip(
@@ -624,7 +624,7 @@ class _BookingLawyerPickerState extends State<BookingLawyerPicker> {
     final b = widget.booking;
     final lawyers = _lawyers ?? const [];
     if (lawyers.length < 2) {
-      return b['lawyerName'] == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [const Icon(Icons.person_rounded, size: 16, color: Color(0xFF6B7C8D)), const SizedBox(width: 4), Text('${b['lawyerName']}', style: const TextStyle(fontWeight: FontWeight.w700))]));
+      return b['lawyerName'] == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [const Icon(Icons.person_rounded, size: 16, color: Color(0xFF55677A)), const SizedBox(width: 4), Text('${b['lawyerName']}', style: const TextStyle(fontWeight: FontWeight.w700))]));
     }
     final ids = lawyers.map((l) => '${l['userId']}').toSet();
     final value = ids.contains('${b['assignedTo']}') ? '${b['assignedTo']}' : '';
@@ -778,7 +778,7 @@ class _SeoCardState extends State<SeoCard> {
       for (final c in checks) Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [
         Icon(c.$2 ? Icons.check_circle_rounded : Icons.error_outline_rounded, size: 18, color: c.$2 ? const Color(0xFF059669) : const Color(0xFFD97706)),
         const SizedBox(width: 6),
-        Expanded(child: Text(c.$1, style: TextStyle(color: c.$2 ? const Color(0xFF6B7C8D) : null, fontWeight: c.$2 ? null : FontWeight.w700))),
+        Expanded(child: Text(c.$1, style: TextStyle(color: c.$2 ? const Color(0xFF55677A) : null, fontWeight: c.$2 ? null : FontWeight.w700))),
       ])),
       const SizedBox(height: 10),
       if (items.length > 1) DropdownButtonFormField<String>(

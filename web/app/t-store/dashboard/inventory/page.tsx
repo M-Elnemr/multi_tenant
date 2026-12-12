@@ -56,7 +56,7 @@ export default function Inventory() {
   ];
   const clearAll = () => { setQ(""); setBranch(""); setLow(false); setPage(1); };
   const lowChip = <Chips options={[{ value: "low", label: t("inventory.lowOnly") }]} value={low ? ["low"] : []} onChange={(v) => { setLow(v.length > 0); setPage(1); }} />;
-  const branchSelect = multi && <Select value={branch} onChange={(e) => { setBranch(e.target.value); setPage(1); }} className="!w-auto min-h-11"><option value="">{t("orders.allBranches")}</option>{branches.data!.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>;
+  const branchSelect = multi && <Select aria-label={t("a11y.branch")} value={branch} onChange={(e) => { setBranch(e.target.value); setPage(1); }} className="!w-auto min-h-11"><option value="">{t("orders.allBranches")}</option>{branches.data!.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>;
   const lowGroups = groups.reduce((s, g) => s + g.rows.filter((r) => r.available <= r.lowStockThreshold).length, 0);
 
   return (
@@ -159,8 +159,8 @@ function StockSheet({ product, branches, onClose, onDone }: { product: { id: str
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <Tabs value={mode} onChange={setMode} tabs={[{ key: "add", label: t("inv.modeAdd") }, { key: "set", label: t("inv.modeSet") }]} />
-          {branches.length > 1 && <Select value={branch} onChange={(e) => setBranch(e.target.value)} className="!w-auto">{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>}
-          {mode === "add" && <Select value={type} onChange={(e) => setType(e.target.value)} className="!w-auto">{["PURCHASE", "RETURN", "ADJUSTMENT", "DAMAGE"].map((x) => <option key={x} value={x}>{t(`inventory.type.${x}`)}</option>)}</Select>}
+          {branches.length > 1 && <Select aria-label={t("a11y.branch")} value={branch} onChange={(e) => setBranch(e.target.value)} className="!w-auto">{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>}
+          {mode === "add" && <Select aria-label={t("a11y.kind")} value={type} onChange={(e) => setType(e.target.value)} className="!w-auto">{["PURCHASE", "RETURN", "ADJUSTMENT", "DAMAGE"].map((x) => <option key={x} value={x}>{t(`inventory.type.${x}`)}</option>)}</Select>}
         </div>
         <div className="flex items-end gap-2 rounded-[14px] bg-surface-2 p-3">
           <label className="space-y-1"><span className="block text-xs font-semibold text-muted">{mode === "add" ? t("inv.sameForAll") : t("inv.setAllTo")}</span><Input className="!w-28" dir="ltr" inputMode="numeric" value={all} onChange={(e) => setAll(e.target.value.replace(/[^0-9]/g, ""))} /></label>

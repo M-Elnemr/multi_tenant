@@ -313,8 +313,8 @@ Future<void> showSyncIssues(BuildContext context, OfflineStore store) async {
               subtitle: Text(o.state == 'failed' ? (o.error ?? '') : (ar ? 'بانتظار الإرسال' : 'Waiting to be sent')),
               trailing: o.state == 'failed'
                   ? Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: () async { await store.retry(o.id); set(() {}); }),
-                      IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { await store.discard(o.id); set(() {}); }),
+                      IconButton(tooltip: AppLocale.isAr ? 'تحديث' : 'Refresh', icon: const Icon(Icons.refresh_rounded), onPressed: () async { await store.retry(o.id); set(() {}); }),
+                      IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline_rounded), onPressed: () async { await store.discard(o.id); set(() {}); }),
                     ])
                   : null,
             )),

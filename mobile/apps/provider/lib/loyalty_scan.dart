@@ -67,17 +67,17 @@ class _LoyaltyScanScreenState extends State<LoyaltyScanScreen> {
         const SizedBox(height: 10),
         Row(children: [
           Expanded(child: TextField(controller: _code, textDirection: TextDirection.ltr, decoration: InputDecoration(isDense: true, labelText: ar ? 'كود الكارت أو رقم الموبايل' : 'Card code or phone number'), onSubmitted: (v) { if (v.trim().isNotEmpty) _find(v.trim()); })),
-          IconButton(onPressed: _busy ? null : () { if (_code.text.trim().isNotEmpty) _find(_code.text.trim()); }, icon: const Icon(Icons.search_rounded)),
+          IconButton(tooltip: AppLocale.isAr ? 'بحث' : 'Search', onPressed: _busy ? null : () { if (_code.text.trim().isNotEmpty) _find(_code.text.trim()); }, icon: const Icon(Icons.search_rounded)),
         ]),
         const SizedBox(height: 16),
-        if (c == null) Text(ar ? 'امسح كارت علشان تضيف أختام أو نقاط.' : 'Scan a card to add stamps or points.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF6B7C8D)))
+        if (c == null) Text(ar ? 'امسح كارت علشان تضيف أختام أو نقاط.' : 'Scan a card to add stamps or points.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF55677A)))
         else Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             const CircleAvatar(child: Icon(Icons.person_rounded)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${(c['name'] as String?)?.isNotEmpty == true ? c['name'] : '—'}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              Text('${c['phone']}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF6B7C8D))),
+              Text('${c['phone']}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF55677A))),
             ])),
             Text(stamps ? '${c['stamps']} / ${c['stampsNeeded']}' : '${c['points']} ${c['type'] == 'CASHBACK' ? c['currency'] : (ar ? 'نقطة' : 'pts')}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
           ]),

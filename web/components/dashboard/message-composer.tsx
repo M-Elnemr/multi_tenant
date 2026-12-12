@@ -40,7 +40,7 @@ export default function MessageComposer({ text, onText, imageId, onImage, max = 
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs font-medium text-slate-500">{t("msg.insert")}</span>
-        {PLACEHOLDERS.map(([tok, label]) => <button key={tok} type="button" onClick={() => insert(tok)} className="rounded-full bg-brand/10 px-3 py-1 text-sm font-semibold text-brand hover:bg-brand/20">＋ {t(label)}</button>)}
+        {PLACEHOLDERS.map(([tok, label]) => <button key={tok} type="button" onClick={() => insert(tok)} className="min-h-9 rounded-full bg-brand/10 px-3 py-1 text-sm font-semibold text-brand hover:bg-brand/20">＋ {t(label)}</button>)}
         <span className="mx-1 h-5 w-px bg-slate-200" />
         <button type="button" onClick={() => wrap("*")} className="h-8 w-8 rounded-lg border bg-white text-sm font-black hover:bg-slate-50" title={t("msg.bold")}>B</button>
         <button type="button" onClick={() => wrap("_")} className="h-8 w-8 rounded-lg border bg-white text-sm italic hover:bg-slate-50" title={t("msg.italic")}>I</button>

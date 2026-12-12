@@ -49,7 +49,7 @@ class AdminMore extends StatelessWidget {
             child: Row(children: [
               CircleAvatar(backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1), child: Icon(it.$1, color: Theme.of(context).colorScheme.primary)),
               const SizedBox(width: 12),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(it.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)), const SizedBox(height: 2), Text(it.$3, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))])),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(it.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)), const SizedBox(height: 2), Text(it.$3, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))])),
               const Icon(Icons.chevron_right_rounded),
             ]),
           ),
@@ -104,7 +104,7 @@ Widget _stat(String label, String value, {Color? tone}) => Expanded(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x14102B46), blurRadius: 12, offset: Offset(0, 4))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 11.5)),
+          Text(label, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
           const SizedBox(height: 4),
           FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: tone))),
         ]),
@@ -203,7 +203,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
         title: Text('${r['name']}'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${r['shopName'] ?? ''}${(r['note'] ?? '').toString().isEmpty ? '' : ' · ${r['note']}'}', style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text('${r['shopName'] ?? ''}${(r['note'] ?? '').toString().isEmpty ? '' : ' · ${r['note']}'}', style: const TextStyle(color: Color(0xFF55677A))),
             const SizedBox(height: 10),
             TextField(controller: nameAr, decoration: InputDecoration(labelText: ar ? 'الاسم بالعربي' : 'Name in Arabic')),
             const SizedBox(height: 10),
@@ -257,7 +257,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
                     Row(children: [
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${n['icon'] ?? ''} ${n['nameAr']}', style: TextStyle(fontWeight: FontWeight.w800, color: n['isHidden'] == true ? const Color(0xFF9AA9BA) : null)),
-                        Text('${n['nameEn']} · ${n['ownProducts'] ?? 0} ${ar ? 'منتج' : 'products'}${n['isHidden'] == true ? ' · ${ar ? 'مخفي' : 'hidden'}' : ''}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)),
+                        Text('${n['nameEn']} · ${n['ownProducts'] ?? 0} ${ar ? 'منتج' : 'products'}${n['isHidden'] == true ? ' · ${ar ? 'مخفي' : 'hidden'}' : ''}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
                       ])),
                       PopupMenuButton<String>(
                         onSelected: (v) { if (v == 'edit') { _edit(n); } else if (v == 'sub') { _edit(null, parentId: (n['id'] as num).toInt()); } else { _toggle(n); } },
@@ -342,7 +342,7 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(dotted([v['country'], v['city'], v['deviceType'], v['browser']]), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text('${_n(v['pageViews'])} ${ar ? 'مشاهدة' : 'views'} · ${_n(v['sessions'])} ${ar ? 'جلسة' : 'sessions'} · ${fmtDate('${v['lastSeen']}')}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+            Text('${_n(v['pageViews'])} ${ar ? 'مشاهدة' : 'views'} · ${_n(v['sessions'])} ${ar ? 'جلسة' : 'sessions'} · ${fmtDate('${v['lastSeen']}')}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
             if (v['ip'] != null) Text('${v['ip']}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF9AA9BA), fontSize: 12)),
           ]),
         ),
@@ -446,26 +446,26 @@ class _AdminAiScreenState extends State<_AdminLessons> {
           Widget copyRow(String label, Object? v) => Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)), SelectableText('$v', textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))])),
-                  IconButton(icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: '$v')); toast(context, ar ? 'اتنسخ' : 'Copied'); }),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)), SelectableText('$v', textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))])),
+                  IconButton(tooltip: AppLocale.isAr ? 'نسخ' : 'Copy', icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: '$v')); toast(context, ar ? 'اتنسخ' : 'Copied'); }),
                 ]),
               );
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
-              _card(Text(ar ? 'الدروس دي بتتطبق على كل المتاجر. القواعد الأساسية للمنصة بتغلب أي درس.' : 'These lessons apply to every shop. The platform\'s core rules always win over a lesson.', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+              _card(Text(ar ? 'الدروس دي بتتطبق على كل المتاجر. القواعد الأساسية للمنصة بتغلب أي درس.' : 'These lessons apply to every shop. The platform\'s core rules always win over a lesson.', style: const TextStyle(color: Color(0xFF55677A)))),
               if (lessons.isEmpty) emptyState(ar ? 'مفيش دروس لسه' : 'No lessons yet'),
               for (final l in lessons)
                 _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text('${l['instruction'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700))),
-                    IconButton(icon: const Icon(Icons.delete_outline_rounded), onPressed: () async {
+                    IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline_rounded), onPressed: () async {
                       if (!await _confirm(context, ar ? 'تحذف الدرس ده؟' : 'Delete this lesson?') || !mounted) return;
                       if (await run(this.context, () async { await widget.api.delete('platform/chat/lessons/${l['id']}'); }) && mounted) setState(() => _gen++);
                     }),
                   ]),
-                  if ((l['exampleQuestion'] ?? '').toString().isNotEmpty) Text('${ar ? 'العميل' : 'Customer'}: ${l['exampleQuestion']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D))),
-                  if ((l['exampleAnswer'] ?? '').toString().isNotEmpty) Text('${ar ? 'الرد' : 'Reply'}: ${l['exampleAnswer']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF6B7C8D))),
+                  if ((l['exampleQuestion'] ?? '').toString().isNotEmpty) Text('${ar ? 'العميل' : 'Customer'}: ${l['exampleQuestion']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A))),
+                  if ((l['exampleAnswer'] ?? '').toString().isNotEmpty) Text('${ar ? 'الرد' : 'Reply'}: ${l['exampleAnswer']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A))),
                 ])),
               _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(ar ? 'ربط فيسبوك / إنستجرام / واتساب (ميتا)' : 'Facebook / Instagram / WhatsApp (Meta) setup', style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -562,10 +562,10 @@ class _AiUsageScreenState extends State<AiUsageScreen> {
                           Text(key == 'glm' ? 'GLM' : key == 'qwen' ? 'Qwen' : key == 'deepseek' ? 'DeepSeek' : 'Claude', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                           const SizedBox(height: 4),
                           Text('${_n(tokens)} ${ar ? 'توكن' : 'tokens'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
-                          if (m == null) Text(ar ? 'مفيش استهلاك في اليوم ده' : 'No usage on this day', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))
+                          if (m == null) Text(ar ? 'مفيش استهلاك في اليوم ده' : 'No usage on this day', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))
                           else ...[
-                            Text('${_n(m['input'])} in · ${_n(m['output'])} out · ${_n(reqs)} ${ar ? 'طلب' : 'requests'} · ${_n(m['instant'])} ${ar ? 'فوري' : 'instant'}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
-                            Text('${ar ? 'توفير الكاش' : 'Cache hit'} ${_pct((m['cached'] as num?) ?? 0, (m['input'] as num?) ?? 0)} · ${_n(m['fallbacks'])} ${ar ? 'رجع للأساسي' : 'fell back'}${reqs > 0 ? ' · ${_n(tokens / reqs)} ${ar ? 'توكن/طلب' : 'tokens/request'}' : ''}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+                            Text('${_n(m['input'])} in · ${_n(m['output'])} out · ${_n(reqs)} ${ar ? 'طلب' : 'requests'} · ${_n(m['instant'])} ${ar ? 'فوري' : 'instant'}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
+                            Text('${ar ? 'توفير الكاش' : 'Cache hit'} ${_pct((m['cached'] as num?) ?? 0, (m['input'] as num?) ?? 0)} · ${_n(m['fallbacks'])} ${ar ? 'رجع للأساسي' : 'fell back'}${reqs > 0 ? ' · ${_n(tokens / reqs)} ${ar ? 'توكن/طلب' : 'tokens/request'}' : ''}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
                           ],
                           const SizedBox(height: 4),
                           Text(_usd(m?['costUsd']), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFFD14343))),
@@ -582,7 +582,7 @@ class _AiUsageScreenState extends State<AiUsageScreen> {
                     child: _card(Row(children: [
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(s['tenantId'] == null ? (ar ? 'على مستوى المنصة' : 'Platform level') : '${s['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                        Text('${_n(s['conversations'])} ${ar ? 'محادثة' : 'conversations'} · ${_n(s['requests'])} ${ar ? 'طلب' : 'requests'}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+                        Text('${_n(s['conversations'])} ${ar ? 'محادثة' : 'conversations'} · ${_n(s['requests'])} ${ar ? 'طلب' : 'requests'}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
                       ])),
                       Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(_n(((s['input'] as num?) ?? 0) + ((s['output'] as num?) ?? 0)), style: const TextStyle(fontWeight: FontWeight.w900)), Text(_usd(s['costUsd']), style: const TextStyle(color: Color(0xFFD14343), fontSize: 12.5))]),
                     ])),
@@ -637,9 +637,9 @@ class _ConversationUsage extends StatelessWidget {
           _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${r['preview'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
-            Text(r['instant'] == true ? (ar ? 'رد فوري بدون موديل' : 'Instant reply, no model') : '${r['model'] ?? ''}${r['fallback'] == true ? ' (${ar ? 'رجع للأساسي' : 'fell back'})' : ''} · ${_n(((r['input'] as num?) ?? 0) + ((r['output'] as num?) ?? 0))} ${ar ? 'توكن' : 'tokens'} · ${_usd(r['costUsd'])}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+            Text(r['instant'] == true ? (ar ? 'رد فوري بدون موديل' : 'Instant reply, no model') : '${r['model'] ?? ''}${r['fallback'] == true ? ' (${ar ? 'رجع للأساسي' : 'fell back'})' : ''} · ${_n(((r['input'] as num?) ?? 0) + ((r['output'] as num?) ?? 0))} ${ar ? 'توكن' : 'tokens'} · ${_usd(r['costUsd'])}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
             for (final c in ((r['calls'] as List?) ?? []).cast<Map<String, dynamic>>())
-              Padding(padding: const EdgeInsets.only(top: 3), child: Text('• ${((c['tools'] as List?) ?? []).isEmpty ? (ar ? 'الرد النهائي' : 'final answer') : (c['tools'] as List).join(', ')}  ${_n(c['in'])} in (${_n(c['cached'])} ${ar ? 'كاش' : 'cached'}) · ${_n(c['out'])} out', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace'))),
+              Padding(padding: const EdgeInsets.only(top: 3), child: Text('• ${((c['tools'] as List?) ?? []).isEmpty ? (ar ? 'الرد النهائي' : 'final answer') : (c['tools'] as List).join(', ')}  ${_n(c['in'])} in (${_n(c['cached'])} ${ar ? 'كاش' : 'cached'}) · ${_n(c['out'])} out', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 12, fontFamily: 'monospace'))),
           ])),
       ]);
     });
@@ -769,7 +769,7 @@ class _PlatformWhatsAppScreenState extends State<PlatformWhatsAppScreen> {
           if (enabled) Chip(visualDensity: VisualDensity.compact, label: Text(connected ? (ar ? 'مربوط' : 'Linked') : (ar ? 'في الانتظار' : 'Waiting')), backgroundColor: connected ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7)),
         ]),
         const SizedBox(height: 8),
-        Text(ar ? 'الرقم ده بيبعت أكواد التأكيد اللي بتثبت إن رقم الموبايل بتاع الشخص اللي بيسجل. مجاني ومربوط بكود QR. استخدم رقم مخصص.' : 'This number sends the one-time codes that prove a phone belongs to the person registering. It is free and linked with a QR code. Use a dedicated number.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+        Text(ar ? 'الرقم ده بيبعت أكواد التأكيد اللي بتثبت إن رقم الموبايل بتاع الشخص اللي بيسجل. مجاني ومربوط بكود QR. استخدم رقم مخصص.' : 'This number sends the one-time codes that prove a phone belongs to the person registering. It is free and linked with a QR code. Use a dedicated number.', style: const TextStyle(color: Color(0xFF55677A))),
         const SizedBox(height: 12),
         if (!enabled) FilledButton(onPressed: () async {
           Map<String, dynamic>? r;
@@ -822,7 +822,7 @@ class AuditScreen extends StatelessWidget {
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${r['action']}', textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w800, fontFamily: 'monospace', fontSize: 13)),
           const SizedBox(height: 2),
-          Text('${r['entityType'] ?? ''} · ${fmtDate('${r['occurredAt']}')}${r['tenantId'] != null ? ' · ${'${r['tenantId']}'.substring(0, 8)}' : ''}', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+          Text('${r['entityType'] ?? ''} · ${fmtDate('${r['occurredAt']}')}${r['tenantId'] != null ? ' · ${'${r['tenantId']}'.substring(0, 8)}' : ''}', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
         ]),
       ),
     );
@@ -877,7 +877,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [Expanded(child: Text(ar ? 'الدخول بخطوتين' : 'Two-step sign-in', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))), Chip(visualDensity: VisualDensity.compact, label: Text(on ? (ar ? 'شغّال' : 'On') : (ar ? 'مقفول' : 'Off')), backgroundColor: on ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7))]),
             const SizedBox(height: 8),
-            Text(ar ? 'بعد كلمة المرور بيطلب كود من 6 أرقام من تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator أو Authy)، فلو كلمة المرور اتسرقت لوحدها محدش يقدر يفتح حسابك.' : 'After your password it asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy), so a stolen password alone cannot open your account.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text(ar ? 'بعد كلمة المرور بيطلب كود من 6 أرقام من تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator أو Authy)، فلو كلمة المرور اتسرقت لوحدها محدش يقدر يفتح حسابك.' : 'After your password it asks for a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, Authy), so a stolen password alone cannot open your account.', style: const TextStyle(color: Color(0xFF55677A))),
             const SizedBox(height: 12),
             if (!on && setup == null) FilledButton(onPressed: () async {
               Map<String, dynamic>? r;
@@ -889,7 +889,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
               Center(child: Container(color: Colors.white, padding: const EdgeInsets.all(8), child: QrImageView(data: '${setup['otpauthUri']}', size: 200))),
               const SizedBox(height: 6),
               OutlinedButton(onPressed: () => launch('${setup['otpauthUri']}'), child: Text(ar ? 'افتح في تطبيق المصادقة' : 'Open in authenticator')),
-              Row(children: [Expanded(child: SelectableText('${setup['secret']}', textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: 'monospace'))), IconButton(icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: '${setup['secret']}')); toast(context, ar ? 'اتنسخ' : 'Copied'); })]),
+              Row(children: [Expanded(child: SelectableText('${setup['secret']}', textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: 'monospace'))), IconButton(tooltip: AppLocale.isAr ? 'نسخ' : 'Copy', icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: '${setup['secret']}')); toast(context, ar ? 'اتنسخ' : 'Copied'); })]),
               TextField(controller: _code, keyboardType: TextInputType.number, maxLength: 8, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: ar ? 'كود من 6 أرقام' : '6-digit code')),
               Row(children: [
                 Expanded(child: FilledButton(onPressed: () async {
@@ -916,7 +916,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
           _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(ar ? 'تسجيل الخروج من كل الأجهزة' : 'Sign out everywhere', style: const TextStyle(fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            Text(ar ? 'ضاع تليفون أو دخلت من جهاز مشترك؟ ده بيخرّج حسابك من كل الأجهزة خلال دقايق، وبعدها هتحتاج تدخل تاني هنا.' : 'Lost a phone or used a shared device? This signs your account out on every device within minutes, and you will sign in again here.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text(ar ? 'ضاع تليفون أو دخلت من جهاز مشترك؟ ده بيخرّج حسابك من كل الأجهزة خلال دقايق، وبعدها هتحتاج تدخل تاني هنا.' : 'Lost a phone or used a shared device? This signs your account out on every device within minutes, and you will sign in again here.', style: const TextStyle(color: Color(0xFF55677A))),
             const SizedBox(height: 10),
             OutlinedButton(onPressed: () async {
               if (!await _confirm(context, ar ? 'تخرّج حسابك من كل الأجهزة؟' : 'Sign your account out on every device?') || !mounted) return;

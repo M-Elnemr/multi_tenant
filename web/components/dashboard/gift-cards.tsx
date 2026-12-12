@@ -64,7 +64,7 @@ function Cards() {
       </div>
       <Panel className="space-y-4 p-5">
         <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setQuery(q.trim()); }}>
-          <Select value={status} onChange={(e) => setStatus(e.target.value)} className="max-w-[180px]">
+          <Select aria-label={t("a11y.status")} value={status} onChange={(e) => setStatus(e.target.value)} className="max-w-[180px]">
             <option value="">{t("gc.all")}</option><option value="PENDING">{t("gc.sPENDING")}</option><option value="ACTIVE">{t("gc.sACTIVE")}</option><option value="VOID">{t("gc.sVOID")}</option>
           </Select>
           <Input className="max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("gc.searchPh")} />

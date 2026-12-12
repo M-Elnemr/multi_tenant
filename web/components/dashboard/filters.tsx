@@ -93,7 +93,7 @@ export function ActiveFilters({ items, onClearAll }: { items: { key: string; lab
 /** Search box with an icon, used at the start of every filter row. */
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <label className="relative block min-w-0 flex-1 sm:min-w-[220px]">
+    <label className="relative block min-w-0 flex-1 basis-full sm:basis-0 sm:min-w-[220px]">
       <Icon name="search" className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 ltr:left-3.5 rtl:right-3.5" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} type="search"
         className="min-h-11 w-full rounded-xl border border-slate-200 bg-white py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand focus:ring-4 focus:ring-brand/15 ltr:pl-10 ltr:pr-3 rtl:pl-3 rtl:pr-10" />

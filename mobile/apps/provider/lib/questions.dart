@@ -56,11 +56,11 @@ class _QuestionsScreenState extends State<QuestionsScreen> {
               child: list.isEmpty
                   ? ListView(children: [Padding(padding: const EdgeInsets.all(40), child: Center(child: Text(ar ? 'مفيش أسئلة هنا.' : 'No questions here.')))])
                   : ListView(padding: const EdgeInsets.all(12), children: [
-                      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(ar ? 'أسئلة المساعد ماقدرش يجاوبها. جاوب مرة واحدة والمساعد هيبعت إجابتك للعميل في نفس المحادثة.' : 'Questions the assistant could not answer. Answer once and the assistant sends it to the customer in the same chat.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+                      Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(ar ? 'أسئلة المساعد ماقدرش يجاوبها. جاوب مرة واحدة والمساعد هيبعت إجابتك للعميل في نفس المحادثة.' : 'Questions the assistant could not answer. Answer once and the assistant sends it to the customer in the same chat.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
                       for (final q in list)
                         Card(
                           child: ListTile(
-                            title: Row(children: [Expanded(child: Text(_who(q, ar), style: const TextStyle(fontWeight: FontWeight.w800))), Text(_channel(q['channel'], ar), style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D)))]),
+                            title: Row(children: [Expanded(child: Text(_who(q, ar), style: const TextStyle(fontWeight: FontWeight.w800))), Text(_channel(q['channel'], ar), style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))]),
                             subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text('${q['question']}', maxLines: 3, overflow: TextOverflow.ellipsis)),
                             trailing: const Icon(Icons.chevron_right_rounded),
                             onTap: () async {
@@ -137,8 +137,8 @@ class _QuestionDetailState extends State<QuestionDetail> {
           ? Center(child: _error != null ? Text(errorText(_error!)) : const CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
               Row(children: [
-                Expanded(child: Text(_channel(q['channel'], ar), style: const TextStyle(color: Color(0xFF6B7C8D)))),
-                if (q['customerName'] != null && q['customerPhone'] != null) Directionality(textDirection: TextDirection.ltr, child: Text('${q['customerPhone']}', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+                Expanded(child: Text(_channel(q['channel'], ar), style: const TextStyle(color: Color(0xFF55677A)))),
+                if (q['customerName'] != null && q['customerPhone'] != null) Directionality(textDirection: TextDirection.ltr, child: Text('${q['customerPhone']}', style: const TextStyle(color: Color(0xFF55677A)))),
               ]),
               const SizedBox(height: 10),
               if (_maps(q['messages']).isNotEmpty) ...[
@@ -177,7 +177,7 @@ class _QuestionDetailState extends State<QuestionDetail> {
                 Text(ar ? 'إجابتك' : 'Your answer', style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 TextField(controller: _answer, minLines: 3, maxLines: 6, maxLength: 1500, decoration: InputDecoration(hintText: ar ? 'اكتب الإجابة بأسلوبك...' : 'Write the answer in your own words...', border: const OutlineInputBorder())),
-                Text(ar ? 'المساعد هيصيغ إجابتك ويبعتها للعميل في نفس المحادثة وبعدين يكمل الكلام معاه.' : 'The assistant words your answer, sends it to the customer in the same chat, and then continues the conversation.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+                Text(ar ? 'المساعد هيصيغ إجابتك ويبعتها للعميل في نفس المحادثة وبعدين يكمل الكلام معاه.' : 'The assistant words your answer, sends it to the customer in the same chat, and then continues the conversation.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(child: FilledButton(onPressed: _busy ? null : () => _act(() async { await widget.ctx.api.post('store/ai/questions/${widget.id}/answer', {'answer': _answer.text}); _answer.clear(); }), child: Text(ar ? 'ابعت الإجابة للعميل' : 'Send the answer to the customer'))),

@@ -57,13 +57,13 @@ export default function Hours() {
                   <span className="flex w-36 items-center gap-2.5 text-[13.5px] font-semibold text-ink"><Switch size="sm" disabled={!write} label={dayName(w)} checked={rows.length > 0} onChange={(on) => set(on ? [...list, { weekday: w, start: "11:00", end: "17:00" }] : list.filter((x) => x.weekday !== w))} />{dayName(w)}</span>
                   {rows.length === 0 ? <span className="text-sm text-faint">{t("lw.hours.closed")}</span> : rows.map(({ h, i }) => (
                     <div key={i} data-field={`hours[${i}].start`} className={`flex items-center gap-1 rounded-[10px] bg-surface p-1 ring-1 ring-line ${fe.errUnder(`hours[${i}]`) ? "!ring-2 !ring-red-400" : ""}`}>
-                      <Input type="time" dir="ltr" disabled={!write} className="!w-[6.5rem] !py-1.5" value={h.start} onChange={(e) => set(list.map((x, k) => (k === i ? { ...x, start: e.target.value } : x)))} />
+                      <Input type="time" aria-label={`${dayName(w)}: ${t("a11y.timeFrom")}`} dir="ltr" disabled={!write} className="!w-[6.5rem] !py-1.5" value={h.start} onChange={(e) => set(list.map((x, k) => (k === i ? { ...x, start: e.target.value } : x)))} />
                       <span className="text-faint">–</span>
-                      <Input type="time" dir="ltr" disabled={!write} className="!w-[6.5rem] !py-1.5" value={h.end} onChange={(e) => set(list.map((x, k) => (k === i ? { ...x, end: e.target.value } : x)))} />
+                      <Input type="time" aria-label={`${dayName(w)}: ${t("a11y.timeTo")}`} dir="ltr" disabled={!write} className="!w-[6.5rem] !py-1.5" value={h.end} onChange={(e) => set(list.map((x, k) => (k === i ? { ...x, end: e.target.value } : x)))} />
                       {write && <button type="button" aria-label={t("common.remove")} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:text-red-600 pointer-coarse:h-11 pointer-coarse:w-11" onClick={() => set(list.filter((_, k) => k !== i))}><Icon name="close" className="h-4 w-4" /></button>}
                     </div>
                   ))}
-                  {write && rows.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2 hover:text-ink" onClick={() => set([...list, { weekday: w, start: "18:00", end: "21:00" }])}><Icon name="plus" className="h-3.5 w-3.5" />{t("lw.hours.addWindow")}</button>}
+                  {write && rows.length > 0 && <button type="button" className="inline-flex min-h-9 items-center gap-1 px-1 text-xs font-semibold text-ink-2 hover:text-ink" onClick={() => set([...list, { weekday: w, start: "18:00", end: "21:00" }])}><Icon name="plus" className="h-3.5 w-3.5" />{t("lw.hours.addWindow")}</button>}
                   {rows.map(({ i }) => fe.errUnder(`hours[${i}]`) && <p key={"e" + i} className="w-full text-xs font-medium text-red-600">{fe.errUnder(`hours[${i}]`)}</p>)}
                 </div>
               );

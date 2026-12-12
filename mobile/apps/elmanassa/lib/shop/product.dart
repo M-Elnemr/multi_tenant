@@ -82,7 +82,7 @@ class _ProductPageState extends State<ProductPage> {
                 Container(decoration: BoxDecoration(border: Border.all(color: cs.outlineVariant), borderRadius: BorderRadius.circular(30)), child: Row(children: [
                   IconButton(onPressed: qty > 1 ? () => setState(() => qty--) : null, icon: const Icon(Icons.remove)),
                   Text('$qty', style: const TextStyle(fontWeight: FontWeight.w900)),
-                  IconButton(onPressed: qty < ((v['available'] as num?) ?? 1).toInt().clamp(1, 99) ? () => setState(() => qty++) : null, icon: const Icon(Icons.add)),
+                  IconButton(tooltip: AppLocale.isAr ? 'إضافة' : 'Add', onPressed: qty < ((v['available'] as num?) ?? 1).toInt().clamp(1, 99) ? () => setState(() => qty++) : null, icon: const Icon(Icons.add)),
                 ])),
                 const SizedBox(width: 12),
                 Expanded(child: FilledButton.icon(

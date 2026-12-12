@@ -407,7 +407,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
     final used = _opts.map((o) => o.kind).toSet();
     return Card(key: _fe.key('options'), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(isAr ? 'الخيارات (لون، مقاس...)' : 'Options (colour, size...)', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-      if (!isNew) Padding(padding: const EdgeInsets.only(top: 4), child: Text(isAr ? 'أضف أو احذف لونًا أو مقاسًا؛ التركيبات المحذوفة تُخفى ولا تُمسح.' : 'Add or remove a colour or size; removed combinations are hidden, not deleted.', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D)))),
+      if (!isNew) Padding(padding: const EdgeInsets.only(top: 4), child: Text(isAr ? 'أضف أو احذف لونًا أو مقاسًا؛ التركيبات المحذوفة تُخفى ولا تُمسح.' : 'Add or remove a colour or size; removed combinations are hidden, not deleted.', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))),
       if (_fe.under('options') != null) Text(_fe.under('options')!, style: const TextStyle(color: Color(0xFFD14343), fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),
       for (var i = 0; i < _opts.length; i++) _optionEditor(context, i, isAr),
@@ -444,7 +444,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (combos[i].isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(children: [
               Expanded(child: Text(combos[i].values.join(' / '), style: const TextStyle(fontWeight: FontWeight.w800))),
-              if (isNewRow) Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0x221E9E5A), borderRadius: BorderRadius.circular(6)), child: Text(isAr ? 'جديد' : 'NEW', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF1E9E5A)))),
+              if (isNewRow) Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0x221E9E5A), borderRadius: BorderRadius.circular(6)), child: Text(isAr ? 'جديد' : 'NEW', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF1E9E5A)))),
             ])),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(flex: 3, child: tf(r['sku']!, 'SKU', ltr: true, fe: _fe, field: 'variants[$i].sku')),
@@ -480,7 +480,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text(o.kind == 'COLOR' ? (isAr ? 'اللون' : 'Colour') : o.kind == 'SIZE' ? (isAr ? 'المقاس' : 'Size') : (isAr ? 'خيار آخر' : 'Other option'), style: const TextStyle(fontWeight: FontWeight.w800))),
-          IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _opts.removeAt(i))),
+          IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', visualDensity: VisualDensity.compact, icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _opts.removeAt(i))),
         ]),
         if (o.kind == 'COLOR') Wrap(spacing: 6, runSpacing: 6, children: [
           for (final c in colors) FilterChip(
@@ -543,7 +543,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
         Text('${isAr ? 'الصور' : 'Pictures'} (${media.length}/10)', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         if (_editColors(d, isAr).isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(isAr ? 'اختر لونًا تحت كل صورة لتظهر للعميل عند اختياره هذا اللون.' : 'Pick a colour under a picture so shoppers see it when they choose that colour.', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+          Text(isAr ? 'اختر لونًا تحت كل صورة لتظهر للعميل عند اختياره هذا اللون.' : 'Pick a colour under a picture so shoppers see it when they choose that colour.', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
           Row(children: [
             Text(isAr ? 'الصورة الجديدة للون: ' : 'New picture is for: ', style: const TextStyle(fontSize: 13)),
             Expanded(child: _colorPicker(isAr, _editColors(d, isAr), _newColor, (v) => setState(() => _newColor = v))),
@@ -554,12 +554,12 @@ class _ProductFormPageState extends State<ProductFormPage> {
           for (var i = 0; i < media.length; i++) SizedBox(width: 92, child: Column(children: [
             Stack(children: [
               ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(_mediaUrl(ctx, media[i]) ?? '', width: 92, height: 92, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 92, height: 92, child: Icon(Icons.image_not_supported_outlined)))),
-              if (i == 0) PositionedDirectional(top: 4, start: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF1E9E5A), borderRadius: BorderRadius.circular(8)), child: Text(isAr ? 'رئيسية' : 'Main', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)))),
+              if (i == 0) PositionedDirectional(top: 4, start: 4, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFF1E9E5A), borderRadius: BorderRadius.circular(8)), child: Text(isAr ? 'رئيسية' : 'Main', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)))),
             ]),
             if (_editColors(d, isAr).isNotEmpty) _colorPicker(isAr, _editColors(d, isAr), '${media[i]['optionValue'] ?? ''}', (v) async { if (await run(context, () => ctx.api.put('store/products/${widget.id}/media/${media[i]['id']}/color', {'value': v}))) await _reloadDetail(); }),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               if (i > 0) IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.star_rounded, size: 20), onPressed: () async { if (await run(context, () => ctx.api.put('store/products/${widget.id}/media/order', {'ids': [media[i]['id']]}))) await _reloadDetail(); }),
-              IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline, size: 20), onPressed: () async { if (await run(context, () => ctx.api.delete('store/products/${widget.id}/media/${media[i]['id']}'))) await _reloadDetail(); }),
+              IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', visualDensity: VisualDensity.compact, icon: const Icon(Icons.delete_outline, size: 20), onPressed: () async { if (await run(context, () => ctx.api.delete('store/products/${widget.id}/media/${media[i]['id']}'))) await _reloadDetail(); }),
             ]),
           ])),
           if (media.length < 10) InkWell(
@@ -642,7 +642,7 @@ class CouponsScreen extends StatelessWidget {
                 subtitle: Text('${items[i]['discountType'] == 'PERCENT' ? '${items[i]['value']}%' : s.money(items[i]['value'] as num, ctx.currency)} · ${ar ? 'استخدم' : 'used'} ${items[i]['redemptions']}${items[i]['maxRedemptions'] != null ? ' / ${items[i]['maxRedemptions']}' : ''}'),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   Switch(value: items[i]['isActive'] == true, onChanged: (v) async { if (await run(context, () => ctx.api.put('store/coupons/${items[i]['id']}/active', {'active': v}))) await reload(); }),
-                  IconButton(icon: const Icon(Icons.delete_outline), onPressed: () async { if (await confirm(context, ar ? 'حذف الكوبون؟' : 'Delete this coupon?') && context.mounted && await run(context, () => ctx.api.delete('store/coupons/${items[i]['id']}'))) await reload(); }),
+                  IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () async { if (await confirm(context, ar ? 'حذف الكوبون؟' : 'Delete this coupon?') && context.mounted && await run(context, () => ctx.api.delete('store/coupons/${items[i]['id']}'))) await reload(); }),
                 ]),
               ))),
             if (items.isEmpty) emptyState(ar ? 'لا توجد كوبونات' : 'No coupons'),

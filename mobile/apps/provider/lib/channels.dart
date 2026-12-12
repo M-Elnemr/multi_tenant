@@ -162,7 +162,7 @@ class _Stat extends StatelessWidget {
   final String? hint;
   @override
   Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12)),
+        Text(label, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
         const SizedBox(height: 6),
         FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22))),
         if (hint != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(hint!, style: const TextStyle(color: Color(0xFFD98200), fontSize: 12, fontWeight: FontWeight.w700))),
@@ -292,7 +292,7 @@ class _Platforms extends StatelessWidget {
         Row(children: [
           _mark('${a['provider']}', '${a['name']}', size: 44),
           const SizedBox(width: 10),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${a['name']} ${_flags[a['country']] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('${a['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12))])),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${a['name']} ${_flags[a['country']] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('${a['label']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12))])),
           StatusPill(a['status'] == 'ERROR' ? 'REJECTED' : 'ACTIVE'),
         ]),
         if (a['status'] == 'ERROR' && a['lastError'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${a['lastError']}', style: const TextStyle(color: Color(0xFFD14343), fontSize: 13))),
@@ -556,7 +556,7 @@ class _Campaigns extends StatelessWidget {
         if (list.isEmpty) emptyState(ar ? 'لا توجد حملات بعد' : 'No campaigns yet'),
         for (final c in list) Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Expanded(child: Text('${c['name']}', style: const TextStyle(fontWeight: FontWeight.w900))), StatusPill(switch ('${c['status']}') { 'ACTIVE' => 'ACTIVE', 'FAILED' => 'CANCELLED', 'ENDED' => 'DONE', _ => 'DRAFT' })]),
-          Text('${s.money(c['dailyBudgetMinor'] as num, '${c['currency']}')} ${ar ? 'يومياً' : 'per day'}', style: const TextStyle(color: Color(0xFF6B7C8D))),
+          Text('${s.money(c['dailyBudgetMinor'] as num, '${c['currency']}')} ${ar ? 'يومياً' : 'per day'}', style: const TextStyle(color: Color(0xFF55677A))),
           if ((c['insights'] as Map?)?.isNotEmpty == true) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${ar ? 'وصول' : 'Reach'} ${(c['insights'] as Map)['reach'] ?? '-'} · ${ar ? 'نقرات' : 'Clicks'} ${(c['insights'] as Map)['clicks'] ?? '-'} · ${ar ? 'مصروف' : 'Spent'} ${(c['insights'] as Map)['spend'] ?? '-'}')),
           if (c['lastError'] != null) Text('${c['lastError']}', style: const TextStyle(color: Color(0xFFD14343), fontSize: 12)),
           if (ctx.canWrite('marketing')) Wrap(spacing: 8, children: [
@@ -601,7 +601,7 @@ class _PublishScreenState extends State<PublishScreen> {
           final accounts = _maps(plan['accounts']);
           if (accounts.isEmpty) return ListView(padding: const EdgeInsets.all(24), children: [emptyState(ar ? 'اربط سوقاً أو منصة متاجر لتبيع المنتج هناك أيضاً.' : 'Connect a marketplace or store platform to sell this product there too.'), FilledButton(onPressed: () async { if (await openConnect(context, ctx, carrier: false)) reload(); }, child: Text(ar ? 'اربط منصة' : 'Connect a platform'))]);
           return ListView(padding: const EdgeInsets.all(16), children: [
-            Text(ar ? 'لكل منصة سعرها وكميتها الخاصة.' : 'Each platform has its own price and quantity.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+            Text(ar ? 'لكل منصة سعرها وكميتها الخاصة.' : 'Each platform has its own price and quantity.', style: const TextStyle(color: Color(0xFF55677A))),
             for (final a in accounts) Builder(builder: (_) {
               final id = '${a['id']}';
               final listings = _maps(a['listings']);

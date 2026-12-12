@@ -173,7 +173,7 @@ class _BookingPageState extends State<BookingPage> {
       appBar: AppBar(title: Text(isAr ? 'حجز جديد' : 'New booking')),
       body: _error != null ? Center(child: Text(errorText(_error!))) : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 100), children: [
         sectionTitle(isAr ? 'المريض' : 'Patient'),
-        if (_patient != null) Card(child: ListTile(leading: const Icon(Icons.person_rounded), title: Text('${_patient!['firstName']} ${_patient!['lastName'] ?? ''}'.trim(), style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('${_patient!['patientCode'] ?? ''}'), trailing: IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _patient = null))))
+        if (_patient != null) Card(child: ListTile(leading: const Icon(Icons.person_rounded), title: Text('${_patient!['firstName']} ${_patient!['lastName'] ?? ''}'.trim(), style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text('${_patient!['patientCode'] ?? ''}'), trailing: IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => _patient = null))))
         else ...[
           TextField(controller: _q, onChanged: _search, decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: isAr ? 'ابحث بالاسم أو الهاتف أو الكود' : 'Name, phone or code')),
           for (final p in _patients) ListTile(
@@ -196,7 +196,7 @@ class _BookingPageState extends State<BookingPage> {
         ),
         sectionTitle(isAr ? 'المواعيد المتاحة' : 'Free slots'),
         if (_slots == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
-        else if (_slots!.isEmpty) Text(isAr ? 'لا توجد مواعيد متاحة في هذا اليوم.' : 'No free slots on this day.', style: const TextStyle(color: Color(0xFF6B7C8D)))
+        else if (_slots!.isEmpty) Text(isAr ? 'لا توجد مواعيد متاحة في هذا اليوم.' : 'No free slots on this day.', style: const TextStyle(color: Color(0xFF55677A)))
         else Wrap(spacing: 8, runSpacing: 8, children: [
           for (final s in _slots!) ChoiceChip(
             label: Text(_slotLabel(s)),
@@ -317,7 +317,7 @@ Future<Map<String, dynamic>?> existingPatientSheet(BuildContext c, Ctx ctx) asyn
               color: Theme.of(sheet).colorScheme.primary.withValues(alpha: 0.07),
               child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${f['displayName']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                Text('${f['publicId']}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF6B7C8D), letterSpacing: 2, fontWeight: FontWeight.w700)),
+                Text('${f['publicId']}', textDirection: TextDirection.ltr, style: const TextStyle(color: Color(0xFF55677A), letterSpacing: 2, fontWeight: FontWeight.w700)),
                 if (f['alreadyInClinic'] == true) Padding(padding: const EdgeInsets.only(top: 8), child: Text(isAr ? 'هذا المريض موجود بالفعل في عيادتك.' : 'This patient is already in your clinic.', style: const TextStyle(color: Color(0xFF1E9E5A), fontWeight: FontWeight.w800))),
               ])),
             ),

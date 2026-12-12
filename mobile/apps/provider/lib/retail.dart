@@ -37,7 +37,7 @@ Widget channelChip(Map<String, dynamic> o, bool ar) {
   return Chip(
     visualDensity: VisualDensity.compact, padding: EdgeInsets.zero, backgroundColor: _channelColors[c],
     avatar: Icon(_channelIcons[c], size: 14, color: Colors.black87),
-    label: Text(kChannels[c]![ar ? 0 : 1], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.black87)),
+    label: Text(kChannels[c]![ar ? 0 : 1], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.black87)),
   );
 }
 
@@ -49,7 +49,7 @@ Widget riskChip(Map<String, dynamic> o, bool ar) {
   return Padding(padding: const EdgeInsetsDirectional.only(start: 6), child: Chip(
     visualDensity: VisualDensity.compact, padding: EdgeInsets.zero,
     backgroundColor: high ? const Color(0xFFFEE2E2) : const Color(0xFFFEF3C7),
-    label: Text('${high ? (ar ? 'خطورة عالية' : 'High risk') : (ar ? 'خطورة متوسطة' : 'Medium risk')}${held ? (ar ? ' · موقوف' : ' · held') : ''}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: high ? const Color(0xFF991B1B) : const Color(0xFF92400E))),
+    label: Text('${high ? (ar ? 'خطورة عالية' : 'High risk') : (ar ? 'خطورة متوسطة' : 'Medium risk')}${held ? (ar ? ' · موقوف' : ' · held') : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: high ? const Color(0xFF991B1B) : const Color(0xFF92400E))),
   ));
 }
 
@@ -134,7 +134,7 @@ class InvoiceScreen extends StatelessWidget {
               if ((v['vatPercent'] as num? ?? 0) > 0) kv('VAT ${v['vatPercent']}%', v['vatIncluded'] == true ? '${ar ? 'شامل' : 'included'} ${m(v['vatMinor'])}' : (ar ? 'غير مضافة' : 'not added')),
               if (v['reason'] != null) kv(ar ? 'السبب' : 'Reason', '${v['reason']}'),
             ]))),
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text(ar ? 'للطباعة استخدم لوحة التحكم على الموقع.' : 'To print, use the dashboard on the website.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text(ar ? 'للطباعة استخدم لوحة التحكم على الموقع.' : 'To print, use the dashboard on the website.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
           ]);
         },
       ),
@@ -332,7 +332,7 @@ class _SellViewState extends State<_SellView> {
                 return ListTile(dense: true, enabled: true, onTap: () => onSelected(o),
                   title: Text('${o['name']}${o['variantLabel'] != null ? ' · ${o['variantLabel']}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: out ? Colors.grey : null)),
                   subtitle: Text('${o['sku'] ?? ''}${o['barcode'] != null ? ' · ${o['barcode']}' : ''}', textDirection: TextDirection.ltr, textAlign: TextAlign.start),
-                  trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(S.of(c).money(o['priceMinor'] as num, '${o['currency']}'), style: const TextStyle(fontWeight: FontWeight.w800)), Text('${ar ? 'مخزون' : 'stock'} ${o['available']}', style: const TextStyle(fontSize: 11))]));
+                  trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text(S.of(c).money(o['priceMinor'] as num, '${o['currency']}'), style: const TextStyle(fontWeight: FontWeight.w800)), Text('${ar ? 'مخزون' : 'stock'} ${o['available']}', style: const TextStyle(fontSize: 12))]));
               },
             )))),
           ))),
@@ -458,7 +458,7 @@ class _ReturnViewState extends State<_ReturnView> {
           Row(children: [Expanded(child: Text('${_order!['orderNumber']}', textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))), IconButton(onPressed: _camera, icon: const Icon(Icons.qr_code_scanner_rounded))]),
           Text('${_order!['customerNameSnapshot']} · ${s.money(_order!['totalMinor'] as num, cur)}'),
           if (_order!['canReturn'] != true) Padding(padding: const EdgeInsets.only(top: 8), child: Text(ar ? 'الإرجاع للطلبات المسلّمة اللي لسه فيها قطع.' : 'Only delivered orders with pieces left can have items returned.', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700)))
-          else Padding(padding: const EdgeInsets.only(top: 6), child: Text(ar ? 'امسح كل قطعة رجعت أو اضغط +' : 'Scan each returned piece, or tap +', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+          else Padding(padding: const EdgeInsets.only(top: 6), child: Text(ar ? 'امسح كل قطعة رجعت أو اضغط +' : 'Scan each returned piece, or tap +', style: const TextStyle(color: Color(0xFF55677A)))),
         ]))),
         for (final l in _items) Card(child: ListTile(
           title: Text('${l['name']}${l['variantName'] != null ? ' · ${l['variantName']}' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -603,7 +603,7 @@ class _PurchasingScreenState extends State<PurchasingScreen> {
           )),
           const SizedBox(height: 12),
           Text(ar ? 'الموردين' : 'Suppliers', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          for (final x in sups) ListTile(contentPadding: EdgeInsets.zero, title: Text('${x['name']}'), subtitle: Text('${x['phone'] ?? ''}', textDirection: TextDirection.ltr), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _do(() async { await api.delete('store/suppliers/${x['id']}'); }))),
+          for (final x in sups) ListTile(contentPadding: EdgeInsets.zero, title: Text('${x['name']}'), subtitle: Text('${x['phone'] ?? ''}', textDirection: TextDirection.ltr), trailing: IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _do(() async { await api.delete('store/suppliers/${x['id']}'); }))),
           TextButton.icon(icon: const Icon(Icons.add), label: Text(ar ? 'إضافة مورد' : 'Add supplier'), onPressed: () async {
             final n = TextEditingController(), ph = TextEditingController();
             final ok = await showDialog<bool>(context: context, builder: (dlg) => AlertDialog(
@@ -646,17 +646,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
     String pct(num n, num d) => d == 0 ? '-' : '${(n * 100 / d).round()}%';
     String? delta(num cur, num prev) => prev == 0 ? (cur == 0 ? null : (ar ? 'جديد' : 'new')) : '${cur >= prev ? '+' : ''}${((cur - prev) * 100 / prev).round()}%';
     Widget tile(String t, String v, {String? h, bool? up}) => Expanded(child: Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-          Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7C8D))),
+          Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
           const SizedBox(height: 4),
           FittedBox(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17))),
-          if (h != null) Text(h, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: up == null ? const Color(0xFF6B7C8D) : (up ? const Color(0xFF15803D) : const Color(0xFFB91C1C)))),
+          if (h != null) Text(h, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: up == null ? const Color(0xFF55677A) : (up ? const Color(0xFF15803D) : const Color(0xFFB91C1C)))),
         ]))));
     Widget head(String t) => Padding(padding: const EdgeInsets.only(top: 14, bottom: 6), child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)));
     Widget bars(List<Map<String, dynamic>> rows, String Function(Map<String, dynamic>) label) {
       final max = rows.fold<num>(1, (n, r) => (r['revenueMinor'] as num) > n ? r['revenueMinor'] as num : n);
-      if (rows.isEmpty) return Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'لا توجد مبيعات في الفترة دي لسه.' : 'No sales in this period yet.', style: const TextStyle(color: Color(0xFF6B7C8D))));
+      if (rows.isEmpty) return Padding(padding: const EdgeInsets.all(8), child: Text(ar ? 'لا توجد مبيعات في الفترة دي لسه.' : 'No sales in this period yet.', style: const TextStyle(color: Color(0xFF55677A))));
       return Column(children: [for (final r in rows) Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Column(children: [
-        Row(children: [Expanded(child: Text(label(r), maxLines: 1, overflow: TextOverflow.ellipsis)), Text(m(r['revenueMinor']), style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(width: 6), Text('${r['orders'] ?? r['units']}', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7C8D)))]),
+        Row(children: [Expanded(child: Text(label(r), maxLines: 1, overflow: TextOverflow.ellipsis)), Text(m(r['revenueMinor']), style: const TextStyle(fontWeight: FontWeight.w800)), const SizedBox(width: 6), Text('${r['orders'] ?? r['units']}', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))]),
         const SizedBox(height: 3),
         ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: ((r['revenueMinor'] as num) / max).toDouble().clamp(0.02, 1.0), minHeight: 7, backgroundColor: const Color(0xFFE8EEF4))),
       ]))]);
@@ -698,7 +698,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   tile(ar ? 'متوسط الطلب' : 'Average order', m(cur['aovMinor']), h: delta(cur['aovMinor'] as num, prev['aovMinor'] as num), up: (cur['aovMinor'] as num) >= (prev['aovMinor'] as num)),
                   tile(ar ? 'العملاء' : 'Customers', '${cur['customers']}', h: delta(cur['customers'] as num, prev['customers'] as num), up: (cur['customers'] as num) >= (prev['customers'] as num)),
                 ]),
-                Text(ar ? 'مقارنة بالفترة اللي قبلها' : 'Compared with the period before', style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7C8D))),
+                Text(ar ? 'مقارنة بالفترة اللي قبلها' : 'Compared with the period before', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
                 head(ar ? 'الإيراد يوميًا' : 'Revenue by day'),
                 Card(child: Padding(padding: const EdgeInsets.all(12), child: SizedBox(height: 150, child: CustomPaint(painter: _TrendPainter([for (final t in trend) (t['revenueMinor'] as num).toDouble()], Theme.of(context).colorScheme.primary), size: Size.infinite)))),
                 head(ar ? 'الأكثر مبيعًا' : 'Best sellers'),
@@ -718,18 +718,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 head(ar ? 'الأكثر مبيعًا' : 'Best sellers'),
                 bars([for (final p in _maps(o['topProducts'])) {...p, 'orders': '${p['units']} ${ar ? 'قطعة' : 'units'}'}], (r) => '${r['name']}'),
                 head(ar ? 'على وشك النفاد' : 'Running low'),
-                if (low.isEmpty) Text(ar ? 'مفيش حاجة على وشك النفاد.' : 'Nothing is running low.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+                if (low.isEmpty) Text(ar ? 'مفيش حاجة على وشك النفاد.' : 'Nothing is running low.', style: const TextStyle(color: Color(0xFF55677A))),
                 for (final x in low) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${x['name']}', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text('${x['sku']}', textDirection: TextDirection.ltr, textAlign: TextAlign.start), trailing: Text('${x['available']}', style: TextStyle(fontWeight: FontWeight.w900, color: (x['available'] as num) <= 0 ? const Color(0xFFB91C1C) : const Color(0xFFB45309)))),
                 head(ar ? 'هامش الربح' : 'Margin'),
                 Row(children: [tile(ar ? 'الإيراد' : 'Revenue', m(g['totalRevenueMinor'])), tile(ar ? 'الهامش' : 'Margin', m(g['totalMarginMinor'])), tile('%', '${g['marginPercent']}%')]),
-                Text(ar ? 'المنتجات بدون سعر تكلفة مش داخلة في الإجمالي.' : 'Products without a cost price are not counted in the totals.', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+                Text(ar ? 'المنتجات بدون سعر تكلفة مش داخلة في الإجمالي.' : 'Products without a cost price are not counted in the totals.', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
                 for (final p in _maps(g['products']).take(15)) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('${p['name']}', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text('${p['units']} ${ar ? 'قطعة' : 'units'} · ${m(p['revenueMinor'])}'), trailing: Text(p['marginPercent'] == null ? (ar ? 'بدون تكلفة' : 'No cost') : '${p['marginPercent']}%', style: const TextStyle(fontWeight: FontWeight.w800))),
               ]);
             case 'customers':
               children.addAll([
                 Row(children: [tile(ar ? 'العملاء' : 'Customers', '${cur['customers']}', h: delta(cur['customers'] as num, prev['customers'] as num), up: (cur['customers'] as num) >= (prev['customers'] as num)), tile(ar ? 'جدد' : 'New', '${mix['newCustomers']}'), tile(ar ? 'راجعين' : 'Returning', '${mix['returningCustomers']}', h: pct(mix['returningCustomers'] as num, (mix['newCustomers'] as num) + (mix['returningCustomers'] as num)))]),
                 head(ar ? 'رجوع العملاء' : 'Customer cohorts'),
-                Text(ar ? 'من اللي طلبوا أول مرة في شهر، كام واحد رجع بعد شهر وشهرين وتلاتة.' : 'Of the customers who first ordered in a month, how many came back after 1, 2 and 3 months.', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+                Text(ar ? 'من اللي طلبوا أول مرة في شهر، كام واحد رجع بعد شهر وشهرين وتلاتة.' : 'Of the customers who first ordered in a month, how many came back after 1, 2 and 3 months.', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
                 for (final c in cohorts) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(fmtDate(c['month'] as String?, time: false)), subtitle: Text('${c['customers']} ${ar ? 'عميل جديد' : 'new'} · ${c['back1']} / ${c['back2']} / ${c['back3']}')),
               ]);
             default:
@@ -801,7 +801,7 @@ class _CodGuardCardState extends State<CodGuardCard> {
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(ar ? 'حارس الدفع عند الاستلام' : 'Cash-on-delivery guard', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       const SizedBox(height: 4),
-      Text(ar ? 'كل أوردر دفع عند الاستلام بياخد درجة خطورة. وممكن توقف الأوردرات الخطرة لحد ما تأكدها.' : 'Every cash-on-delivery order gets a risk score. Risky orders can be held until you confirm them.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+      Text(ar ? 'كل أوردر دفع عند الاستلام بياخد درجة خطورة. وممكن توقف الأوردرات الخطرة لحد ما تأكدها.' : 'Every cash-on-delivery order gets a risk score. Risky orders can be held until you confirm them.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
       const SizedBox(height: 8),
       Row(children: [
         Expanded(child: _num(ar ? 'خطورة عالية' : 'High risk', '${g['high']}', const Color(0xFFFEE2E2))),
@@ -815,7 +815,7 @@ class _CodGuardCardState extends State<CodGuardCard> {
     ])));
   }
 
-  Widget _num(String l, String v, Color c) => Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(12)), child: Column(children: [Text(l, style: const TextStyle(fontSize: 11.5)), FittedBox(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)))]));
+  Widget _num(String l, String v, Color c) => Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(12)), child: Column(children: [Text(l, style: const TextStyle(fontSize: 12)), FittedBox(child: Text(v, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)))]));
 }
 
 class MarketCard extends StatefulWidget {
@@ -841,7 +841,7 @@ class _MarketCardState extends State<MarketCard> {
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(ar ? 'الدولة' : 'Country', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       const SizedBox(height: 4),
-      Text(ar ? 'بيظبط العملة والضريبة والتوقيت لمصر أو السعودية أو الإمارات.' : 'Sets the currency, VAT and time zone for Egypt, Saudi Arabia or the UAE.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+      Text(ar ? 'بيظبط العملة والضريبة والتوقيت لمصر أو السعودية أو الإمارات.' : 'Sets the currency, VAT and time zone for Egypt, Saudi Arabia or the UAE.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
         for (final p in _maps(m['presets'])) ChoiceChip(

@@ -51,7 +51,7 @@ ThemeData themeFor(TenantInfo? t, {Color? seed}) {
       focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.primary, width: 2)),
     ),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), disabledBackgroundColor: const Color(0xFFD5DEE9), disabledForegroundColor: const Color(0xFF4A5A6B), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, fontSize: 16))),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), disabledForegroundColor: const Color(0xFF6B7C8D), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700))),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), disabledForegroundColor: const Color(0xFF55677A), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700))),
     navigationBarTheme: NavigationBarThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent, indicatorColor: scheme.primary.withValues(alpha: 0.14), height: 70, labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700))),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: radius)),
     listTileTheme: ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: radius)),

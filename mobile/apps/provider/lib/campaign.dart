@@ -145,7 +145,7 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> {
           for (final p in _found.take(12)) ListTile(contentPadding: EdgeInsets.zero, title: Text('${p['name']}'), onTap: () => setState(() => _product = p)),
         ],
       ] else ...[
-        if (_posts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(ar ? 'لا توجد منشورات بصور بعد. أنشئ منشورًا من تبويب المنشورات.' : 'No posts with a picture yet. Create one in the Posts tab.', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+        if (_posts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(ar ? 'لا توجد منشورات بصور بعد. أنشئ منشورًا من تبويب المنشورات.' : 'No posts with a picture yet. Create one in the Posts tab.', style: const TextStyle(color: Color(0xFF55677A)))),
         for (final p in _posts) Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: _post?['id'] == p['id'] ? Theme.of(context).colorScheme.primary : Colors.transparent, width: 2)),
           child: ListTile(onTap: () => setState(() => _post = p), title: Text('${p['caption']}', maxLines: 3, overflow: TextOverflow.ellipsis))),
       ],
@@ -169,7 +169,7 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> {
         const SizedBox(width: 10),
         Expanded(child: tf(_days, ar ? 'عدد الأيام' : 'Days', number: true, ltr: true, onChanged: (_) => setState(() {}))),
       ]),
-      Text(ar ? 'أقصى إنفاق: ${fmtMoney(total)} $cur' : 'Most you can spend: ${fmtMoney(total)} $cur', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+      Text(ar ? 'أقصى إنفاق: ${fmtMoney(total)} $cur' : 'Most you can spend: ${fmtMoney(total)} $cur', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
       sectionTitle(ar ? 'الدول' : 'Countries'),
       Wrap(spacing: 8, children: [for (final e in _countries.entries) FilterChip(label: Text(ar ? e.value.$1 : e.value.$2), selected: _countrySet.contains(e.key), onSelected: (v) => setState(() { v ? _countrySet.add(e.key) : _countrySet.remove(e.key); }))]),
       const SizedBox(height: 10),

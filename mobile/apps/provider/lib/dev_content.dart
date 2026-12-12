@@ -44,7 +44,7 @@ class _DevelopersScreenState extends State<DevelopersScreen> {
         final keys = _maps(d[0]), hooks = _maps(d[1]);
         return RefreshIndicator(onRefresh: reload, child: ListView(padding: const EdgeInsets.all(16), children: [
           Text(ar ? 'مفاتيح API' : 'API keys', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          Text(ar ? 'قراءة فقط لأوردراتك ومنتجاتك من أدواتك. المفتاح بيشتغل بس على عنوان متجرك.' : 'Read-only access to your orders and products. A key works only on your shop address.', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+          Text(ar ? 'قراءة فقط لأوردراتك ومنتجاتك من أدواتك. المفتاح بيشتغل بس على عنوان متجرك.' : 'Read-only access to your orders and products. A key works only on your shop address.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
           for (final k in keys) ListTile(contentPadding: EdgeInsets.zero, title: Text('${k['name']}'), subtitle: Text('${k['prefix']}…  ${k['revokedAt'] != null ? (ar ? 'ملغي' : 'revoked') : (k['lastUsedAt'] != null ? '${ar ? 'آخر استخدام' : 'last used'} ${fmtDate(k['lastUsedAt'] as String?)}' : (ar ? 'عمره ما اتستخدم' : 'never used'))}', textDirection: TextDirection.ltr), trailing: k['revokedAt'] != null ? null : TextButton(onPressed: () => _do(() async { await api.delete('store/api-keys/${k['id']}'); }), child: Text(ar ? 'إلغاء' : 'Revoke'))),
           TextButton.icon(icon: const Icon(Icons.add), label: Text(ar ? 'مفتاح جديد' : 'New key'), onPressed: () async {
             final n = await _ask(ar ? 'مفتاح جديد' : 'New key', ar ? 'الاسم' : 'Name');
@@ -54,8 +54,8 @@ class _DevelopersScreenState extends State<DevelopersScreen> {
           }),
           const Divider(height: 28),
           Text('Webhooks', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-          Text(ar ? 'بننده على عنوانك لما أوردر يتعمل أو حالته تتغير. كل نداء موقّع (X-Webhook-Signature).' : 'We call your address when an order is created or changes status. Every call is signed (X-Webhook-Signature).', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
-          for (final h in hooks) ListTile(contentPadding: EdgeInsets.zero, title: Text('${h['url']}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13)), subtitle: Text('${h['failed']} ${ar ? 'فشل' : 'failed'}'), trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _do(() async { await api.delete('store/webhooks/${h['id']}'); }))),
+          Text(ar ? 'بننده على عنوانك لما أوردر يتعمل أو حالته تتغير. كل نداء موقّع (X-Webhook-Signature).' : 'We call your address when an order is created or changes status. Every call is signed (X-Webhook-Signature).', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
+          for (final h in hooks) ListTile(contentPadding: EdgeInsets.zero, title: Text('${h['url']}', textDirection: TextDirection.ltr, style: const TextStyle(fontSize: 13)), subtitle: Text('${h['failed']} ${ar ? 'فشل' : 'failed'}'), trailing: IconButton(tooltip: AppLocale.isAr ? 'حذف' : 'Delete', icon: const Icon(Icons.delete_outline), onPressed: () => _do(() async { await api.delete('store/webhooks/${h['id']}'); }))),
           TextButton.icon(icon: const Icon(Icons.add), label: Text(ar ? 'ضيف webhook' : 'Add webhook'), onPressed: () async {
             final u = await _ask(ar ? 'webhook جديد' : 'New webhook', 'https://');
             if (u == null) return;

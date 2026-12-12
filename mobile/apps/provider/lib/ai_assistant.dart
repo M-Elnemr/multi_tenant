@@ -43,7 +43,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           const SizedBox(height: 16),
           Text(ar ? 'القنوات المربوطة' : 'Connected channels', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           if (channels.isEmpty) emptyState(ar ? 'لسه ماربطتش فيسبوك أو إنستجرام أو واتساب.' : 'No Facebook, Instagram or WhatsApp connected yet.', icon: Icons.chat_outlined),
-          for (final c in channels) Card(child: ListTile(leading: const Icon(Icons.forum_rounded), title: Text('${c['name']}', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text(ar ? (names['${c['platform']}']?.$1 ?? '${c['platform']}') : (names['${c['platform']}']?.$2 ?? '${c['platform']}')), trailing: Text('${c['status']}', style: const TextStyle(fontSize: 11)))),
+          for (final c in channels) Card(child: ListTile(leading: const Icon(Icons.forum_rounded), title: Text('${c['name']}', maxLines: 1, overflow: TextOverflow.ellipsis), subtitle: Text(ar ? (names['${c['platform']}']?.$1 ?? '${c['platform']}') : (names['${c['platform']}']?.$2 ?? '${c['platform']}')), trailing: Text('${c['status']}', style: const TextStyle(fontSize: 12)))),
           if (write) Padding(padding: const EdgeInsets.only(top: 8), child: FilledButton.icon(onPressed: () => connectMeta(context, ctx), icon: const Icon(Icons.facebook_rounded), label: Text(ar ? 'اربط بفيسبوك' : 'Connect with Facebook'))),
           const SizedBox(height: 20),
           Text(ar ? 'تأكيد الطلبات بواتساب' : 'WhatsApp order confirmation', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
@@ -200,7 +200,7 @@ class ReadinessCard extends StatelessWidget {
               const SizedBox(height: 8),
               if (missing.isEmpty) Text(ar ? 'محلك فيه كل اللي المساعد محتاجه.' : 'Your shop has everything the assistant needs.')
               else ...[
-                Text(ar ? 'المساعد بيقول اللي محلك كاتبه بس. كمّل دول:' : 'The assistant only says what your shop wrote. Fill these in:', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5)),
+                Text(ar ? 'المساعد بيقول اللي محلك كاتبه بس. كمّل دول:' : 'The assistant only says what your shop wrote. Fill these in:', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
                 for (final c in missing) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• ${(ar ? _ar : _en)[c['key']] ?? c['key']}${c['count'] != null ? ' (${c['count']})' : ''}')),
               ],
             ]),

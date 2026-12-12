@@ -221,7 +221,7 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final on = s.contains(WidgetState.selected);
           final c = isClinic ? (on ? ink : muted) : (on ? (isShop ? Colors.white : accent2) : onInk.withValues(alpha: 0.62));
-          return TextStyle(fontFamily: kFont, fontSize: 11.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c, letterSpacing: isLawyer ? 0.3 : 0);
+          return TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c, letterSpacing: isLawyer ? 0.3 : 0);
         }),
       ),
       snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink, shape: RoundedRectangleBorder(borderRadius: r)),

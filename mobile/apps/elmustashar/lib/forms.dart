@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:platform_core/platform_core.dart';
 
 import 'common.dart';
+import 'theme/templates.dart';
 import 'crop.dart';
 
 /// Small declarative form kit so every settings page is a list of fields instead of hand-written widgets.
@@ -94,7 +95,7 @@ class CopyRow extends StatelessWidget {
         child: Row(children: [
           SizedBox(width: 56, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
           Expanded(child: SelectableText(value, textDirection: TextDirection.ltr, style: const TextStyle(fontFamily: 'monospace', fontSize: 12))),
-          IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: value)); toast(context, S.of(context).ar ? 'تم النسخ' : 'Copied'); }),
+          IconButton(tooltip: AppLocale.isAr ? 'نسخ' : 'Copy', visualDensity: VisualDensity.compact, icon: const Icon(Icons.copy_rounded, size: 18), onPressed: () { Clipboard.setData(ClipboardData(text: value)); toast(context, S.of(context).ar ? 'تم النسخ' : 'Copied'); }),
         ]),
       );
 }
@@ -107,38 +108,44 @@ Future<bool> formSheet(BuildContext context, {required String title, required Li
   final ok = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
+    constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.92),
     builder: (ctx) {
       var busy = false;
       return StatefulBuilder(builder: (ctx, setM) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
-          const SizedBox(height: 12),
-          ...body(ctx, setM),
-          const SizedBox(height: 16),
+        // the keyboard pushes the whole sheet up; the title and fields scroll, the save button stays pinned under them
+        padding: EdgeInsets.fromLTRB(20, 0, 20, MediaQuery.of(ctx).viewInsets.bottom + 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Flexible(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title, style: AppTemplate.of(ctx).heading(18)),
+            const SizedBox(height: 14),
+            ...body(ctx, setM),
+            const SizedBox(height: 8),
+          ]))),
+          const SizedBox(height: 8),
           FilledButton(
             onPressed: busy || (canSave != null && !canSave()) ? null : () async {
               setM(() => busy = true);
               final done = await run(ctx, onSave);
               if (done && ctx.mounted) { Navigator.of(ctx).pop(true); } else if (ctx.mounted) { setM(() => busy = false); }
             },
-            child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(saveLabel ?? (isAr ? 'حفظ' : 'Save')),
+            child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : Text(saveLabel ?? (isAr ? 'حفظ' : 'Save')),
           ),
-        ])),
+        ]),
       ));
     },
   );
   return ok == true;
 }
 
-Future<bool> confirm(BuildContext context, String message) async {
+Future<bool> confirm(BuildContext context, String message, {bool danger = false}) async {
   final isAr = S.of(context).ar;
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(content: Text(message), actions: [
-      TextButton(onPressed: () => Navigator.pop(c, false), child: Text(isAr ? 'إلغاء' : 'Cancel')),
-      FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(isAr ? 'تأكيد' : 'Confirm')),
+      TextButton(style: TextButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => Navigator.pop(c, false), child: Text(isAr ? 'إلغاء' : 'Cancel')),
+      FilledButton(style: danger ? FilledButton.styleFrom(backgroundColor: const Color(0xFFB42318), minimumSize: const Size(0, 48)) : FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => Navigator.pop(c, true), child: Text(isAr ? 'تأكيد' : 'Confirm')),
     ]),
   );
   return r == true;
@@ -238,7 +245,7 @@ class _FormCardState extends State<FormCard> {
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(isAr ? widget.titleAr : widget.titleEn, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-        if (widget.subtitleAr != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? widget.subtitleAr! : widget.subtitleEn!, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+        if (widget.subtitleAr != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? widget.subtitleAr! : widget.subtitleEn!, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
         const SizedBox(height: 10),
         if (m == null && error == null) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
         if (error != null) Column(children: [Text(errorText(error!)), TextButton(onPressed: () { setState(() => error = null); _load(); }, child: Text(S.of(context).retry))]),
@@ -324,7 +331,7 @@ class _FormCardState extends State<FormCard> {
             final ok = await run(context, () async { nid = await pickAndUpload(context, widget.ctx.api, f.category, aspect: RegExp('cover|banner', caseSensitive: false).hasMatch(f.key) ? 16 / 9 : 1); });
             if (ok && nid != null) setState(() => m![f.key] = nid);
           })),
-          if (id != null && id.isNotEmpty) IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => m![f.key] = null)),
+          if (id != null && id.isNotEmpty) IconButton(tooltip: AppLocale.isAr ? 'إغلاق' : 'Close', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => m![f.key] = null)),
         ]));
       case FK.gallery:
         final ids = ((m![f.key] as List?) ?? const []).cast<String>().toList();
@@ -386,7 +393,7 @@ class _FormCardState extends State<FormCard> {
     return Row(children: [
       SizedBox(width: 78, child: Text(isAr ? _daysAr[d]! : _daysEn[d]!)),
       Switch(value: !closed, onChanged: (v) { day['closed'] = !v; h[d] = day; setState(() => m![key] = h); }),
-      if (closed) Text(isAr ? 'مغلق' : 'Closed', style: const TextStyle(color: Color(0xFF6B7C8D))) else ...[
+      if (closed) Text(isAr ? 'مغلق' : 'Closed', style: const TextStyle(color: Color(0xFF55677A))) else ...[
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => pick('open'), child: Text('${day['open']}')),
         const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('-')),
         OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => pick('close'), child: Text('${day['close']}')),

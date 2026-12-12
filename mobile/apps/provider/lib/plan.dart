@@ -55,7 +55,7 @@ class _PlanTabState extends State<PlanTab> with AutomaticKeepAliveClientMixin {
             Row(children: [
               Directionality(textDirection: TextDirection.ltr, child: Text('${i['day']}', style: const TextStyle(fontWeight: FontWeight.w900))),
               const Spacer(),
-              Flexible(child: Text(i['kind'] == 'SHOP' ? (ar ? 'عن المتجر' : 'About the shop') : '${i['productName'] ?? ''}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+              Flexible(child: Text(i['kind'] == 'SHOP' ? (ar ? 'عن المتجر' : 'About the shop') : '${i['productName'] ?? ''}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
               const SizedBox(width: 8),
               Chip(visualDensity: VisualDensity.compact, label: Text(ar ? (_planStatus['${i['status']}']?.$1 ?? '${i['status']}') : (_planStatus['${i['status']}']?.$2 ?? '${i['status']}'))),
             ]),
@@ -152,7 +152,7 @@ class _AutopilotTabState extends State<AutopilotTab> with AutomaticKeepAliveClie
           const SizedBox(height: 12),
           Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(ar ? 'اللي عمله المحسّن' : 'What the optimizer did', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-            if (actions.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(ar ? 'لسه مفيش حاجة.' : 'Nothing yet.', style: const TextStyle(color: Color(0xFF6B7C8D)))),
+            if (actions.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(ar ? 'لسه مفيش حاجة.' : 'Nothing yet.', style: const TextStyle(color: Color(0xFF55677A)))),
             for (final a in actions) ListTile(contentPadding: EdgeInsets.zero, dense: true,
               title: Text('${ar ? (_kinds['${a['kind']}']?.$1 ?? a['kind']) : (_kinds['${a['kind']}']?.$2 ?? a['kind'])} • ${a['campaign']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${a['reason']}'),
@@ -201,7 +201,7 @@ class _VariantsState extends State<_Variants> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [Expanded(child: Text('${x['headline']}', style: const TextStyle(fontWeight: FontWeight.w800))), Text(switch ('${x['status']}') { 'WINNER' => ar ? 'الأفضل' : 'Best', 'PAUSED' => ar ? 'متوقف' : 'Paused', _ => ar ? 'شغال' : 'Running' }, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))]),
           Text('${x['primaryText']}', style: const TextStyle(color: Color(0xFF475569))),
-          if ((x['insights'] as Map?)?['clicks'] != null) Text('${(x['insights'] as Map)['clicks']} · ${(x['insights'] as Map)['spend']}', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7C8D))),
+          if ((x['insights'] as Map?)?['clicks'] != null) Text('${(x['insights'] as Map)['clicks']} · ${(x['insights'] as Map)['spend']}', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A))),
         ]),
       ),
     ]);

@@ -31,6 +31,8 @@ class _LawyerLoginState extends State<LawyerLogin> {
   @override
   void initState() {
     super.initState();
+    // an error disappears as soon as the person starts fixing the field
+    for (final c in [_id, _pw, _code, _totp]) { c.addListener(() { if (_error != null && mounted) setState(() => _error = null); }); }
     () async {
       try {
         final v = (await SharedPreferences.getInstance()).getString('login.last.lawyer');

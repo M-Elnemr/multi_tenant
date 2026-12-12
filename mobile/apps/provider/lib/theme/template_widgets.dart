@@ -181,7 +181,7 @@ class TemplateStatTile extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: text != null ? Text(text!, style: numStyle) : CountUp(value: value, style: numStyle)),
                 Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                if (hint != null) Text(hint!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.muted.withValues(alpha: 0.85), fontSize: 11)),
+                if (hint != null) Text(hint!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: t.muted.withValues(alpha: 0.85), fontSize: 12)),
               ]),
             ]),
           ),
@@ -369,7 +369,7 @@ class TemplateListFigure extends StatelessWidget {
       if (pill != null) pill!,
       if (pill != null) const SizedBox(height: 4),
       Text(value, style: t.heading(14.5, color: t.isShop ? t.accent : t.ink)),
-      if (caption != null) Text(caption!, style: TextStyle(color: t.muted, fontSize: 11)),
+      if (caption != null) Text(caption!, style: TextStyle(color: t.muted, fontSize: 12)),
     ]);
   }
 }

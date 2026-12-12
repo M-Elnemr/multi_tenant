@@ -223,7 +223,7 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         labelTextStyle: WidgetStateProperty.resolveWith((s) {
           final on = s.contains(WidgetState.selected);
           final c = isClinic || isLawyer ? (on ? ink : muted) : (on ? (isShop ? Colors.white : accent2) : onInk.withValues(alpha: 0.62));
-          return TextStyle(fontFamily: kFont, fontSize: 11.5, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c, letterSpacing: isLawyer ? 0.3 : 0);
+          return TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: on ? FontWeight.w800 : FontWeight.w600, color: c, letterSpacing: isLawyer ? 0.3 : 0);
         }),
       ),
       snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: ink, shape: RoundedRectangleBorder(borderRadius: r)),
@@ -232,17 +232,18 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: line,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
       dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), titleTextStyle: heading(18)),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isLawyer ? 8 : 20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         backgroundColor: card,
-        selectedColor: isShop ? accent.withValues(alpha: 0.16) : isClinic ? accent : ink.withValues(alpha: 0.10),
+        selectedColor: isShop ? accent.withValues(alpha: 0.16) : isClinic ? accent : (isLawyer ? accent.withValues(alpha: 0.22) : ink.withValues(alpha: 0.10)),
         disabledColor: line,
-        side: BorderSide(color: isLawyer ? accent.withValues(alpha: 0.55) : line),
+        side: BorderSide(color: line),
         checkmarkColor: isShop ? accent : ink,
-        labelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700, color: text),
+        labelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700, fontSize: 13.5, color: text),
         secondaryLabelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, color: text),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(style: SegmentedButton.styleFrom(

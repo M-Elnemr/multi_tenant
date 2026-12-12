@@ -214,9 +214,9 @@ class _ProductScreenState extends State<ProductScreen> {
                 Container(
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(99), border: Border.all(color: kLine)),
                   child: Row(children: [
-                    IconButton(onPressed: _qty > 1 ? () => setState(() => _qty--) : null, icon: const Icon(Icons.remove_rounded)),
+                    IconButton(tooltip: AppLocale.isAr ? 'إنقاص' : 'Decrease', onPressed: _qty > 1 ? () => setState(() => _qty--) : null, icon: const Icon(Icons.remove_rounded)),
                     SizedBox(width: 26, child: Text('$_qty', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
-                    IconButton(onPressed: _qty < (avail == 0 ? 1 : avail.clamp(1, 20)) ? () => setState(() => _qty++) : null, icon: const Icon(Icons.add_rounded)),
+                    IconButton(tooltip: AppLocale.isAr ? 'إضافة' : 'Add', onPressed: _qty < (avail == 0 ? 1 : avail.clamp(1, 20)) ? () => setState(() => _qty++) : null, icon: const Icon(Icons.add_rounded)),
                   ]),
                 ),
               ]),

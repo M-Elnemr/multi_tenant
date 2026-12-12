@@ -26,7 +26,7 @@ class DomainsScreen extends StatelessWidget {
         title: isAr ? 'إضافة نطاق' : 'Add a domain',
         canSave: () => host.text.trim().contains('.'),
         body: (x, set) => [
-              Text(isAr ? 'اكتب نطاقك مثل www.my-brand.com ثم أضف سجلات DNS التي ستظهر لك.' : 'Enter your domain such as www.my-brand.com, then add the DNS records shown afterwards.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+              Text(isAr ? 'اكتب نطاقك مثل www.my-brand.com ثم أضف سجلات DNS التي ستظهر لك.' : 'Enter your domain such as www.my-brand.com, then add the DNS records shown afterwards.', style: const TextStyle(color: Color(0xFF55677A))),
               const SizedBox(height: 10),
               tf(host, isAr ? 'النطاق' : 'Domain', ltr: true, hint: 'www.my-brand.com', onChanged: (_) => set(() {})),
             ],
@@ -51,7 +51,7 @@ class DomainsScreen extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: reload,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 90), children: [
-              Text(isAr ? 'اربط نطاقك الخاص بمتجرك أو عيادتك في ثلاث خطوات: أضفه، أنشئ سجلي DNS، ثم اضغط تحقق. الشهادات تُصدر تلقائيًا.' : 'Connect your own domain in three steps: add it, create the DNS records, tap verify. Certificates are issued automatically.', style: const TextStyle(color: Color(0xFF6B7C8D))),
+              Text(isAr ? 'اربط نطاقك الخاص بمتجرك أو عيادتك في ثلاث خطوات: أضفه، أنشئ سجلي DNS، ثم اضغط تحقق. الشهادات تُصدر تلقائيًا.' : 'Connect your own domain in three steps: add it, create the DNS records, tap verify. Certificates are issued automatically.', style: const TextStyle(color: Color(0xFF55677A))),
               const SizedBox(height: 10),
               for (final d in list) _domainCard(context, d, reload, isAr),
               const SizedBox(height: 10),
@@ -65,13 +65,13 @@ class DomainsScreen extends StatelessWidget {
     final verified = d['verified'] == true, primary = d['primary'] == true, stopped = d['stopped'] == true, custom = d['kind'] == 'CUSTOM';
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SelectableText('${d['host']}', textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w800, fontFamily: 'monospace')),
-      if (d['alias'] != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? 'يعمل أيضًا على ${d['alias']} تلقائيًا (أضف سجل DNS له)' : 'Also works on ${d['alias']} automatically (add its DNS record)', style: const TextStyle(color: Color(0xFF6B7C8D), fontSize: 12.5))),
+      if (d['alias'] != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(isAr ? 'يعمل أيضًا على ${d['alias']} تلقائيًا (أضف سجل DNS له)' : 'Also works on ${d['alias']} automatically (add its DNS record)', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5))),
       const SizedBox(height: 6),
       Wrap(spacing: 6, children: [
         if (stopped) _tag(isAr ? 'متوقف - باقتك لا تشمل نطاقًا خاصًا' : 'Stopped - your plan has no custom domain', const Color(0xFFC62828)),
         if (primary) _tag(isAr ? 'الرئيسي' : 'Primary', const Color(0xFF1F6A99)),
         _tag(verified ? (isAr ? 'تم التحقق' : 'Verified') : (isAr ? 'بانتظار التحقق' : 'Pending'), verified ? const Color(0xFF1E9E5A) : const Color(0xFFD98200)),
-        if (!custom) _tag(isAr ? 'مجاني' : 'Free', const Color(0xFF6B7C8D)),
+        if (!custom) _tag(isAr ? 'مجاني' : 'Free', const Color(0xFF55677A)),
       ]),
       if (!verified && custom) DnsSetupPanel(api: ctx.api, id: '${d['id']}', host: '${d['host']}', onVerified: reload),
       if (verified && custom && !stopped) Container(margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFE6F6EC), borderRadius: BorderRadius.circular(14)), child: Row(children: [const Icon(Icons.check_circle_rounded, color: Color(0xFF1E9E5A)), const SizedBox(width: 10), Expanded(child: Text(isAr ? 'تم ربط نطاقك. شهادة الأمان (HTTPS) تُصدر تلقائيًا خلال دقائق.' : 'Your domain is connected. The HTTPS certificate is issued automatically within minutes.', style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF14663A))))])),
@@ -79,7 +79,7 @@ class DomainsScreen extends StatelessWidget {
       Wrap(spacing: 8, children: [
         if (!verified) FilledButton(onPressed: () async { if (await run(context, () => ctx.api.post('tenant/domains/${d['id']}/verify', {}))) await reload(); }, child: Text(isAr ? 'تحقق' : 'Verify')),
         if (verified && !primary && !stopped) OutlinedButton(onPressed: () async { if (await run(context, () => ctx.api.post('tenant/domains/${d['id']}/primary', {}))) await reload(); }, child: Text(isAr ? 'اجعله الرئيسي' : 'Make primary')),
-        if (custom && !primary) TextButton(onPressed: () async { if (await confirm(context, isAr ? 'حذف النطاق؟' : 'Remove this domain?') && context.mounted && await run(context, () => ctx.api.delete('tenant/domains/${d['id']}'))) await reload(); }, child: Text(isAr ? 'حذف' : 'Remove')),
+        if (custom && !primary) TextButton(onPressed: () async { if (await confirm(context, isAr ? 'حذف النطاق؟' : 'Remove this domain?', danger: true) && context.mounted && await run(context, () => ctx.api.delete('tenant/domains/${d['id']}'))) await reload(); }, child: Text(isAr ? 'حذف' : 'Remove')),
       ]),
     ])));
   }
@@ -131,7 +131,7 @@ class _BillingScreenState extends State<BillingScreen> {
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
             if (sub != null) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(isAr ? 'باقتك الحالية' : 'Current plan', style: const TextStyle(color: Color(0xFF6B7C8D))),
+              Text(isAr ? 'باقتك الحالية' : 'Current plan', style: const TextStyle(color: Color(0xFF55677A))),
               Row(children: [Expanded(child: Text(planLabel('${sub['planCode']}'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20))), StatusPill('${sub['status']}')]),
               const SizedBox(height: 4),
               Text(sub['status'] == 'TRIALING' ? (isAr ? 'تنتهي التجربة في ${_date(sub['currentPeriodEnd'])}' : 'Trial ends ${_date(sub['currentPeriodEnd'])}') : (isAr ? 'يتجدد في ${_date(sub['currentPeriodEnd'])}' : 'Renews ${_date(sub['currentPeriodEnd'])}')),
@@ -140,7 +140,7 @@ class _BillingScreenState extends State<BillingScreen> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: sub['cancelAtPeriodEnd'] == true
                     ? Text(isAr ? 'سيُلغى عند نهاية الفترة' : 'Cancels at period end', style: const TextStyle(color: Color(0xFFD98200), fontWeight: FontWeight.w700))
-                    : TextButton(onPressed: () async { if (await confirm(context, isAr ? 'إلغاء الاشتراك عند نهاية الفترة؟' : 'Cancel at the end of the period?') && context.mounted && await run(context, () => ctx.api.post('billing/subscription/cancel', {}))) await reload(); }, child: Text(isAr ? 'إلغاء الاشتراك' : 'Cancel subscription')),
+                    : TextButton(onPressed: () async { if (await confirm(context, isAr ? 'إلغاء الاشتراك عند نهاية الفترة؟' : 'Cancel at the end of the period?', danger: true) && context.mounted && await run(context, () => ctx.api.post('billing/subscription/cancel', {}))) await reload(); }, child: Text(isAr ? 'إلغاء الاشتراك' : 'Cancel subscription')),
               ),
             ]))),
             sectionTitle(isAr ? 'الباقات' : 'Plans'),
@@ -260,7 +260,7 @@ class _DnsSetupPanelState extends State<DnsSetupPanel> {
           margin: const EdgeInsets.symmetric(horizontal: 2),
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
           decoration: BoxDecoration(color: on ? const Color(0xFFE5F0F8) : done ? const Color(0xFFE6F6EC) : Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: on ? const Color(0xFF1F6A99) : done ? const Color(0xFF9AD5B1) : const Color(0xFFD5DEE8))),
-          child: Column(children: [CircleAvatar(radius: 11, backgroundColor: on ? const Color(0xFF1F6A99) : done ? const Color(0xFF1E9E5A) : const Color(0xFFD5DEE8), child: done ? const Icon(Icons.check, size: 14, color: Colors.white) : Text('$n', style: TextStyle(fontSize: 12, color: on ? Colors.white : const Color(0xFF6B7C8D), fontWeight: FontWeight.w800))), const SizedBox(height: 4), Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: on ? const Color(0xFF1F6A99) : const Color(0xFF6B7C8D)))]),
+          child: Column(children: [CircleAvatar(radius: 11, backgroundColor: on ? const Color(0xFF1F6A99) : done ? const Color(0xFF1E9E5A) : const Color(0xFFD5DEE8), child: done ? const Icon(Icons.check, size: 14, color: Colors.white) : Text('$n', style: TextStyle(fontSize: 12, color: on ? Colors.white : const Color(0xFF55677A), fontWeight: FontWeight.w800))), const SizedBox(height: 4), Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? const Color(0xFF1F6A99) : const Color(0xFF55677A)))]),
         ));
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -295,7 +295,7 @@ class _DnsSetupPanelState extends State<DnsSetupPanel> {
         Row(children: [
           FilledButton.tonalIcon(onPressed: _busy ? null : _check, icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh_rounded), label: Text(ar ? 'افحص مجددًا' : 'Check again')),
           const SizedBox(width: 8),
-          Expanded(child: Text(ar ? 'نعيد الفحص كل 15 ثانية' : 'We re-check every 15 seconds', style: const TextStyle(fontSize: 11.5, color: Color(0xFF8A99AA)))),
+          Expanded(child: Text(ar ? 'نعيد الفحص كل 15 ثانية' : 'We re-check every 15 seconds', style: const TextStyle(fontSize: 12, color: Color(0xFF8A99AA)))),
         ]),
         const SizedBox(height: 6),
         ExpansionTile(

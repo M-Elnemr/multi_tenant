@@ -118,7 +118,7 @@ class StoreCtx {
 Widget pill(BuildContext context, String text, {Color? bg, Color? fg}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: bg ?? Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(99)),
-      child: Text(text, style: TextStyle(color: fg ?? Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+      child: Text(text, style: TextStyle(color: fg ?? Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
     );
 
 /// Small helper: debounce rapid input (typing in search, address changes) before hitting the server.

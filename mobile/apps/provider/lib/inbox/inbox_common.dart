@@ -142,7 +142,7 @@ class Tag extends StatelessWidget {
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(t.isLawyer ? 5 : 20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[Icon(icon, size: 11, color: color), const SizedBox(width: 3)],
-        Text(text, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800)),
+        Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w800)),
       ]),
     );
   }
