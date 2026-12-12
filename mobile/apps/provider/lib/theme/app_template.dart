@@ -265,8 +265,19 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         unselectedLabelStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? (isShop ? accent : isLawyer ? accent : ink) : null),
+        // Off must be clearly visible on pale cards: grey thumb, light track, grey outline. Disabled keeps the shapes, just lighter.
+        thumbColor: WidgetStateProperty.resolveWith((s) {
+          final on = s.contains(WidgetState.selected), dis = s.contains(WidgetState.disabled);
+          if (on) return dis ? Colors.white.withValues(alpha: 0.85) : Colors.white;
+          return dis ? const Color(0xFFB4BAC4) : const Color(0xFF6E7684);
+        }),
+        trackColor: WidgetStateProperty.resolveWith((s) {
+          final on = s.contains(WidgetState.selected), dis = s.contains(WidgetState.disabled);
+          if (on) return (isShop ? accent : isLawyer ? accent : ink).withValues(alpha: dis ? 0.45 : 1);
+          return dis ? const Color(0xFFEBEEF2) : const Color(0xFFE2E6EC);
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : (s.contains(WidgetState.disabled) ? const Color(0xFFCDD2DA) : const Color(0xFF8C94A3))),
+        trackOutlineWidth: WidgetStateProperty.all(1.6),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: isShop ? accent : (isLawyer ? accent : ink)),
       popupMenuTheme: PopupMenuThemeData(color: card, surfaceTintColor: Colors.transparent, textStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14, color: text)),

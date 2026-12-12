@@ -65,7 +65,7 @@ function Inner() {
       <PageHeader eyebrow={t("billing.title")} title={t("pay.title")} />
       {s?.state === "DISABLED" && <div className="mb-4"><Alert tone="red"><b>{t("sub.disabledTitle")}</b><br />{t("sub.disabledBody")}</Alert></div>}
       {s && s.state !== "DISABLED" && (
-        <div className="mb-4 rounded-[18px] bg-ink p-5 text-surface">
+        <div className="mb-4 rounded-[18px] bg-[#0e1015] p-5 text-white">
           <p className="text-[12.5px] opacity-65">{t("pay.current")}</p>
           <p className="mt-1 font-display text-xl font-semibold">{planLabel(t, s.planCode)}</p>
           {s.periodEnd && <p className="mt-1 text-[13px] opacity-65">{t("admin.endsOn")}: {dateOnly(s.periodEnd, locale)}</p>}

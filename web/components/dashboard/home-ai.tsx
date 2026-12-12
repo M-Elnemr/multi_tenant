@@ -26,7 +26,7 @@ export function AiSellerCard() {
   const live = s.enabled && !lowCredit;
   const needs = counts.data?.needsReply ?? 0;
   return (
-    <section className="relative overflow-hidden rounded-[18px] bg-ink p-5 text-surface sm:p-6">
+    <section className="relative overflow-hidden rounded-[18px] bg-[#0e1015] p-5 text-white sm:p-6">
       <span aria-hidden className="pointer-events-none absolute -end-20 -top-24 h-64 w-64 rounded-full opacity-30 blur-3xl" style={{ background: AI_GRADIENT }} />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">

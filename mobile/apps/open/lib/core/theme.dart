@@ -26,6 +26,12 @@ ThemeData openTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: kBg,
     splashFactory: InkSparkle.splashFactory,
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : (s.contains(WidgetState.disabled) ? const Color(0xFFB4BAC4) : const Color(0xFF6E7684))),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary.withValues(alpha: s.contains(WidgetState.disabled) ? 0.45 : 1) : const Color(0xFFE2E6EC)),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : const Color(0xFF8C94A3)),
+      trackOutlineWidth: WidgetStateProperty.all(1.6),
+    ),
     appBarTheme: const AppBarTheme(backgroundColor: kBg, foregroundColor: kInk, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: true, titleTextStyle: TextStyle(fontFamily: kFont, color: kInk, fontSize: 18, fontWeight: FontWeight.w800)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

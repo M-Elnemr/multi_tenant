@@ -41,6 +41,12 @@ ThemeData themeFor(TenantInfo? t, {Color? seed}) {
       TargetPlatform.android: SharedAxisPageTransitionsBuilder(transitionType: SharedAxisTransitionType.horizontal, fillColor: Color(0xFFF4F7FB)),
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
     }),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : (s.contains(WidgetState.disabled) ? const Color(0xFFB4BAC4) : const Color(0xFF6E7684))),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary.withValues(alpha: s.contains(WidgetState.disabled) ? 0.45 : 1) : const Color(0xFFE2E6EC)),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.transparent : const Color(0xFF8C94A3)),
+      trackOutlineWidth: WidgetStateProperty.all(1.6),
+    ),
     appBarTheme: AppBarTheme(systemOverlayStyle: scheme.brightness == Brightness.light ? SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent) : SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent), backgroundColor: Colors.transparent, foregroundColor: scheme.onSurface, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: true, titleTextStyle: TextStyle(fontFamily: kFont, color: scheme.onSurface, fontSize: 18, fontWeight: FontWeight.w800)),
     cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6), shadowColor: const Color(0x22102A43), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: line))),
     inputDecorationTheme: InputDecorationTheme(

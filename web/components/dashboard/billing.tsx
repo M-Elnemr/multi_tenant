@@ -49,7 +49,7 @@ export default function BillingPage() {
       <ErrorText error={sub.error ?? cancel.error} />
       <div className="space-y-6">
         {s && (
-          <section className="relative overflow-hidden rounded-[18px] bg-ink p-5 text-surface sm:p-6">
+          <section className="relative overflow-hidden rounded-[18px] bg-[#0e1015] p-5 text-white sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-[12.5px] opacity-65">{t("billing.currentPlan")}</p>
