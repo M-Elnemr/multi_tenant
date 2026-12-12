@@ -28,6 +28,9 @@ function CardView() {
   const [kept] = useState<{ serial?: string; token?: string }>(() => { try { return JSON.parse(localStorage.getItem("loyalty-card") ?? "{}"); } catch { return {}; } });
   const serial = q.get("s") ?? kept.serial ?? "", token = q.get("t") ?? kept.token ?? "";
   const push = useCardPush(serial, token);
+  // turning notifications on is part of getting the card: the popup stays until they are on; "not now" only hides it until the next visit
+  const [later, setLater] = useState(false);
+  const mustAsk = !later && (push.state === "off" || push.state === "busy" || push.state === "needs-install" || push.state === "denied");
   const c = useApi<Card>(serial && token ? `wallet/cards/${serial}?t=${encodeURIComponent(token)}` : null);
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => { if (serial) void QRCode.toDataURL(serial, { margin: 1, width: 320 }).then(setQr); }, [serial]);
@@ -47,6 +50,19 @@ function CardView() {
       <div className="flex justify-center"><CardFace d={{ ...d, qr, labels: lbl }} /></div>
       {d.rewardReady && <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{t("lc.rewardReady", { reward: d.rewardText })}</p>}
       <p className="text-sm text-[var(--s-mute)]">{t("lc.showQr")}</p>
+      {mustAsk && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="push-title">
+          <div className="s-card w-full max-w-sm space-y-4 p-6 text-center">
+            <div className="text-5xl">🔔</div>
+            <h2 id="push-title" className="text-xl font-extrabold">{t("lc.popTitle", { shop: d.shopName })}</h2>
+            <p className="text-sm text-[var(--s-mute)]">{t("lc.popBody")}</p>
+            {push.state === "needs-install" && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">{t("lc.pushIos")}</p>}
+            {push.state === "denied" && <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">{t("lc.pushDenied")}</p>}
+            {(push.state === "off" || push.state === "busy") && <Button className="w-full" size="lg" loading={push.state === "busy"} onClick={() => void push.enable()}>{t("lc.pushBtn")}</Button>}
+            <button type="button" className="text-xs text-[var(--s-mute)] underline" onClick={() => setLater(true)}>{t("lc.popLater")}</button>
+          </div>
+        </div>
+      )}
       {push.state !== "unsupported" && (
         <div className="s-card space-y-2 p-4 text-start">
           <p className="font-bold">🔔 {t("lc.pushTitle", { shop: d.shopName })}</p>
