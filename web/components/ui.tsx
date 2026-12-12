@@ -145,7 +145,7 @@ export function PageHeader({ title, subtitle, actions, badge, eyebrow, stats }: 
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       {stats && stats.length > 0 && (
-        <dl className={cx("page-stats grid basis-full gap-px overflow-hidden rounded-[16px]", stats.length === 3 ? "grid-cols-1 sm:grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
+        <dl className={cx("page-stats grid gap-px overflow-hidden rounded-[16px]", stats.length === 1 ? "min-w-44 grid-cols-1" : "basis-full", stats.length === 3 ? "grid-cols-1 sm:grid-cols-3" : stats.length === 2 ? "grid-cols-2" : stats.length === 1 ? "" : "grid-cols-2 lg:grid-cols-4")}>
           {stats.map((k, i) => (
             <div key={i} className="page-stat min-w-0 px-4 py-3.5 sm:px-5">
               <dt className="truncate text-[12.5px] font-medium">{k.label}</dt>
