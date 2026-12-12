@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { useAction, useApi } from "../hooks";
 import { useI18n } from "../i18n-provider";
-import { Alert, Avatar, Button, Empty, ErrorText, Field, Input, Loading, PageHeader, SecretBox, StatusBadge, Table, Td, cx } from "../ui";
+import { Alert, Avatar, Button, Empty, ErrorText, Field, Input, Loading, PageHeader, SecretBox, StatusBadge, cx } from "../ui";
 import { Icon } from "../icons";
 import { ConfirmDialog, Menu, Sheet } from "../overlay";
 import { useToast } from "../toast";
@@ -130,17 +130,22 @@ export default function StaffPage() {
       {pin && <div className="mb-5 max-w-xl"><SecretBox label={t("staff.pinFor", { name: pin.name })} value={pin.pin} /><p className={`mt-2 text-[13px] ${pin.sent ? "font-semibold text-emerald-700" : "text-muted"}`}>{pin.sent ? t("staff.pinSentWa") : t("staff.pinHow")}</p></div>}
       <ErrorText error={error ?? reissue.error ?? remove.error} />
       {loading && !data ? <Loading variant="table" /> : data && data.length === 0 ? <Empty icon="users" action={<Button onClick={() => { setAccess({}); setOpen(true); }}>{t("staff.add")}</Button>}>{t("staff.explain")}</Empty> : (
-        <Table head={[t("staff.name"), t("staff.phone"), t("staff.access"), t("admin.status"), ""]}>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {data?.map((m) => (
-            <tr key={m.userId}>
-              <Td><span className="flex items-center gap-3"><Avatar name={`${m.firstName} ${m.lastName}`} className="h-8 w-8 text-xs" /><span className="font-semibold text-ink">{m.firstName} {m.lastName}</span></span></Td>
-              <Td><span dir="ltr" className="tnum">{localPhone(m.phone)}</span></Td>
-              <Td className="max-w-xs text-[13px] text-muted">{accessText(m)}</Td>
-              <Td><StatusBadge status={m.userStatus === "INVITED" ? "PENDING" : "ACTIVE"} /></Td>
-              <Td className="text-end">{actions(m)}</Td>
-            </tr>
+            <li key={m.userId} className="flex flex-col gap-4 rounded-[20px] bg-surface p-5 shadow-card transition hover:shadow-lift">
+              <div className="flex items-start gap-3.5">
+                <Avatar name={`${m.firstName} ${m.lastName}`} className="h-12 w-12 text-base" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-[1.05rem] font-semibold text-ink">{m.firstName} {m.lastName}</p>
+                  <p dir="ltr" className="mt-0.5 text-start text-[13px] text-muted tnum">{localPhone(m.phone)}</p>
+                </div>
+                <StatusBadge status={m.userStatus === "INVITED" ? "PENDING" : "ACTIVE"} />
+              </div>
+              <p className="rounded-[12px] bg-surface-2 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-2"><span className="font-semibold text-ink">{t("staff.access")}: </span>{accessText(m)}</p>
+              <div className="mt-auto flex justify-end">{actions(m)}</div>
+            </li>
           ))}
-        </Table>
+        </ul>
       )}
       <div className="mt-5 max-w-3xl"><Alert tone="blue">{t("staff.explain")}</Alert></div>
 
