@@ -86,6 +86,7 @@ function StoreOverview() {
       {s && (
         <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
           {/* Command hero: today in display type, the 14-day pulse underneath */}
+          <div className="grid content-start gap-5">
           <section className="hero-card flex animate-fade-up flex-col self-start p-6 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
@@ -114,6 +115,13 @@ function StoreOverview() {
               </div>
             )}
           </section>
+            <Section title={t("dash.cashTitle")} icon="wallet">
+              <div className="grid grid-cols-2 gap-4">
+                <div><p className="text-xs text-muted">{t("dash.cashToCollect")}</p><p className="mt-1 font-display text-xl font-semibold text-ink tnum">{fmt(s.cashToCollectMinor)}</p><p className="text-[11px] text-faint">{t("dash.cashOrders", { n: s.cashToCollectCount })}</p></div>
+                <div><p className="text-xs text-muted">{t("dash.cashToday")}</p><p className="mt-1 font-display text-xl font-semibold text-emerald-600 tnum">{fmt(s.cashCollectedTodayMinor)}</p></div>
+              </div>
+            </Section>
+          </div>
 
           {/* Right column: AI seller activity, or onboarding while the shop is new */}
           <div className="grid content-start gap-5">
@@ -155,12 +163,6 @@ function StoreOverview() {
                 </div>
               </Section>
             ) : null}
-            <Section title={t("dash.cashTitle")} icon="wallet">
-              <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-muted">{t("dash.cashToCollect")}</p><p className="mt-1 font-display text-xl font-semibold text-ink tnum">{fmt(s.cashToCollectMinor)}</p><p className="text-[11px] text-faint">{t("dash.cashOrders", { n: s.cashToCollectCount })}</p></div>
-                <div><p className="text-xs text-muted">{t("dash.cashToday")}</p><p className="mt-1 font-display text-xl font-semibold text-emerald-600 tnum">{fmt(s.cashCollectedTodayMinor)}</p></div>
-              </div>
-            </Section>
           </div>
         </div>
       )}
