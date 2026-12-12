@@ -192,7 +192,7 @@ class OfferTypePage extends StatelessWidget {
       body: GridView.count(
         crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
         padding: const EdgeInsets.all(14),
-        mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .82,
+        mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.2,
         children: [
           for (final e in kOfferTypes.entries) InkWell(
             borderRadius: BorderRadius.circular(20),

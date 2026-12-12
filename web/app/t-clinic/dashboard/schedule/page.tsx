@@ -51,7 +51,7 @@ export default function SchedulePage() {
   const openAdd = (docId?: string, day?: number) => { setF({ ...f, doctorId: docId ?? f.doctorId, weekday: day ?? f.weekday }); setHoursOpen(true); };
   return (
     <>
-      <PageHeader eyebrow={t("navgrp.setup")} title={t("nav.schedule")} subtitle={t("schedule.hint")}
+      <PageHeader eyebrow={t("navgrp.setup")} title={t("nav.schedule")} subtitle={t("schedule.hint")} stats={schedules.data ? [{ label: t("nav.schedule"), value: schedules.data.length }] : undefined}
         actions={write ? <>
           <Button variant="secondary" onClick={() => setExOpen(true)}><Icon name="calendar" className="h-4 w-4" />{t("schedule.exceptions")}</Button>
           <Button onClick={() => openAdd()}><Icon name="plus" className="h-4 w-4" />{t("schedule.addHours")}</Button>

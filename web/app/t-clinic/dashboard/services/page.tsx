@@ -33,7 +33,7 @@ export default function Services() {
   const addBtn = manage ? <Button onClick={() => setOpen(true)}><Icon name="plus" className="h-4 w-4" />{t("common.add")}</Button> : undefined;
   return (
     <>
-      <PageHeader eyebrow={t("navgrp.setup")} title={t("nav.services")} subtitle={t("services.hint")} actions={addBtn} />
+      <PageHeader eyebrow={t("navgrp.setup")} title={t("nav.services")} subtitle={t("services.hint")} stats={data ? [{ label: t("nav.services"), value: data.length }] : undefined} actions={addBtn} />
       <div className="space-y-4">
         <ErrorText error={error ?? toggle.error} />
         {loading && !data ? <Loading variant="list" /> : (data?.length ?? 0) === 0 ? (

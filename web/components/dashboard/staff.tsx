@@ -126,7 +126,7 @@ export default function StaffPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("nav.settings")} title={t("staff.title")} subtitle={t("staff.subtitle")} actions={<Button onClick={() => { setAccess({}); setOpen(true); }}><Icon name="plus" className="h-4 w-4" />{t("staff.add")}</Button>} />
+      <PageHeader eyebrow={t("nav.settings")} title={t("staff.title")} subtitle={t("staff.subtitle")} stats={data ? [{ label: t("staff.title"), value: data.length }] : undefined} actions={<Button onClick={() => { setAccess({}); setOpen(true); }}><Icon name="plus" className="h-4 w-4" />{t("staff.add")}</Button>} />
       {pin && <div className="mb-5 max-w-xl"><SecretBox label={t("staff.pinFor", { name: pin.name })} value={pin.pin} /><p className={`mt-2 text-[13px] ${pin.sent ? "font-semibold text-emerald-700" : "text-muted"}`}>{pin.sent ? t("staff.pinSentWa") : t("staff.pinHow")}</p></div>}
       <ErrorText error={error ?? reissue.error ?? remove.error} />
       {loading && !data ? <Loading variant="table" /> : data && data.length === 0 ? <Empty icon="users" action={<Button onClick={() => { setAccess({}); setOpen(true); }}>{t("staff.add")}</Button>}>{t("staff.explain")}</Empty> : (

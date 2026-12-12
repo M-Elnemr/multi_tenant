@@ -105,7 +105,7 @@ export default function FirmLawyersPage() {
   if (list.loading && !list.data) return <Loading />;
   return (
     <>
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("firm.title")} subtitle={t("firm.subtitle")} actions={<Button onClick={startAdd}><Icon name="plus" className="h-4 w-4" />{t("firm.add")}</Button>} />
+      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("firm.title")} subtitle={t("firm.subtitle")} stats={list.data ? [{ label: t("firm.title"), value: list.data.length }] : undefined} actions={<Button onClick={startAdd}><Icon name="plus" className="h-4 w-4" />{t("firm.add")}</Button>} />
       {pin && <div className="mb-5 max-w-xl"><SecretBox label={t("staff.pinFor", { name: pin.name })} value={pin.pin} /><p className="mt-2 text-[13px] text-muted">{pin.sent ? t("firm.pinSent") : t("firm.pinHow")}</p></div>}
       <ErrorText error={list.error ?? pinFor.error ?? remove.error ?? setMoney.error} />
       {needPlan && (

@@ -45,7 +45,7 @@ export default function Hours() {
   const set = (n: H[]) => { setHours(n); setSaved(false); };
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("lw.nav.hours")} subtitle={t("lw.hours.subtitle")} />
+      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("lw.nav.hours")} subtitle={t("lw.hours.subtitle")} stats={data ? [{ label: t("lw.hours.week"), value: new Set(list.map((h) => h.weekday)).size }] : undefined} />
       <ErrorText error={error} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Section title={t("lw.hours.week")} icon="clock">

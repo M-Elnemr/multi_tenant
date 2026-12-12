@@ -204,6 +204,12 @@ class StaffScreen extends StatelessWidget {
     'coupons': 'الكوبونات|Coupons', 'ai': 'المساعد الذكي|AI assistant', 'reviews': 'التقييمات|Reviews', 'reports': 'التقارير|Reports', 'settings': 'الإعدادات|Settings', 'domains': 'النطاقات|Domains',
     'billing': 'الفواتير|Billing', 'appointments': 'المواعيد وقائمة الانتظار|Appointments & queue', 'patients': 'المرضى|Patients',
     'exam': 'الكشوفات والروشتات والتحاليل|Visits, prescriptions & labs', 'schedule': 'الجدول والخدمات|Schedule & services',
+    'bookings': 'طلبات الحجز|Booking requests', 'cases': 'القضايا|Cases', 'clients': 'الموكلون|Clients', 'channels': 'السوشيال والمساعد|Social & assistant',
+    'giftcards': 'كروت الهدايا|Gift cards', 'inbox': 'المحادثات واستعلامات العملاء|Chats and customer inquiries', 'integrations': 'التكاملات|Integrations',
+    'loyalty': 'كارت الولاء|Loyalty card', 'marketing': 'التسويق|Marketing', 'money': 'الماليه (الأتعاب والمدفوعات والمبالغ)|Money (fees, payments, amounts)',
+    'queue': 'طابور الانتظار|Waiting line', 'services': 'الخدمات والأسعار|Services and prices', 'shipping': 'الشحن|Shipping',
+    'start': 'ابدأ موقعك (الإعداد الموجّه)|Guided setup (get started)', 'website': 'موقعي (التصميم والهوية والألوان)|My website (design, identity, colours)',
+    'whatsapp': 'إعدادات وربط الواتساب|WhatsApp settings and link',
   };
   static String _screenName(String k, bool isAr) => (_screenNames[k] ?? '$k|$k').split('|')[isAr ? 0 : 1];
   static String _levelName(String l, bool isAr) => switch (l) { 'READ' => isAr ? 'قراءة فقط' : 'Read only', 'WRITE' => isAr ? 'قراءة وكتابة' : 'Read & write', _ => isAr ? 'مخفية' : 'Hidden' };
