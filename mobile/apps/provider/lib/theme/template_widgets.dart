@@ -194,13 +194,12 @@ class TemplateStatTile extends StatelessWidget {
 /// Two-column grid of [TemplateStatTile]s that fades in.
 Widget templateGrid(BuildContext context, List<Widget> tiles, {double aspect = 1.4}) {
   final t = AppTemplate.of(context);
-  return GridView.count(
-    crossAxisCount: 2,
+  // rows are as tall as their content needs, growing with the phone's text size, so a tile can never overflow
+  final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
+  return GridView(
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: t.gap * 0.8,
-    crossAxisSpacing: t.gap * 0.8,
-    childAspectRatio: aspect,
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: t.gap * 0.8, crossAxisSpacing: t.gap * 0.8, mainAxisExtent: 100 + 44 * scale),
     children: [for (var i = 0; i < tiles.length; i++) FadeSlideIn(index: i + 1, child: tiles[i])],
   );
 }

@@ -93,6 +93,10 @@
   --rail-bg: #0f3d3a; --rail-fg: rgb(243 239 230 / .55); --rail-fg-hover: #f3efe6; --rail-on: #c4e0cf; --rail-on-ink: #0f3d3a; --rail-accent: #2d7d6f; --rail-accent-ink: #2d7d6f; }
 [data-role="lawyer"] { --page-bg: #f6f5f1;
   --rail-bg: #14213d; --rail-fg: rgb(244 236 220 / .55); --rail-fg-hover: #f4ecdc; --rail-on: linear-gradient(135deg, #e6c993, #b08d57); --rail-on-ink: #14213d; --rail-accent: #b08d57; --rail-accent-ink: #8a6a3a; }
+/* Sidebar identity (one wide column per workspace): Elmustashar = chambers navy + brass, Elmanassa shop/service = ink + the business's own colour, clinic = deep teal. */
+[data-role] { --sb-bg: #0c0e13; --sb-fg: rgb(255 255 255 / .66); --sb-fg-strong: #fff; --sb-line: rgb(255 255 255 / .10); --sb-hover: rgb(255 255 255 / .06); --sb-active: rgb(255 255 255 / .11); --sb-field: rgb(255 255 255 / .07); --sb-accent: color-mix(in srgb, var(--brand, #7c5cff) 62%, white); }
+[data-role="lawyer"] { --sb-bg: #0b1730; --sb-fg: rgb(236 228 211 / .70); --sb-fg-strong: #fbf5e6; --sb-line: rgb(214 188 140 / .16); --sb-hover: rgb(214 188 140 / .08); --sb-active: rgb(214 188 140 / .15); --sb-field: rgb(214 188 140 / .09); --sb-accent: #d9b97f; }
+[data-role="clinic"] { --sb-bg: #0b312e; --sb-fg: rgb(236 244 238 / .70); --sb-fg-strong: #f3faf5; --sb-line: rgb(196 224 207 / .16); --sb-hover: rgb(196 224 207 / .08); --sb-active: rgb(196 224 207 / .15); --sb-field: rgb(196 224 207 / .09); --sb-accent: #9fd3bd; }
 html[data-theme="dark"] [data-role] { --panel-bg: #12141a; --panel-active: #1b1e26; }
 
 html[data-theme="dark"] {
@@ -381,3 +385,60 @@ html[lang="ar"] .lw-serif { font-family: var(--f-amiri), var(--font-plex-ar), se
 /* The WhatsApp number on public booking forms: highlighted so people give the number that gets their updates */
 .wa-hl { display: grid; gap: 6px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #facc15 16%, transparent); outline: 2px solid #eab308; outline-offset: -2px; }
 .wa-hl .wa-hint { margin: 0; font-size: 12px; font-weight: 600; }
+
+
+/* Page banner: every dashboard page opens with one dark band in its product colours (lawyer navy+brass, clinic teal, shop ink+brand).
+   Buttons placed in the band are re-skinned for a dark ground so no page needs to know about it. */
+.page-head { position: relative; }
+[data-role] .page-head {
+  overflow: hidden; border-radius: 22px; padding: 1.5rem 1.6rem; border: 0; color: var(--sb-fg-strong);
+  background: linear-gradient(135deg, var(--sb-bg) 0%, color-mix(in srgb, var(--sb-bg) 72%, var(--sb-accent)) 140%);
+  box-shadow: 0 1px 2px rgb(16 18 24 / .12), 0 18px 40px -22px rgb(16 18 24 / .45);
+}
+[data-role] .page-head::before { content: ""; position: absolute; inset-block-start: -7rem; inset-inline-end: -4rem; width: 20rem; height: 20rem; border-radius: 50%; background: radial-gradient(circle, var(--sb-accent), transparent 65%); opacity: .14; pointer-events: none; }
+[data-role] .page-head::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--sb-accent), transparent); }
+[data-role] .page-head > * { position: relative; }
+[data-role] .page-head h1 { color: var(--sb-fg-strong); }
+[data-role] .page-head p { color: color-mix(in srgb, var(--sb-fg-strong) 72%, transparent); }
+[data-role] .page-head .eyebrow, [data-role] .page-head .eyebrow * { color: var(--sb-accent); }
+[data-role] .page-head .bg-ink, [data-role] .page-head .bg-brand { background: var(--sb-accent); color: #0b0d12; box-shadow: none; }
+[data-role] .page-head .bg-ink:hover, [data-role] .page-head .bg-brand:hover { background: var(--sb-accent); filter: brightness(1.06); opacity: 1; }
+[data-role] .page-head .text-ink-2:not(.bg-surface), [data-role] .page-head .text-muted:not(.bg-surface) { color: color-mix(in srgb, var(--sb-fg-strong) 82%, transparent); }
+[data-role] .page-head .text-ink:not(.bg-surface) { color: var(--sb-fg-strong); }
+
+@media (max-width: 639px) { [data-role] .page-head { border-radius: 18px; padding: 1.15rem 1.1rem; } }
+[data-role="lawyer"] .eyebrow { color: #7a5e31; }
+html[data-theme="dark"] [data-role="lawyer"] .eyebrow { color: #d9b97f; }
+
+/* ───────── Workspace motion + depth (dashboard pages) ─────────
+   Page content rises in with a short stagger; tables, cards and section heads get depth.
+   All of it stops under prefers-reduced-motion. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes row-in { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  main#main > div > * { animation: rise-in .5s var(--ease-out-quiet) both; }
+  main#main > div > *:nth-child(2) { animation-delay: .05s; }
+  main#main > div > *:nth-child(3) { animation-delay: .1s; }
+  main#main > div > *:nth-child(4) { animation-delay: .15s; }
+  main#main > div > *:nth-child(5) { animation-delay: .2s; }
+  main#main > div > *:nth-child(n+6) { animation-delay: .25s; }
+  main#main tbody tr { animation: row-in .4s var(--ease-out-quiet) both; }
+  main#main tbody tr:nth-child(2) { animation-delay: .04s; }
+  main#main tbody tr:nth-child(3) { animation-delay: .08s; }
+  main#main tbody tr:nth-child(4) { animation-delay: .12s; }
+  main#main tbody tr:nth-child(5) { animation-delay: .16s; }
+  main#main tbody tr:nth-child(n+6) { animation-delay: .2s; }
+}
+.section-head { background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 2.5%, var(--surface)), var(--surface)); position: relative; }
+.section-head::before { content: ""; position: absolute; inset-block: 14px; inset-inline-start: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand); opacity: .9; }
+[dir="rtl"] .section-head::before { border-radius: 3px 0 0 3px; }
+[data-role="lawyer"] .section-head::before { background: #d9b97f; }
+::selection { background: color-mix(in srgb, var(--brand) 28%, transparent); }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Figures inside a page banner (PageHeader stats) */
+[data-role] .page-head .page-stats { background: color-mix(in srgb, var(--sb-fg-strong) 12%, transparent); margin-top: .35rem; }
+[data-role] .page-head .page-stat { background: color-mix(in srgb, var(--sb-bg) 82%, var(--sb-accent)); }
+[data-role] .page-head .page-stat dt, [data-role] .page-head .page-stat p { color: color-mix(in srgb, var(--sb-fg-strong) 66%, transparent); }
+[data-role] .page-head .page-stat dd { color: var(--sb-fg-strong); }

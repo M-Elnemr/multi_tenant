@@ -40,7 +40,7 @@ export default function Customers() {
   const filtered = !!q.trim() || !!range.from || !!range.to;
   return (
     <>
-      <PageHeader eyebrow={t("navgrp.service")} title={title} subtitle={t("customers.readOnly")}
+      <PageHeader eyebrow={t("navgrp.service")} title={title} subtitle={t("customers.readOnly")} stats={data?.meta ? [{ label: title, value: data.meta.total }] : undefined}
         badge={data?.meta ? <Badge tone="slate">{t("cux.count", { n: data.meta.total })}</Badge> : undefined} />
       <div className="space-y-5">
         <FlaggedPhones />

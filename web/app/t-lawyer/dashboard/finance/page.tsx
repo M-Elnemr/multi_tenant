@@ -8,8 +8,9 @@ import { ExpensesSection } from "@/components/lawyer/expenses";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
 import { DateRangePicker, rangeQuery, type DateRange } from "@/components/date-range";
-import { Eyebrow, PaidBar, Rise, useIntl } from "@/components/lawyer/kit";
-import { AreaChart, Empty, ErrorText, KpiStrip, Loading, PageHeader, Section } from "@/components/ui";
+import { PaidBar, Rise, useIntl } from "@/components/lawyer/kit";
+import { DESK_LAW, DeskBand } from "@/components/dashboard/desk";
+import { AreaChart, Empty, ErrorText, Loading, Section } from "@/components/ui";
 
 type Fin = { billedMinor: number; collectedMinor: number; dueMinor: number; collectedInRangeMinor: number; billedInRangeMinor: number; expensesInRangeMinor: number; profitInRangeMinor: number;
   monthly: { month: string; collectedMinor: number; billedMinor: number }[];
@@ -29,21 +30,20 @@ export default function Finance() {
   const rate = f && f.billedMinor > 0 ? Math.round((f.collectedMinor / f.billedMinor) * 100) : 0;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.finance")} subtitle={t("lw.fin.subtitle")} actions={<DateRangePicker value={range} onChange={setRange} />} />
+      <DeskBand theme={DESK_LAW} eyebrow={t("lw.eb.cases")} title={t("lw.nav.finance")} subtitle={t("lw.fin.subtitle")}
+        stats={f ? [
+          { label: t("lw.fin.billed"), value: fmt(f.billedMinor) },
+          { label: t("lw.fin.collected"), value: fmt(f.collectedMinor), hint: t("lw.fin.rate", { p: rate }) },
+          { label: t("lw.fin.due"), value: fmt(f.dueMinor), hot: f.dueMinor > 0 },
+          { label: t("lw.fin.profit"), value: fmt(f.profitInRangeMinor), hint: t("lw.fin.profitHint") },
+        ] : []}
+        footer={f ? <div role="presentation" className="flex items-center gap-3 text-[12.5px]" style={{ color: DESK_LAW.text }}><span className="shrink-0 opacity-70">{t("lw.fin.collected")}</span><div className="min-w-0 flex-1"><PaidBar pct={Math.min(100, rate)} className="!bg-white/15" /></div><span className="tnum font-semibold">{rate}%</span></div> : undefined} />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface p-2.5 shadow-card">
+        <DateRangePicker value={range} onChange={setRange} />
+        {f && <p className="flex flex-wrap items-center gap-x-5 gap-y-1 px-2 text-[13px] text-muted"><span>{t("lw.fin.inRange")}: <b className="font-semibold text-emerald-700 tnum">{fmt(f.collectedInRangeMinor)}</b></span><span>{t("lw.fin.expenses")}: <b className="font-semibold text-rose-700 tnum">{fmt(f.expensesInRangeMinor)}</b></span></p>}
+      </div>
       <ErrorText error={error} />
       {f && <Rise className="space-y-5">
-        <KpiStrip items={[
-          { label: t("lw.fin.billed"), value: fmt(f.billedMinor), icon: "receipt", tone: "slate" },
-          { label: t("lw.fin.collected"), value: fmt(f.collectedMinor), icon: "wallet", tone: "green", hint: t("lw.fin.rate", { p: rate }) },
-          { label: t("lw.fin.due"), value: fmt(f.dueMinor), icon: "alert", tone: f.dueMinor > 0 ? "red" : "green" },
-          { label: t("lw.fin.inRange"), value: fmt(f.collectedInRangeMinor), icon: "trending", tone: "green", hint: t("lw.fin.billedInRange", { a: fmt(f.billedInRangeMinor) }) },
-        ]} />
-        <KpiStrip items={[
-          { label: t("lw.fin.inRange"), value: fmt(f.collectedInRangeMinor), icon: "wallet", tone: "green" },
-          { label: t("lw.fin.expenses"), value: fmt(f.expensesInRangeMinor), icon: "receipt", tone: "red" },
-          { label: t("lw.fin.profit"), value: fmt(f.profitInRangeMinor), icon: "trending", tone: f.profitInRangeMinor >= 0 ? "green" : "red", hint: t("lw.fin.profitHint") },
-        ]} />
-        <div className="rounded-[18px] bg-surface p-4 shadow-card sm:px-5"><div className="mb-2 flex items-center justify-between text-[12.5px] font-medium text-muted"><span>{t("lw.fin.collected")}</span><span className="tnum">{rate}%</span></div><PaidBar pct={Math.min(100, rate)} /></div>
         <Section title={t("lw.fin.monthly")} icon="chart">
           <AreaChart points={f.monthly.map((m) => ({ label: new Intl.DateTimeFormat(intl, { month: "short", year: "2-digit" }).format(new Date(`${m.month}-01T00:00:00`)), value: m.collectedMinor / 100 }))} format={(n) => money(n * 100, currency, locale)} />
           <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs sm:grid-cols-6">{f.monthly.slice(-6).map((m) => <div key={m.month} className="rounded-[12px] bg-surface-2 p-2.5"><p className="text-muted">{new Intl.DateTimeFormat(intl, { month: "short" }).format(new Date(`${m.month}-01T00:00:00`))}</p><p className="mt-0.5 font-semibold text-emerald-700 tnum">{fmt(m.collectedMinor)}</p><p className="text-faint tnum">{fmt(m.billedMinor)}</p></div>)}</div>

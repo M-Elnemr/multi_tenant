@@ -198,7 +198,7 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
           centerTitle: false,
           titleSpacing: 16,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(ar ? 'مكتبك' : 'Your office', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF7A5E31))),
+            Text(ar ? 'مكتبك' : 'Your office', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFFD9B97F))),
             Text('${b['name']}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, height: 1.15)),
           ]),
           actions: [
@@ -258,7 +258,6 @@ class _OfficeHomeState extends State<OfficeHome> with WidgetsBindingObserver {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(18),
                       gradient: LinearGradient(colors: p.complete ? const [Color(0xFF0E9F6E), Color(0xFF34D399)] : const [Color(0xFF14213D), Color(0xFF2C4170)]),
-                      boxShadow: [BoxShadow(color: (p.complete ? const Color(0xFF10B981) : const Color(0xFF14213D)).withValues(alpha: 0.28), blurRadius: 16, offset: const Offset(0, 6))],
                     ),
                     child: InkWell(borderRadius: BorderRadius.circular(18), onTap: _openSetup, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), child: Row(children: [
                       Container(width: 30, height: 30, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle), child: Icon(p.complete ? Icons.check_rounded : Icons.auto_awesome_rounded, size: 19, color: p.complete ? Colors.white : const Color(0xFFFBF8F1))),

@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:platform_core/platform_core.dart';
 
 import 'shop_template.dart';
@@ -154,7 +155,8 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: !isShop && !isLawyer,
-        shape: null,
+        shape: isLawyer ? const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(26))) : null,
+        systemOverlayStyle: darkAppBar ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         titleSpacing: isLawyer ? 4 : null,
         toolbarHeight: isLawyer ? 64 : null,
         titleTextStyle: heading(isClinic ? 19 : (isLawyer ? 22 : 18), color: barFg),
@@ -176,17 +178,19 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: card,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: isClinic ? 18 : 15),
-        border: OutlineInputBorder(borderRadius: r, borderSide: BorderSide(color: line)),
-        enabledBorder: OutlineInputBorder(borderRadius: r, borderSide: BorderSide(color: line)),
+        fillColor: Color.lerp(card, paper, 0.55),
+        contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: isClinic ? 19 : 17),
+        floatingLabelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, color: isShop ? accent : (isLawyer ? const Color(0xFF7A5E31) : ink)),
+        labelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, color: muted),
+        border: OutlineInputBorder(borderRadius: r, borderSide: BorderSide(color: Color.lerp(line, ink, 0.16)!)),
+        enabledBorder: OutlineInputBorder(borderRadius: r, borderSide: BorderSide(color: Color.lerp(line, ink, 0.16)!)),
         focusedBorder: OutlineInputBorder(borderRadius: r, borderSide: BorderSide(color: isShop ? accent : ink, width: 2)),
         hintStyle: TextStyle(fontFamily: kFont, color: muted),
       ),
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
         backgroundColor: isShop ? accent : ink,
         foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: const Size.fromHeight(56),
         disabledBackgroundColor: line,
         disabledForegroundColor: muted,
         shape: RoundedRectangleBorder(borderRadius: r),
@@ -194,7 +198,7 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
       )),
       outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
         foregroundColor: isShop ? ink : ink,
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: const Size.fromHeight(56),
         side: BorderSide(color: isLawyer ? accent.withValues(alpha: 0.7) : line, width: isLawyer ? 1.3 : 1),
         shape: RoundedRectangleBorder(borderRadius: r),
         textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700),
@@ -232,12 +236,12 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         dragHandleColor: line,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       ),
-      dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), titleTextStyle: heading(18)),
+      dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)), titleTextStyle: heading(19)),
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         backgroundColor: card,
         selectedColor: isShop ? accent.withValues(alpha: 0.16) : isClinic ? accent : (isLawyer ? accent.withValues(alpha: 0.22) : ink.withValues(alpha: 0.10)),
         disabledColor: line,
@@ -258,7 +262,10 @@ class AppTemplate extends ThemeExtension<AppTemplate> {
         labelColor: isShop ? accent : ink,
         unselectedLabelColor: muted,
         indicatorColor: isShop ? accent : (isLawyer ? accent : ink),
-        dividerColor: line,
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(color: (isShop ? accent : (isLawyer ? accent : ink)).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 18),
         labelStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, fontSize: 14),
         unselectedLabelStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14),
       ),

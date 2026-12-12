@@ -373,7 +373,7 @@ class BusinessHome extends StatefulWidget {
 class _BusinessHomeState extends State<BusinessHome> with WidgetsBindingObserver {
   /// Clinics keep a copy of their data on the phone and queue changes made offline; shops use the plain client.
   late final OfflineStore? _off = widget.business['type'] == 'CLINIC' ? OfflineStore(widget.business['host'] as String) : null;
-  late final ApiClient _api = ApiClient(baseUrl: widget.business['baseUrl'] as String, session: widget.session, maxAttempts: _off == null ? 5 : 3, attemptTimeout: _off == null ? const Duration(seconds: 20) : const Duration(seconds: 12), offline: _off);
+  late final ApiClient _api = ApiClient(baseUrl: const bool.fromEnvironment('INSECURE_HTTP') ? (widget.business['baseUrl'] as String).replaceFirst('https://', 'http://') : widget.business['baseUrl'] as String, session: widget.session, maxAttempts: _off == null ? 5 : 3, attemptTimeout: _off == null ? const Duration(seconds: 20) : const Duration(seconds: 12), offline: _off);
   late Future<Map<String, dynamic>> _me = _loadMe();
   Timer? _timer, _unreadTimer;
   Ctx? _ctx;

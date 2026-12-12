@@ -162,38 +162,42 @@ class _MoreList extends StatelessWidget {
   const _MoreList({required this.ctx, required this.sections});
   final Ctx ctx;
   final List<PanelSection> sections;
+
   @override
   Widget build(BuildContext context) {
     final isAr = S.of(context).ar;
     final t = AppTemplate.of(context);
-    final tiles = <Widget>[];
-    String? lastGroup;
-    for (var i = 0; i < sections.length; i++) {
-      final g = sections[i].group;
-      if (g.isNotEmpty && g != lastGroup && kMenuGroups[g] != null) {
-        tiles.add(Padding(padding: EdgeInsets.fromLTRB(4, tiles.isEmpty ? 0 : 16, 4, 6), child: Text(kMenuGroups[g]![isAr ? 0 : 1], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.isLawyer ? t.accent : t.muted, letterSpacing: t.isLawyer ? 0.6 : 0))));
-      }
-      lastGroup = g;
-      final tint = t.isShop ? t.accent : t.ink;
-      tiles.add(
-        FadeSlideIn(index: i, child: Card(child: ListTile(
-          leading: Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: t.isClinic ? t.accent.withValues(alpha: 0.55) : tint.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(t.isLawyer ? 6 : 12),
-              border: t.isLawyer ? Border.all(color: t.accent) : null,
-            ),
-            child: Icon(sections[i].icon, color: tint),
-          ),
-          title: Text(sections[i].title(isAr), style: const TextStyle(fontWeight: FontWeight.w800)),
-          trailing: Icon(isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: t.muted),
-          onTap: () {
-            final sec = sections[i];
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(sec.title(isAr))), body: sec.build(ctx))));
-          },
-        ))));
+    // consecutive sections of one group share a card, one row each with a hairline between them
+    final groups = <(String, List<PanelSection>)>[];
+    for (final sec in sections) {
+      if (groups.isNotEmpty && groups.last.$1 == sec.group) { groups.last.$2.add(sec); } else { groups.add((sec.group, [sec])); }
     }
-    return ListView(padding: const EdgeInsets.all(16), children: tiles);
+    final tint = t.isShop ? t.accent : t.ink;
+    final children = <Widget>[];
+    for (var g = 0; g < groups.length; g++) {
+      final (key, list) = groups[g];
+      if (key.isNotEmpty && kMenuGroups[key] != null) {
+        children.add(Padding(padding: EdgeInsetsDirectional.fromSTEB(6, g == 0 ? 0 : 18, 6, 8), child: Text(kMenuGroups[key]![isAr ? 0 : 1], style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.muted, letterSpacing: 0.2))));
+      }
+      children.add(FadeSlideIn(index: g, child: Container(
+        decoration: t.cardDecoration(),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var i = 0; i < list.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 72, endIndent: 16, color: t.line),
+            InkWell(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(list[i].title(isAr))), body: list[i].build(ctx)))),
+              child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 60), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9), child: Row(children: [
+                Container(width: 42, height: 42, decoration: BoxDecoration(color: t.isClinic ? t.accent.withValues(alpha: 0.55) : tint.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(13)), child: Icon(list[i].icon, color: tint, size: 22)),
+                const SizedBox(width: 14),
+                Expanded(child: Text(list[i].title(isAr), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: t.text))),
+                Icon(isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded, color: t.muted),
+              ]))),
+            ),
+          ],
+        ]),
+      )));
+    }
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: children);
   }
 }

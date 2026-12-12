@@ -26,7 +26,7 @@ export default function Services() {
   const del = useAction(async (id: string) => { await api(`lawyer/services/${id}`, { method: "DELETE" }); await reload(); setConfirm(null); toast(t("lw.toast.deleted")); });
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("nav.services")} subtitle={t("lw.svc.subtitle")} actions={write && <Button onClick={() => setEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.svc.new")}</Button>} />
+      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("nav.services")} subtitle={t("lw.svc.subtitle")} stats={data ? [{ label: t("nav.services"), value: data.length }] : undefined} actions={write && <Button onClick={() => setEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.svc.new")}</Button>} />
       <ErrorText error={error ?? del.error} />
       {loading && !data ? <Loading variant="cards" /> : data && data.length === 0 ? (
         <Empty icon="services" title={t("lw.svc.emptyTitle")} action={write ? <Button onClick={() => setEdit("new")}><Icon name="plus" className="h-4 w-4" />{t("lw.svc.new")}</Button> : undefined}>{t("lw.svc.subtitle")}</Empty>

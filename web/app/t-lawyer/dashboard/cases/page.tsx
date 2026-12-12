@@ -16,7 +16,7 @@ import { Menu } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { StatusModal } from "@/components/lawyer/status-modal";
 import { BRASS, DotsButton, Eyebrow, caseAccent, useIntl } from "@/components/lawyer/kit";
-import { Badge, Button, Empty, ErrorText, Input, KpiStrip, Loading, PageHeader, Pager, Select, Table, Td } from "@/components/ui";
+import { Badge, Button, Empty, ErrorText, Input, Loading, PageHeader, Pager, Select, Table, Td } from "@/components/ui";
 
 type Res = Page<CaseRow> & { counts: { open: number; underStudy: number; closed: number; won: number; lost: number; settled: number; total: number } };
 
@@ -64,12 +64,6 @@ function Cases() {
     <div className="space-y-4">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.cases")} subtitle={c ? t("lw.cases.subtitle", { n: c.total, open: c.open }) : undefined}
         actions={canWrite("cases") && <Button onClick={() => setCreating(true)}><Icon name="plus" className="h-4 w-4" />{t("lw.case.new")}</Button>} />
-      <KpiStrip items={[
-        { label: t("lw.status.OPEN"), value: c?.open ?? 0, icon: "briefcase", tone: "slate" },
-        { label: t("lw.status.UNDER_STUDY"), value: c?.underStudy ?? 0, icon: "scale", tone: "amber" },
-        { label: t("lw.outcome.WON"), value: c?.won ?? 0, icon: "award", tone: "green" },
-        { label: t("lw.status.CLOSED"), value: c?.closed ?? 0, icon: "folder", tone: "slate" },
-      ]} />
       <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={(v) => { setQ(v); reset(); }} placeholder={t("lw.cases.search")} />
         <DateRangePicker value={range} onChange={(r) => { setRange(r); reset(); }} label={t("lw.cases.opened")} />
@@ -93,7 +87,6 @@ function Cases() {
           { value: "SETTLED", label: t("lw.outcome.SETTLED"), count: c?.settled, dot: "#0ea5e9" },
         ]} value={outcome} onChange={(v) => { setOutcome(v); reset(); }} />
       </div>
-      <Chips options={["CRIMINAL", "FAMILY", "CIVIL", "COMMERCIAL", "LABOUR", "REAL_ESTATE"].map((x) => ({ value: x, label: t(`lw.type.${x}`) }))} multi value={types} onChange={(v) => { setTypes(v); reset(); }} />
       <ActiveFilters items={active} onClearAll={() => { setTypes([]); setClient([]); setCourt(""); setStatus([]); setOutcome([]); setRange({}); setQ(""); reset(); }} />
       <ErrorText error={error ?? quick.error} />
       {loading && !data ? <Loading variant="table" /> : data && data.data.length === 0 ? (

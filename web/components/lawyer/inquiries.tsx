@@ -29,13 +29,13 @@ export default function InquiriesPage() {
   const c = r.data?.counts;
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.work")}</Eyebrow>} title={t("lw.nav.inquiries")} subtitle={t("lw.inq.subtitle")} />
+      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.work")}</Eyebrow>} title={t("lw.nav.inquiries")} subtitle={t("lw.inq.subtitle")} stats={c ? [{ label: t("lw.inq.s.NEW"), value: c.newCount }, { label: t("lw.inq.s.CONTACTED"), value: c.contacted }, { label: t("lw.inq.s.DONE"), value: c.done }] : undefined} />
       <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ key: "NEW", label: t("lw.inq.s.NEW"), count: c?.newCount }, { key: "CONTACTED", label: t("lw.inq.s.CONTACTED"), count: c?.contacted }, { key: "DONE", label: t("lw.inq.s.DONE"), count: c?.done }, { key: "ALL", label: t("lw.inq.s.ALL") }]} />
       <ErrorText error={r.error ?? upd.error} />
       {r.loading && !r.data ? <Loading variant="cards" /> : (r.data?.data.length ?? 0) === 0 ? <Empty icon="phone">{t("lw.inq.empty")}</Empty> : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {r.data!.data.map((i) => (
-            <li key={i.id} className="rounded-[18px] bg-surface p-4 shadow-card ring-1 ring-line">
+            <li key={i.id} className="rounded-[20px] bg-surface p-5 shadow-card ring-1 ring-line transition hover:shadow-lift">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-2"><ChannelIcon channel={i.channel} className="h-4 w-4" /><Badge tone={i.kind === "HUMAN" ? "amber" : "blue"}>{t(`lw.inq.k.${i.kind}`)}</Badge></span>
                 <span className="text-xs text-muted tnum">{dateTime(i.createdAt, locale)}</span>

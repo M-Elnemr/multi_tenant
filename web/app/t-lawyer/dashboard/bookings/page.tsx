@@ -14,7 +14,7 @@ import { Chips, SearchBox } from "@/components/dashboard/filters";
 import { DateRangePicker, rangeQuery, type DateRange } from "@/components/date-range";
 import { BookingSheet } from "@/components/lawyer/booking-sheet";
 import { ContactButtons, DateTile, DotsButton, Eyebrow, ListSkeleton, Rise, useIntl } from "@/components/lawyer/kit";
-import { Badge, Button, Empty, ErrorText, KpiStrip, PageHeader, Pager, cx } from "@/components/ui";
+import { Badge, Button, Empty, ErrorText, PageHeader, Pager, cx } from "@/components/ui";
 
 type Res = Page<Booking> & { counts: { pending: number; approved: number } };
 
@@ -43,10 +43,6 @@ export default function Bookings() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.office")}</Eyebrow>} title={t("lw.nav.bookings")} subtitle={t("lw.bk.subtitle")} />
-      <KpiStrip items={[
-        { label: t("lw.bks.PENDING"), value: data?.counts.pending ?? 0, icon: "clock", tone: (data?.counts.pending ?? 0) > 0 ? "amber" : "slate" },
-        { label: t("lw.bks.APPROVED"), value: data?.counts.approved ?? 0, icon: "check", tone: "green" },
-      ]} />
       <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t("lw.bk.search")} />
         <DateRangePicker future value={range} onChange={(r) => { setRange(r); setPage(1); }} />

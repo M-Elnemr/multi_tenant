@@ -29,7 +29,7 @@ Color? hexColor(Object? v) => v is String && RegExp(r'^#[0-9a-fA-F]{6}$').hasMat
 /// Shared look for the apps: Cairo type, rounded Material 3 surfaces, soft shadows, smooth shared-axis page transitions.
 ThemeData themeFor(TenantInfo? t, {Color? seed}) {
   final scheme = ColorScheme.fromSeed(seedColor: seed ?? brandColor(t), tertiary: kBrandGreen).copyWith(surface: const Color(0xFFF7FAFD));
-  final radius = BorderRadius.circular(16);
+  final radius = BorderRadius.circular(18);
   const line = Color(0xFFE2EAF2);
   return ThemeData(
     colorScheme: scheme,
@@ -41,17 +41,18 @@ ThemeData themeFor(TenantInfo? t, {Color? seed}) {
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
     }),
     appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, foregroundColor: scheme.onSurface, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: true, titleTextStyle: TextStyle(fontFamily: kFont, color: scheme.onSurface, fontSize: 18, fontWeight: FontWeight.w800)),
-    cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6), shadowColor: const Color(0x22102A43), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: line))),
+    cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6), shadowColor: const Color(0x22102A43), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: line))),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      fillColor: const Color(0xFFF8FAFD),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+      floatingLabelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, color: scheme.primary),
       border: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: Color(0xFFD5DEE9))),
       enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: Color(0xFFD5DEE9))),
       focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.primary, width: 2)),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54), disabledBackgroundColor: const Color(0xFFD5DEE9), disabledForegroundColor: const Color(0xFF4A5A6B), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, fontSize: 16))),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54), disabledForegroundColor: const Color(0xFF55677A), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700))),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), disabledBackgroundColor: const Color(0xFFD5DEE9), disabledForegroundColor: const Color(0xFF4A5A6B), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, fontSize: 16))),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), disabledForegroundColor: const Color(0xFF55677A), shape: RoundedRectangleBorder(borderRadius: radius), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700))),
     navigationBarTheme: NavigationBarThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.transparent, indicatorColor: scheme.primary.withValues(alpha: 0.14), height: 70, labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: kFont, fontSize: 12, fontWeight: FontWeight.w700))),
     snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: radius)),
     listTileTheme: ListTileThemeData(shape: RoundedRectangleBorder(borderRadius: radius)),
@@ -69,7 +70,7 @@ ThemeData themeFor(TenantInfo? t, {Color? seed}) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(style: SegmentedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF14232B), selectedBackgroundColor: scheme.primary, selectedForegroundColor: Colors.white, side: const BorderSide(color: Color(0xFFB9C7D6)), textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700))),
     // the components that build their own text style: set the app font on them explicitly (tabs, menus, dropdowns, text buttons, toggles)
-    tabBarTheme: const TabBarThemeData(labelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, fontSize: 14), unselectedLabelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14)),
+    tabBarTheme: TabBarThemeData(dividerColor: Colors.transparent, indicatorSize: TabBarIndicatorSize.tab, indicator: BoxDecoration(color: scheme.primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)), labelPadding: const EdgeInsets.symmetric(horizontal: 18), labelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w800, fontSize: 14), unselectedLabelStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14)),
     popupMenuTheme: const PopupMenuThemeData(textStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600, fontSize: 14, color: Color(0xFF14232B))),
     dropdownMenuTheme: const DropdownMenuThemeData(textStyle: TextStyle(fontFamily: kFont, fontWeight: FontWeight.w600)),
     textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(textStyle: const TextStyle(fontFamily: kFont, fontWeight: FontWeight.w700))),

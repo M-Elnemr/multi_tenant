@@ -106,8 +106,7 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const [cmd, setCmd] = useState(false);
   const [groupOpen, setGroupOpen] = useState<Record<string, boolean>>({});   // the sub-menu groups the person opened or closed by hand
   const [more, setMore] = useState(false);
-  const [flyout, setFlyout] = useState<string | null>(null);
-  const flyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [openSec, setOpenSec] = useState<Record<string, boolean>>({});   // sidebar sections the person opened or closed by hand
   const isMac = useSyncExternalStore(noopSub, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   useWorkspaceTheme();
   useEffect(() => {
@@ -145,8 +144,9 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
     router.replace("/dashboard/start");
   }, [lawyerSetup, mustFinish, onboardingOpen, path, router]);
   const accentOn = (n?: NavItem) => !!n?.accent && onboardingOpen;
-  const hotBg = setupDone ? "bg-[linear-gradient(135deg,#10b981,#059669)] text-white" : "bg-[linear-gradient(135deg,#facc15,#f59e0b)] text-slate-900";
-  const hotShadow = setupDone ? "shadow-[0_6px_18px_-6px_rgba(5,150,105,.8)]" : "shadow-[0_6px_18px_-6px_rgba(245,158,11,.85)]";
+  // law offices keep the setup highlight in brass (their identity colour); other workspaces keep the warm amber
+  const hotBg = setupDone ? "bg-[linear-gradient(135deg,#10b981,#059669)] text-white" : lawyerSetup ? "bg-[linear-gradient(135deg,#ecd29e,#c9a566)] text-[#0b1730]" : "bg-[linear-gradient(135deg,#facc15,#f59e0b)] text-slate-900";
+  const hotShadow = setupDone ? "shadow-[0_6px_18px_-6px_rgba(5,150,105,.8)]" : lawyerSetup ? "shadow-[0_6px_18px_-8px_rgba(201,165,102,.9)]" : "shadow-[0_6px_18px_-6px_rgba(245,158,11,.85)]";
 
   if (!ready || !me || customerOnly) return <div className="mx-auto max-w-6xl p-6 lg:p-10"><Loading /></div>;
   // The first-run setup (/dashboard/welcome) is a focused full-screen journey: signed in, but without the menu around it.
@@ -169,117 +169,104 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
   const itemsOf = (key: string) => allowed.filter((n) => railOf(n) === key);
   const sectionBadge = (key: string) => itemsOf(key).reduce((s, n) => s + badge(n), 0);
   const bleed = fullBleed.some((p) => path === p || (path.startsWith(p + "/") && !path.startsWith(p + "/followups")));
-  const showPanel = pinned && !bleed && itemsOf(activeRail ?? "").length > 1;   // a section with one screen (home) needs no panel
-  const panelKey = flyout ?? activeRail;
   const fullName = `${me.firstName} ${me.lastName}`.trim();
   const role = tenantType === "CLINIC" ? "clinic" : tenantType === "LAWYER" ? "lawyer" : "store";
   const commandItems = allowed.map((n) => ({ href: n.href, label: t(n.label), group: rails.find((r) => r.key === railOf(n)) ? t(rails.find((r) => r.key === railOf(n))!.label) : undefined, icon: n.icon }));
   const quickOnes = allowed.filter((n) => n.quick && (!n.accent || accentOn(n)));   // the highlighted item takes a bottom-bar slot only while it is open
   const quick = (quickOnes.length > 0 ? quickOnes : allowed).slice(0, 4);
-  const openFly = (key: string) => { if (showPanel) return; if (flyTimer.current) clearTimeout(flyTimer.current); setFlyout(key); };
-  const closeFly = () => { if (flyTimer.current) clearTimeout(flyTimer.current); flyTimer.current = setTimeout(() => setFlyout(null), 180); };
-  const holdFly = () => { if (flyTimer.current) clearTimeout(flyTimer.current); };
   const goSection = (key: string) => {
-    setFlyout(null);
     const first = itemsOf(key).find((n) => !n.advanced) ?? itemsOf(key)[0];
     if (first) router.push(first.href);
   };
   const logout = async () => { await api("auth/logout", { body: {} }).catch(() => undefined); forgetPrivateCopies(); router.replace("/"); router.refresh(); };
 
-  // ---- the panel of one section (pinned next to the rail, or as a flyout) ----
-  const panel = (key: string, asFly: boolean) => {
-    const sec = rails.find((r) => r.key === key);
+  // ---- the sidebar (desktop): one wide column; every section is a chapter that folds open ----
+  const collapsed = !pinned || bleed;
+  const sbBadge = (count: number, hot = false) => count > 0 && <span className={`relative min-w-[1.3rem] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold tnum ${hot ? "bg-slate-900 text-amber-300" : "bg-[var(--sb-accent)] text-[#0b0d12]"}`}>{count > 99 ? "99+" : count}</span>;
+  const sbLink = (n: NavItem, sub = false) => {
+    const active = n === current, count = badge(n), hot = accentOn(n);
+    return (
+      <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
+        className={`group relative flex items-center gap-3 rounded-[10px] font-medium transition-colors duration-150 ${sub ? "min-h-9 px-3 text-[13.5px]" : "min-h-11 px-3 text-[14.5px]"} ${hot ? `${hotBg} ${hotShadow} font-bold` : active ? "bg-[var(--sb-active)] text-[var(--sb-fg-strong)]" : "text-[var(--sb-fg)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-fg-strong)]"}`}>
+        {active && !hot && <span className="absolute inset-y-2 -start-3 w-[3px] rounded-full bg-[var(--sb-accent)]" />}
+        {!sub && <NavIcon icon={n.icon} className="h-[19px] w-[19px] shrink-0" />}
+        <span className={`min-w-0 flex-1 truncate ${active ? "font-semibold" : ""}`}>{t(n.label)}</span>
+        {sbBadge(count, hot)}
+      </Link>
+    );
+  };
+  const sbItems = (key: string) => {
     const rows = itemsOf(key);
     const main = rows.filter((n) => !n.advanced), expert = rows.filter((n) => n.advanced);
     const showExpert = advancedOpen || !!(current?.advanced && railOf(current) === key);
-    const link = (n: NavItem) => {
-      const active = n === current, count = badge(n);
-      return (
-        <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} onClick={() => setFlyout(null)}
-          className={`group relative flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] font-medium transition-colors duration-150 ${accentOn(n) ? `${hotBg} ${hotShadow} font-bold` : active ? "text-ink" : "text-muted hover:bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] hover:text-ink"}`}>
-          {active && !accentOn(n) && (
-            <motion.span layoutId={asFly ? "fly-active" : "nav-active"} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 40 }}
-              className="absolute inset-0 rounded-[10px] bg-[var(--panel-active)] shadow-[0_0_0_1px_var(--line),0_1px_3px_rgb(16_18_24/.06)]">
-              <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[var(--rail-accent)]" />
-            </motion.span>
-          )}
-          <span className={`relative transition-colors ${accentOn(n) ? "" : active ? "text-[var(--rail-accent-ink)]" : "text-faint group-hover:text-ink-2"}`}><NavIcon icon={n.icon} className="h-[18px] w-[18px]" /></span>
-          <span className={`relative min-w-0 flex-1 truncate ${active ? "font-semibold" : ""}`}>{t(n.label)}</span>
-          {count > 0 && <span className={`relative min-w-[1.25rem] rounded-full px-1.5 py-px text-center text-[10.5px] font-bold tnum ${accentOn(n) ? "bg-slate-900 text-amber-300" : n.badge?.tone === "brand" ? "bg-brand-soft text-brand" : "bg-red-500 text-white"}`}>{count > 99 ? "99+" : count}</span>}
-        </Link>
-      );
+    const sectionsOf = (items: NavItem[]) => {
+      const out: { group?: string; rows: NavItem[] }[] = [];
+      items.forEach((n) => { const l = out[out.length - 1]; if (l && l.group === n.group) l.rows.push(n); else out.push({ group: n.group, rows: [n] }); });
+      return out;
     };
-    const list = (items: NavItem[], sub: boolean) => {
-      // sections = the items under one sub-heading; with two or more of them the headings fold, and only the one holding the open page starts open
-      const sections: { group?: string; rows: NavItem[] }[] = [];
-      items.forEach((n) => {
-        const lastSec = sections[sections.length - 1];
-        if (lastSec && lastSec.group === n.group) lastSec.rows.push(n); else sections.push({ group: n.group, rows: [n] });
-      });
-      const foldable = !sub && sections.filter((x) => x.group).length >= 2;
-      return sections.map((sec2, i) => {
-        if (!sec2.group) return <div key={`s-${i}`}>{sec2.rows.map(link)}</div>;
-        if (!foldable) return <div key={`s-${i}`}><div className={sub ? "nav-subsection" : "nav-section"}>{t(sec2.group)}</div>{sec2.rows.map(link)}</div>;
-        const id = `${key}:${sec2.group}`;
-        const open = groupOpen[id] ?? (sec2.rows.includes(current as NavItem) || (!current && i === 0) || (sections.every((x) => !x.rows.includes(current as NavItem)) && i === 0));
+    const list = (items: NavItem[]) => {
+      const secs = sectionsOf(items);
+      const foldable = secs.filter((x) => x.group).length >= 2;   // two or more sub-headings fold; only the one holding the open page starts open
+      return secs.map((sec, i) => {
+        if (!sec.group) return <div key={`s${i}`} className="space-y-0.5">{sec.rows.map((n) => sbLink(n, true))}</div>;
+        const id = `${key}:${sec.group}`;
+        const open = !foldable || (groupOpen[id] ?? (sec.rows.includes(current as NavItem) || secs.every((x) => !x.rows.includes(current as NavItem)) && i === 0));
         return (
-          <div key={`s-${i}`}>
-            <button type="button" aria-expanded={open} onClick={() => setGroupOpen((g) => ({ ...g, [id]: !open }))}
-              className="nav-section flex w-full items-center gap-1.5 text-start transition-colors hover:text-ink">
-              <span className="flex-1">{t(sec2.group)}</span>
-              <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform duration-200 ${open ? "rotate-90" : "flip-rtl"}`} />
-            </button>
-            <AnimatePresence initial={false}>
-              {open && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
-                  {sec2.rows.map(link)}
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <div key={`s${i}`} className="space-y-0.5">
+            {foldable
+              ? <button type="button" aria-expanded={open} onClick={() => setGroupOpen((g) => ({ ...g, [id]: !open }))} className="flex w-full items-center gap-1.5 px-3 pb-1 pt-3 text-start text-[11px] font-semibold uppercase tracking-wider text-[var(--sb-fg)] opacity-70 transition hover:opacity-100 rtl:tracking-normal"><span className="flex-1">{t(sec.group)}</span><Icon name="chevron" className={`h-3 w-3 transition-transform duration-200 ${open ? "rotate-90" : "flip-rtl"}`} /></button>
+              : <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--sb-fg)] opacity-70 rtl:tracking-normal">{t(sec.group)}</p>}
+            {open && sec.rows.map((n) => sbLink(n, true))}
           </div>
         );
       });
     };
     return (
-      <div className="flex h-full flex-col">
-        <div className="px-3 pb-2 pt-4">
-          <p className="px-1 font-display text-[15px] font-semibold text-ink">{sec ? t(sec.label) : siteName}</p>
-        </div>
-        <nav className="flex-1 space-y-px overflow-y-auto px-2 pb-3 [scrollbar-width:thin]">
-          {list(main, false)}
-          {expert.length > 0 && (
-            <>
-              <button type="button" onClick={() => setFlag(ADVANCED_KEY, !advancedOpen)} aria-expanded={showExpert}
-                className="mt-3 flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-start text-[12.5px] font-semibold text-faint transition hover:text-ink">
-                <NavIcon icon="sliders" className="h-4 w-4" /><span className="flex-1">{t("navgrp.advanced")}</span>
-                <Icon name="chevron" className={`h-3.5 w-3.5 transition-transform duration-200 ${showExpert ? "rotate-90" : "flip-rtl"}`} />
-              </button>
-              <AnimatePresence initial={false}>
-                {showExpert && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
-                    <div className="space-y-px border-s border-line ps-1.5">{list(expert, true)}</div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </>
-          )}
-        </nav>
+      <div className="space-y-0.5 pb-1 pt-0.5">
+        {list(main)}
+        {expert.length > 0 && (
+          <>
+            <button type="button" onClick={() => setFlag(ADVANCED_KEY, !advancedOpen)} aria-expanded={showExpert} className="mt-2 flex min-h-9 w-full items-center gap-2 rounded-[10px] px-3 text-start text-[12.5px] font-semibold text-[var(--sb-fg)] opacity-70 transition hover:opacity-100">
+              <NavIcon icon="sliders" className="h-4 w-4" /><span className="flex-1">{t("navgrp.advanced")}</span><Icon name="chevron" className={`h-3.5 w-3.5 transition-transform duration-200 ${showExpert ? "rotate-90" : "flip-rtl"}`} />
+            </button>
+            {showExpert && list(expert)}
+          </>
+        )}
       </div>
     );
   };
-
-  const railBtn = (r: RailSection) => {
-    const on = r.key === activeRail, count = sectionBadge(r.key), hot = itemsOf(r.key).some((n) => accentOn(n));
+  const sbSection = (r: RailSection) => {
+    const items = itemsOf(r.key), count = sectionBadge(r.key), on = r.key === activeRail, hot = items.some((n) => accentOn(n));
+    if (collapsed) {
+      return (
+        <Tooltip key={r.key} label={t(r.label)}>
+          <button type="button" onClick={() => goSection(r.key)} aria-label={t(r.label)} aria-current={on ? "true" : undefined}
+            className={`relative mx-auto grid h-11 w-11 place-items-center rounded-[12px] transition-colors ${hot ? `${hotBg} ${hotShadow}` : on ? "bg-[var(--sb-active)] text-[var(--sb-fg-strong)]" : "text-[var(--sb-fg)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-fg-strong)]"}`}>
+            <NavIcon icon={r.icon} className="h-[20px] w-[20px]" />
+            {count > 0 && <span className="absolute -end-0.5 -top-0.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ring-[var(--sb-bg)]">{count > 99 ? "99+" : count}</span>}
+          </button>
+        </Tooltip>
+      );
+    }
+    if (items.length === 1) return <div key={r.key}>{sbLink(items[0])}</div>;
+    const isOpen = openSec[r.key] ?? on;
     return (
-      <Tooltip key={r.key} label={t(r.label)} disabled={showPanel ? false : flyout === r.key}>
-        <button type="button" onClick={() => goSection(r.key)} onMouseEnter={() => openFly(r.key)} onMouseLeave={closeFly} onFocus={() => openFly(r.key)}
-          aria-label={t(r.label)} aria-current={on ? "true" : undefined}
-          className={`relative grid h-11 w-11 place-items-center rounded-[13px] transition-colors duration-150 ${hot ? `${hotBg} border-2 ${setupDone ? "border-emerald-200" : "border-amber-100"} ${hotShadow}` : on ? "text-[var(--rail-on-ink)]" : "text-[var(--rail-fg)] hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"}`}>
-          {on && !hot && <motion.span layoutId="rail-active" transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 480, damping: 36 }} className="absolute inset-0 rounded-[13px]" style={{ background: "var(--rail-on)" }} />}
-          <span className="relative"><NavIcon icon={r.icon} className="h-[20px] w-[20px]" /></span>
-          {count > 0 && <span className="absolute -end-0.5 -top-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[9.5px] font-bold text-white ring-2 ring-[var(--rail-bg)]">{count > 99 ? "99+" : count}</span>}
+      <div key={r.key}>
+        <button type="button" aria-expanded={isOpen} onClick={() => setOpenSec((o) => ({ ...o, [r.key]: !isOpen }))}
+          className={`relative flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-start text-[14.5px] font-medium transition-colors ${on ? "text-[var(--sb-fg-strong)]" : "text-[var(--sb-fg)] hover:bg-[var(--sb-hover)] hover:text-[var(--sb-fg-strong)]"}`}>
+          <NavIcon icon={r.icon} className="h-[19px] w-[19px] shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{t(r.label)}</span>
+          {!isOpen && sbBadge(count)}
+          <Icon name="chevron" className={`h-3.5 w-3.5 shrink-0 opacity-60 transition-transform duration-200 ${isOpen ? "rotate-90" : "flip-rtl"}`} />
         </button>
-      </Tooltip>
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div initial={reduce ? false : { height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }} className="overflow-hidden">
+              <div className="ms-[1.15rem] border-s border-[var(--sb-line)] ps-2">{sbItems(r.key)}</div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     );
   };
 
@@ -288,49 +275,36 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-[10px] focus:bg-surface focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-card focus:ring-2 focus:ring-[var(--brand)]">{t("a11y.skip")}</a>
       <CommandPalette open={cmd} onClose={() => setCmd(false)} items={commandItems} />
 
-      {/* ---------- desktop: icon rail + section panel ---------- */}
-      <aside className="sticky top-0 z-30 hidden h-screen shrink-0 print:hidden lg:flex">
-        <div className="flex w-[4.25rem] flex-col items-center gap-1 py-3" style={{ background: "var(--rail-bg)" }}>
-          <Tooltip label={siteName}>
-            <Link href="/dashboard" aria-label={siteName} className="mb-3 grid place-items-center rounded-[12px] p-0.5 ring-1 ring-white/10 transition hover:ring-white/30"><TenantMark className="h-10 w-10" /></Link>
-          </Tooltip>
-          <nav className="flex flex-1 flex-col items-center gap-1 overflow-y-auto [scrollbar-width:none]">{sections.map(railBtn)}</nav>
-          <div className="flex flex-col items-center gap-1 pt-2">
-            <Tooltip label={<span>{t("nav.search")} <span className="opacity-60">{isMac ? "⌘" : "Ctrl"} K</span></span>}>
-              <button type="button" onClick={() => setCmd(true)} aria-label={t("nav.search")} className="grid h-11 w-11 place-items-center rounded-[13px] text-[var(--rail-fg)] transition hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]"><Icon name="search" className="h-[19px] w-[19px]" /></button>
-            </Tooltip>
+      {/* ---------- desktop: the sidebar ---------- */}
+      <aside data-collapsed={collapsed} className="sticky top-0 z-30 hidden h-screen shrink-0 flex-col print:hidden lg:flex" style={{ width: collapsed ? 76 : 284, background: "var(--sb-bg)", transition: reduce ? undefined : "width .24s cubic-bezier(.2,.8,.2,1)" }}>
+        <div className={`flex items-center gap-3 pb-3 pt-5 ${collapsed ? "justify-center px-0" : "px-5"}`}>
+          <Tooltip label={siteName}><Link href="/dashboard" aria-label={siteName} className="grid shrink-0 place-items-center rounded-[12px] ring-1 ring-white/15 transition hover:ring-white/35"><TenantMark className="h-10 w-10" /></Link></Tooltip>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-[16px] font-semibold leading-tight text-[var(--sb-fg-strong)]">{siteName}</p>
+              <a href="/" target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-[var(--sb-fg)] transition hover:text-[var(--sb-fg-strong)]">{t("dash.viewSite")}<Icon name="external" className="h-3 w-3" /></a>
+            </div>
+          )}
+        </div>
+        {collapsed
+          ? <Tooltip label={<span>{t("nav.search")} <span className="opacity-60">{isMac ? "⌘" : "Ctrl"} K</span></span>}><button type="button" onClick={() => setCmd(true)} aria-label={t("nav.search")} className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-[12px] bg-[var(--sb-field)] text-[var(--sb-fg)] transition hover:text-[var(--sb-fg-strong)]"><Icon name="search" className="h-[18px] w-[18px]" /></button></Tooltip>
+          : <button type="button" onClick={() => setCmd(true)} className="mx-4 mb-3 flex h-10 items-center gap-2.5 rounded-[11px] bg-[var(--sb-field)] px-3 text-[13px] text-[var(--sb-fg)] transition hover:text-[var(--sb-fg-strong)]"><Icon name="search" className="h-4 w-4" /><span className="min-w-0 flex-1 truncate text-start">{t("nav.search")}</span><span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10.5px] font-semibold">{isMac ? "⌘" : "Ctrl"} K</span></button>}
+        <nav aria-label={siteName} className={`min-h-0 flex-1 space-y-1 overflow-y-auto pb-4 [scrollbar-width:thin] ${collapsed ? "px-2" : "px-4"}`}>{sections.map(sbSection)}</nav>
+        <div className={`border-t border-[var(--sb-line)] ${collapsed ? "px-2 py-3" : "px-4 py-3"}`}>
+          <div className={`flex items-center ${collapsed ? "flex-col gap-2" : "gap-2.5"}`}>
+            <AccountMenu name={fullName} roles={me.roles.map((r) => t(`role.${r}`)).join(", ")} onLogout={logout} />
+            {!collapsed && <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold text-[var(--sb-fg-strong)]">{fullName}</p><p className="truncate text-[11.5px] text-[var(--sb-fg)]">{me.roles.map((r) => t(`role.${r}`)).join(", ")}</p></div>}
             <Bell dark />
             {!bleed && (
               <Tooltip label={pinned ? t("nav.collapse") : t("nav.expand")}>
-                <button type="button" onClick={() => setFlag(PANEL_KEY, !pinned)} aria-label={pinned ? t("nav.collapse") : t("nav.expand")} className="grid h-11 w-11 place-items-center rounded-[13px] text-[var(--rail-fg)] transition hover:bg-white/[.07] hover:text-[var(--rail-fg-hover)]">
+                <button type="button" onClick={() => setFlag(PANEL_KEY, !pinned)} aria-label={pinned ? t("nav.collapse") : t("nav.expand")} className="grid h-11 w-11 place-items-center rounded-[12px] text-[var(--sb-fg)] transition hover:bg-[var(--sb-hover)] hover:text-[var(--sb-fg-strong)]">
                   <Icon name="layout" className={`h-[18px] w-[18px] ${(pinned ? locale === "ar" : locale !== "ar") ? "-scale-x-100" : ""}`} />
                 </button>
               </Tooltip>
             )}
-            <AccountMenu name={fullName} roles={me.roles.map((r) => t(`role.${r}`)).join(", ")} onLogout={logout} />
           </div>
+          {!collapsed && !whiteLabel && <div className="mt-2.5"><PoweredBy label={t("brand.powered")} name={t("brand.name")} /></div>}
         </div>
-
-        <AnimatePresence initial={false}>
-          {showPanel && (
-            <motion.div key="panel" initial={{ width: 0, opacity: 0 }} animate={{ width: 248, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.26, ease: [0.2, 0.8, 0.2, 1] }}
-              className="flex h-full flex-col overflow-hidden border-e border-line bg-[var(--panel-bg)]">
-              <div className="w-[248px] shrink-0 px-3 pt-3"><WorkspaceCard role={role} siteName={siteName} /></div>
-              <div className="min-h-0 w-[248px] flex-1">{panel(activeRail ?? "", false)}</div>
-              {!whiteLabel && <div className="w-[248px] shrink-0 border-t border-line px-4 py-2.5"><PoweredBy label={t("brand.powered")} name={t("brand.name")} /></div>}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* rail-only mode: a section's items open next to the rail on hover / focus */}
-        <AnimatePresence>
-          {!showPanel && flyout && (
-            <motion.div key={flyout} onMouseEnter={holdFly} onMouseLeave={closeFly} initial={reduce ? { opacity: 0 } : { opacity: 0, x: locale === "ar" ? 8 : -8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.16 }} className="absolute inset-y-0 start-[4.25rem] z-40 w-[248px] border-e border-line bg-[var(--panel-bg)] shadow-[var(--shadow-float)]">
-              {panel(panelKey ?? "", true)}
-            </motion.div>
-          )}
-        </AnimatePresence>
       </aside>
 
       {/* ---------- phone top bar ---------- */}
@@ -353,9 +327,6 @@ function Shell({ nav, rails, fullBleed = [], children }: { nav: NavItem[]; rails
               <span className="truncate font-semibold text-ink">{current ? t(current.label) : siteName}</span>
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setCmd(true)} className="me-2 flex h-9 w-60 items-center gap-2 rounded-[10px] bg-surface px-3 text-[13px] text-faint shadow-[0_0_0_1px_var(--line-strong)] transition hover:text-muted">
-                <Icon name="search" className="h-4 w-4" /><span className="min-w-0 flex-1 truncate text-start">{t("nav.search")}</span><span className="kbd">{isMac ? "⌘" : "Ctrl"} K</span>
-              </button>
               <a href={`/api/lang?l=${locale === "ar" ? "en" : "ar"}`} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-semibold text-muted transition hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] hover:text-ink"><Icon name="globe" className="h-4 w-4" />{locale === "ar" ? "EN" : "عربي"}</a>
               <ThemeToggle />
             </div>

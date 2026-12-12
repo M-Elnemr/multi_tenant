@@ -14,7 +14,7 @@ import { ActiveFilters, Chips, FilterGroup, SearchBox } from "@/components/dashb
 import { DateRangePicker, rangeQuery, type DateRange } from "@/components/date-range";
 import { OFFER_TYPES, TYPE_LOOK, offerSummary, type Offer } from "@/components/dashboard/offer-form";
 import { useNavTitle } from "@/components/dashboard/section";
-import { Button, Empty, ErrorText, KpiStrip, Loading, PageHeader, Tabs } from "@/components/ui";
+import { Button, Empty, ErrorText, Loading, PageHeader, Tabs } from "@/components/ui";
 import { Sheet } from "@/components/overlay";
 
 type Stats = { states: Record<string, number>; orders30d: number; revenue30dMinor: number; discount30dMinor: number };
@@ -73,14 +73,13 @@ export default function Offers() {
 
   return (
     <>
-      <PageHeader eyebrow={t("cat.eyebrow")} title={useNavTitle(t("nav.offers"))} subtitle={t("offer.listSubtitle")} actions={newBtn} />
+      <PageHeader stats={[
+        { label: t("offer.stat.running"), value: s?.states.ACTIVE ?? 0},
+        { label: t("offer.stat.orders"), value: s?.orders30d ?? 0},
+        { label: t("offer.stat.revenue"), value: fmt(s?.revenue30dMinor ?? 0)},
+        { label: t("offer.stat.given"), value: fmt(s?.discount30dMinor ?? 0)},
+      ]} eyebrow={t("cat.eyebrow")} title={useNavTitle(t("nav.offers"))} subtitle={t("offer.listSubtitle")} actions={newBtn} />
       {created && <div className="mb-4 flex animate-fade-up items-center gap-2.5 rounded-[12px] bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-inset ring-emerald-600/15"><Icon name="check" className="h-4 w-4" />{t("offer.createdMsg")}</div>}
-      <KpiStrip className="mb-5" items={[
-        { label: t("offer.stat.running"), value: s?.states.ACTIVE ?? 0, icon: "sparkles", tone: "brand" },
-        { label: t("offer.stat.orders"), value: s?.orders30d ?? 0, icon: "box", tone: "green" },
-        { label: t("offer.stat.revenue"), value: fmt(s?.revenue30dMinor ?? 0), icon: "trending", tone: "green" },
-        { label: t("offer.stat.given"), value: fmt(s?.discount30dMinor ?? 0), icon: "coupon", tone: "amber" },
-      ]} />
       <div className="mb-3 flex flex-wrap items-center gap-2.5 rounded-[14px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={setQ} placeholder={t("offer.search")} />
         <DateRangePicker value={range} onChange={setRange} label={t("offer.runningIn")} />

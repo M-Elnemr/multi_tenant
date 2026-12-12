@@ -1,5 +1,6 @@
 "use client";
 
+import { DESK_LAW, DeskBand } from "@/components/dashboard/desk";
 import Link from "next/link";
 import { use, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -19,8 +20,8 @@ import { StatusModal } from "@/components/lawyer/status-modal";
 import { NotifyClient, tellCaseClients, useOfficeLinked } from "@/components/lawyer/notify-client";
 import { CaseModal } from "@/components/lawyer/case-form";
 import { StepFields } from "@/components/lawyer/step-fields";
-import { BRASS, BRASS_LIGHT, ContactButtons, DateTile, DotsButton, Eyebrow, Fact, IVORY, NAVY, PaidBar, Rise, useIntl } from "@/components/lawyer/kit";
-import { Avatar, Badge, Button, Empty, ErrorText, Field, Input, Loading, Modal, PageHeader, Select, Tabs, Textarea, cx } from "@/components/ui";
+import { BRASS, BRASS_LIGHT, ContactButtons, DateTile, DotsButton, Fact, IVORY, NAVY, PaidBar, Rise, useIntl } from "@/components/lawyer/kit";
+import { Avatar, Badge, Button, Empty, ErrorText, Field, Input, Loading, Modal, Select, Tabs, Textarea, cx } from "@/components/ui";
 
 type Tab = "overview" | "timeline" | "actions" | "payments" | "documents";
 type Del = { kind: "step" | "action" | "payment" | "document" | "case"; id: string; label?: string } | null;
@@ -99,34 +100,21 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
   return (
     <div className="space-y-5">
       <Link href="/dashboard/cases" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted transition hover:text-ink"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180 flip-rtl" />{t("lw.nav.cases")}</Link>
-      <PageHeader eyebrow={<Eyebrow>{`#${k.number}${k.courtCaseNo ? ` · ${k.courtCaseNo}` : ""}`}</Eyebrow>} title={k.title} subtitle={`${t(`lw.type.${k.caseType}`)}${k.court ? ` · ${k.court}` : ""}`}
-        badge={<><Badge tone={statusTone[k.status]}>{t(`lw.status.${k.status}`)}</Badge>{k.outcome !== "NONE" && <Badge tone={statusTone[k.outcome]}>{t(`lw.outcome.${k.outcome}`)}</Badge>}</>}
-        actions={write && <>
-          {closed ? <Button onClick={() => status.run({ status: "OPEN", outcome: "NONE" })} loading={status.loading}><Icon name="check" className="h-4 w-4" />{t("lw.case.reopen")}</Button>
-            : <Button onClick={() => { setTab("timeline"); setStepEdit("new"); }}><Icon name="calendar" className="h-4 w-4" />{t("lw.step.add")}</Button>}
-          <Menu items={caseMenu} label={t("common.more")} trigger={({ toggle, open }) => <Button variant="secondary" onClick={toggle} aria-expanded={open}><Icon name="edit" className="h-4 w-4" />{t("common.more")}</Button>} />
-        </>} />
+      <DeskBand theme={DESK_LAW} eyebrow={`#${k.number}${k.courtCaseNo ? ` · ${k.courtCaseNo}` : ""}`} title={k.title} subtitle={`${t(`lw.type.${k.caseType}`)}${k.court ? ` · ${k.court}` : ""}`}
+        actions={<>
+          <Badge tone={statusTone[k.status]}>{t(`lw.status.${k.status}`)}</Badge>{k.outcome !== "NONE" && <Badge tone={statusTone[k.outcome]}>{t(`lw.outcome.${k.outcome}`)}</Badge>}
+          {write && (closed
+            ? <button type="button" disabled={status.loading} onClick={() => status.run({ status: "OPEN", outcome: "NONE" })} className="inline-flex h-11 items-center gap-2 rounded-[11px] px-4 text-sm font-semibold text-[#0b0d12] transition hover:brightness-105" style={{ background: DESK_LAW.accent }}><Icon name="check" className="h-4 w-4" />{t("lw.case.reopen")}</button>
+            : <button type="button" onClick={() => { setTab("timeline"); setStepEdit("new"); }} className="inline-flex h-11 items-center gap-2 rounded-[11px] px-4 text-sm font-semibold text-[#0b0d12] transition hover:brightness-105" style={{ background: DESK_LAW.accent }}><Icon name="calendar" className="h-4 w-4" />{t("lw.step.add")}</button>)}
+          {write && <Menu items={caseMenu} label={t("common.more")} trigger={({ toggle, open }) => <button type="button" onClick={toggle} aria-expanded={open} className="inline-flex h-11 items-center gap-2 rounded-[11px] bg-white/10 px-4 text-sm font-semibold transition hover:bg-white/15"><Icon name="edit" className="h-4 w-4" />{t("common.more")}</button>} />}
+        </>}
+        stats={[
+          { label: t("lw.case.nextStep"), value: nextStep ? dateTime(nextStep.startsAt, locale) : "—", hint: nextStep ? `${t(`lw.cal.${nextStep.kind}`)} · ${nextStep.description}` : t("lw.case.noNext") },
+          { label: t("lw.fin.billed"), value: fmt(k.billedMinor), hint: t("lw.fin.paidOf", { p: paidPct, a: fmt(k.paidMinor) }) },
+          { label: t("lw.fin.balance"), value: fmt(k.balanceMinor), hot: k.balanceMinor > 0 },
+        ]}
+        footer={<div className="flex items-center gap-3"><div className="min-w-0 flex-1"><PaidBar pct={paidPct} className="!bg-white/15" /></div>{fin && <button type="button" onClick={() => setPaying(true)} className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold" style={{ color: DESK_LAW.accent }}><Icon name="plus" className="h-3.5 w-3.5" />{t("lw.pay.add")}</button>}</div>} />
       <LawyerAssign path={`lawyer/cases/${id}`} current={k.lawyers ?? []} onSaved={() => void reload()} />
-
-      {/* Case file summary: next date in the diary, fees and balance */}
-      <div className="grid gap-3 md:grid-cols-3">
-        <div className="relative overflow-hidden rounded-[18px] p-5" style={{ background: NAVY, color: IVORY }}>
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${BRASS}, transparent)` }} aria-hidden />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: BRASS_LIGHT }}>{t("lw.case.nextStep")}</p>
-          {nextStep ? <><p className="mt-2 font-display text-[1.25rem] font-semibold leading-tight">{dateTime(nextStep.startsAt, locale)}</p><p className="mt-1 truncate text-[13px] opacity-80">{t(`lw.cal.${nextStep.kind}`)} · {nextStep.description}</p></> : <p className="mt-2 text-sm opacity-80">{t("lw.case.noNext")}</p>}
-        </div>
-        <div className="rounded-[18px] bg-surface p-5 shadow-card">
-          <p className="text-[12.5px] font-medium text-muted">{t("lw.fin.billed")}</p>
-          <p className="mt-2 font-display text-[1.45rem] font-semibold leading-none text-ink tnum">{fmt(k.billedMinor)}</p>
-          <PaidBar pct={paidPct} className="mt-3" />
-          <p className="mt-1.5 text-xs text-muted tnum">{t("lw.fin.paidOf", { p: paidPct, a: fmt(k.paidMinor) })}</p>
-        </div>
-        <div className={cx("rounded-[18px] p-5 shadow-card", k.balanceMinor > 0 ? "bg-rose-50 dark:bg-rose-500/10" : "bg-emerald-50 dark:bg-emerald-500/10")}>
-          <p className="text-[12.5px] font-medium text-muted">{t("lw.fin.balance")}</p>
-          <p className={cx("mt-2 font-display text-[1.45rem] font-semibold leading-none tnum", k.balanceMinor > 0 ? "text-rose-700" : "text-emerald-700")}>{fmt(k.balanceMinor)}</p>
-          {fin && <button type="button" onClick={() => setPaying(true)} className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-ink-2 hover:text-ink"><Icon name="plus" className="h-3.5 w-3.5" />{t("lw.pay.add")}</button>}
-        </div>
-      </div>
 
       {write && <CaseNotifyCard caseId={k.id} />}
 

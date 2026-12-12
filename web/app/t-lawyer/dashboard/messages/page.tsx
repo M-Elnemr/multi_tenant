@@ -29,7 +29,7 @@ function Messages() {
   const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.messages")} subtitle={t("lw.msg.subtitle")} />
+      <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.messages")} subtitle={t("lw.msg.subtitle")} stats={list.data ? [{ label: t("lw.nav.messages"), value: list.data.items.length }, { label: t("lw.inq.s.NEW"), value: list.data.unread }] : undefined} />
       {!list.data ? <Loading /> : list.data.items.length === 0 ? <Empty icon="chat" title={t("lw.msg.none")}>{t("lw.msg.noneHint")}</Empty> : (
         <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto rounded-[18px] bg-surface shadow-card">

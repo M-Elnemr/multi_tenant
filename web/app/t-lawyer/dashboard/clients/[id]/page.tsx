@@ -15,8 +15,9 @@ import { ClientModal } from "@/components/lawyer/client-modal";
 import { ClientAppCard } from "@/components/lawyer/client-app-card";
 import { ConfirmDialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
-import { BRASS, BRASS_LIGHT, ContactButtons, IVORY, NAVY, caseAccent } from "@/components/lawyer/kit";
-import { Avatar, Badge, Button, Empty, ErrorText, KpiStrip, Loading, Modal } from "@/components/ui";
+import { DESK_LAW, DeskBand } from "@/components/dashboard/desk";
+import { BRASS_LIGHT, ContactButtons, caseAccent } from "@/components/lawyer/kit";
+import { Badge, Button, Empty, ErrorText, Loading, Modal } from "@/components/ui";
 
 type Detail = Client & { cases: { id: string; number: string; title: string; caseType: string; status: string; outcome: string; openedOn: string; court: string; billedMinor: number; paidMinor: number; nextStepAt?: string | null }[];
   bookings: { id: string; code: string; startsAt: string; status: string; topic: string }[]; billedMinor: number; paidMinor: number; balanceMinor: number };
@@ -42,29 +43,18 @@ export default function ClientPage({ params }: { params: Promise<{ id: string }>
   return (
     <div className="space-y-5">
       <Link href="/dashboard/clients" className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted transition hover:text-ink print:hidden"><Icon name="arrow" className="h-3.5 w-3.5 rotate-180 flip-rtl" />{t("lw.nav.clients")}</Link>
-      <section className="relative overflow-hidden rounded-[18px] p-5 print:hidden sm:p-6" style={{ background: NAVY, color: IVORY }}>
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-px" style={{ background: `linear-gradient(90deg, transparent, ${BRASS}, transparent)` }} aria-hidden />
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={c.name} className="h-16 w-16 text-xl" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em]" style={{ color: BRASS_LIGHT }}>{t(`lw.client.kind.${c.kind}`)}</p>
-            <h1 className="mt-0.5 break-words font-display text-[1.6rem] font-semibold leading-tight">{c.name}</h1>
-            <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] opacity-80">{c.phone && <span dir="ltr" className="tnum">{c.phone}</span>}{c.email && <span dir="ltr">{c.email}</span>}{c.nationalId && <span dir="ltr" className="tnum">{c.nationalId}</span>}</p>
-            {c.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{c.tags.map((tg) => <span key={tg} className="rounded-full px-2 py-0.5 text-[11.5px] font-semibold" style={{ background: "rgb(217 185 127 / .16)", color: BRASS_LIGHT }}>#{tg}</span>)}</div>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ContactButtons phone={c.phone} />
-            {canWrite("clients") && <Button size="sm" variant="secondary" onClick={() => setEditing(true)}><Icon name="edit" className="h-3.5 w-3.5" />{t("lw.client.edit")}</Button>}
-            {can("legal.finance.read") && <Button size="sm" variant="secondary" onClick={() => setStmt(true)}><Icon name="print" className="h-3.5 w-3.5" />{t("lw.client.statement")}</Button>}
-          </div>
-        </div>
-      </section>
+      <div className="print:hidden"><DeskBand theme={DESK_LAW} eyebrow={t(`lw.client.kind.${c.kind}`)} title={c.name}
+        subtitle={[c.phone, c.email, c.nationalId].filter(Boolean).join("  ·  ") || undefined}
+        actions={<><ContactButtons phone={c.phone} />
+          {canWrite("clients") && <button type="button" onClick={() => setEditing(true)} className="inline-flex h-11 items-center gap-2 rounded-[11px] bg-white/10 px-4 text-sm font-semibold transition hover:bg-white/15"><Icon name="edit" className="h-4 w-4" />{t("lw.client.edit")}</button>}
+          {can("legal.finance.read") && <button type="button" onClick={() => setStmt(true)} className="inline-flex h-11 items-center gap-2 rounded-[11px] px-4 text-sm font-semibold text-[#0b0d12] transition hover:brightness-105" style={{ background: DESK_LAW.accent }}><Icon name="print" className="h-4 w-4" />{t("lw.client.statement")}</button>}</>}
+        stats={[
+          { label: t("lw.fin.billed"), value: fmt(c.billedMinor) },
+          { label: t("lw.fin.collected"), value: fmt(c.paidMinor) },
+          { label: t("lw.fin.balance"), value: fmt(c.balanceMinor), hot: c.balanceMinor > 0 },
+        ]}
+        footer={c.tags.length > 0 ? <div className="flex flex-wrap gap-1.5">{c.tags.map((tg) => <span key={tg} className="rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: "rgb(217 185 127 / .16)", color: BRASS_LIGHT }}>#{tg}</span>)}</div> : undefined} /></div>
       <div className="print:hidden"><LawyerAssign path={`lawyer/clients/${id}`} current={c.lawyers ?? []} onSaved={() => void reload()} /></div>
-      <div className="print:hidden"><KpiStrip items={[
-        { label: t("lw.fin.billed"), value: fmt(c.billedMinor), icon: "receipt", tone: "slate" },
-        { label: t("lw.fin.collected"), value: fmt(c.paidMinor), icon: "wallet", tone: "green" },
-        { label: t("lw.fin.balance"), value: fmt(c.balanceMinor), icon: "alert", tone: c.balanceMinor > 0 ? "red" : "green" },
-      ]} /></div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] print:hidden">
         <section>
           <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-display text-[16px] font-semibold text-ink">{t("lw.nav.cases")} <span className="text-muted tnum">({c.cases.length})</span></h2>{canWrite("cases") && <Button size="sm" onClick={() => setNewCase(true)}><Icon name="plus" className="h-3.5 w-3.5" />{t("lw.case.new")}</Button>}</div>

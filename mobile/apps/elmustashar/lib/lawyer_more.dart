@@ -9,6 +9,7 @@ import 'package:printing/printing.dart';
 
 import 'common.dart';
 import 'forms.dart';
+import 'office_app.dart';
 
 // Screens the website gained after the first app release: the office inbox, inquiries, expenses, the office's lawyers (and who works on what),
 // receipts and fee invoices, and opening private documents inside the app. Same API and same rules as the website.
@@ -493,7 +494,7 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
               CopyRow(_l('كود الدخول لـ ${_pin!['name']}', 'Sign-in code for ${_pin!['name']}'), '${_pin!['pin']}'),
               Text(_pin!['sent'] == true ? _l('الكود اتبعت للمحامي تلقائيًا على واتساب من رقمنا الرسمي.', 'The code was sent to the lawyer automatically on WhatsApp from our official number.') : _l('أعطِ هذا الكود للمحامي: يعمل مرة واحدة لإنشاء كلمة مروره.', 'Give this code to the lawyer: it works once, to create their password.'), style: const TextStyle(fontSize: 13)),
             ]))),
-            if (_needPlan) Card(color: const Color(0xFFFFFBEB), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (_needPlan && !OfficeApp.free) Card(color: const Color(0xFFFFFBEB), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_l('إضافة محامٍ ثانٍ تحتاج باقة المكتب', 'Adding a second lawyer needs the office plan'), style: const TextStyle(fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
               Text(_l('اشتراك المحامي الواحد 250 جنيه شهريًا. مع محاميين أو أكتر يصبح 500 جنيه شهريًا (وتُضاف ضريبة 14٪ على الفاتورة). رقِّ الباقة أولًا من «الفواتير والاشتراك» ثم أضف المحامي.', 'A single-lawyer subscription is 250 EGP a month. With two lawyers or more it becomes 500 EGP a month (14% VAT added on the invoice). Upgrade first from Billing, then add the lawyer.')),
@@ -534,8 +535,8 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
             ]))),
             if (list.length <= 1) emptyState(_l('مكتبك فيه أنت بس دلوقتي. أضف محاميًا ليكون له قضاياه وموكلوه.', 'Your office has only you for now. Add a lawyer to give them their own cases and clients.'), icon: Icons.groups_rounded),
             Card(color: const Color(0xFFEFF6FF), child: Padding(padding: const EdgeInsets.all(14), child: Text(_l(
-              'يدخل المحامي من صفحة الدخول في موقعك أو من التطبيق برقم الواتساب الذي كتبته والكود، ثم يختار كلمة مروره. أنت فقط ترى كل القضايا والموكلين وتستقبل طلبات الحجز وتسلّم القضايا. في المكتب ${status['lawyers']} محامٍ. محامٍ واحد: 250 جنيه شهريًا. محاميان أو أكثر: 500 جنيه شهريًا، وتُضاف ضريبة 14٪.',
-              'A lawyer signs in from your website or this app with the WhatsApp number you entered and the code, then picks a password. Only you see all cases and clients, receive booking requests and hand cases over. The office has ${status['lawyers']} lawyer(s). One lawyer: 250 EGP a month. Two or more: 500 EGP a month, plus 14% VAT.'), style: const TextStyle(fontSize: 13)))),
+              'يدخل المحامي من صفحة الدخول في موقعك أو من التطبيق برقم الواتساب الذي كتبته والكود، ثم يختار كلمة مروره. أنت فقط ترى كل القضايا والموكلين وتستقبل طلبات الحجز وتسلّم القضايا. في المكتب ${status['lawyers']} محامٍ.${OfficeApp.free ? '' : ' محامٍ واحد: 250 جنيه شهريًا. محاميان أو أكثر: 500 جنيه شهريًا، وتُضاف ضريبة 14٪.'}',
+              'A lawyer signs in from your website or this app with the WhatsApp number you entered and the code, then picks a password. Only you see all cases and clients, receive booking requests and hand cases over. The office has ${status['lawyers']} lawyer(s). ${OfficeApp.free ? '' : 'One lawyer: 250 EGP a month. Two or more: 500 EGP a month, plus 14% VAT.'}'), style: const TextStyle(fontSize: 13)))),
           ])),
         );
       },

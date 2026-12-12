@@ -74,16 +74,19 @@ function StoreOverview() {
         badge={<span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500 live-dot" />{t("dash.siteLive")}</span>}
         actions={<a href="/" target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-[11px] bg-surface px-3.5 text-[13px] font-semibold text-ink-2 ring-1 ring-line-strong transition hover:text-ink"><Icon name="external" className="h-4 w-4" />{t("dash.viewSite")}</a>} />
       <ErrorText error={summary.error} />
-      {aiOn && (
-        <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
-          <AiSellerCard />
-          <InboxPreview />
-        </div>
+      {s && (
+        <AttentionRow items={[
+          { href: "/dashboard/orders", count: s.unconfirmedCount ?? 0, label: t("dash.attnConfirm"), tone: "amber" },
+          { href: "/dashboard/returns", count: s.openReturnsCount ?? 0, label: t("dash.attnReturns"), tone: "blue" },
+          { href: "/dashboard/inventory", count: s.lowStockCount, label: t("dash.attnLowStock"), tone: "red" },
+          { href: "/dashboard/questions", count: usage.data?.unanswered ?? 0, label: t("dash.aiUnanswered"), tone: "amber" },
+        ]} />
       )}
+
       {s && (
         <div className="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
           {/* Command hero: today in display type, the 14-day pulse underneath */}
-          <section className="hero-card flex animate-fade-up flex-col p-6 sm:p-7">
+          <section className="hero-card flex animate-fade-up flex-col self-start p-6 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="flex items-center gap-2 text-[13px] font-medium text-white/70"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 live-dot" />{t("dash.salesToday")}</p>
@@ -102,7 +105,6 @@ function StoreOverview() {
                 ))}
               </div>
             </div>
-            <div className="flex-1" />
             {days.length > 1 && days.some((d) => d.salesMinor > 0) && <div className="-mx-1 mt-6 opacity-90"><Sparkline values={days.map((d) => d.salesMinor)} height={56} color="rgb(255 255 255 / .85)" /></div>}
             {can("settings.manage") && (
               <div className="mt-6 flex flex-wrap gap-2">
@@ -164,15 +166,6 @@ function StoreOverview() {
       )}
 
       {s && (
-        <AttentionRow items={[
-          { href: "/dashboard/orders", count: s.unconfirmedCount ?? 0, label: t("dash.attnConfirm"), tone: "amber" },
-          { href: "/dashboard/returns", count: s.openReturnsCount ?? 0, label: t("dash.attnReturns"), tone: "blue" },
-          { href: "/dashboard/inventory", count: s.lowStockCount, label: t("dash.attnLowStock"), tone: "red" },
-          { href: "/dashboard/questions", count: usage.data?.unanswered ?? 0, label: t("dash.aiUnanswered"), tone: "amber" },
-        ]} />
-      )}
-
-      {s && (
         <KpiStrip items={[
           { label: t("dash.salesMonth"), value: fmt(s.salesThisMonthMinor), icon: "billing", tone: "brand", delta: weekTrend, hint: weekTrend != null ? t("dash.trendHint") : undefined },
           { label: t("dash.aov"), value: fmt(s.averageOrderValueMinor), icon: "cart", tone: "green" },
@@ -197,6 +190,12 @@ function StoreOverview() {
         </div>
       )}
 
+      {aiOn && (
+        <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+          <AiSellerCard />
+          <InboxPreview />
+        </div>
+      )}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-2">{recent.data && <RecentOrders orders={recent.data.data} />}</div>
         <div className="grid content-start gap-5">

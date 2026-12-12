@@ -78,7 +78,7 @@ export default function Patients() {
 
   return (
     <>
-      <PageHeader eyebrow={t("rail.patients")} title={t("nav.patients")} subtitle={t("cld.patientsSubtitle")}
+      <PageHeader eyebrow={t("rail.patients")} title={t("nav.patients")} subtitle={t("cld.patientsSubtitle")} stats={data?.meta ? [{ label: t("nav.patients"), value: data.meta.total }] : undefined}
         actions={can("patient.create") && <Button onClick={openAdd}><Icon name="plus" className="h-4 w-4" />{t("patients.add")}</Button>} />
       <div className="space-y-4">
         {created && (

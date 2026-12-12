@@ -1,12 +1,13 @@
 "use client";
 
+import { DESK_STORE, DeskBand } from "@/components/dashboard/desk";
 import { useRouter } from "next/navigation";
 import { DateRangePicker, rangeQuery, type DateRange } from "@/components/date-range";
 import { useCallback, useState } from "react";
 import { dateOnly, money } from "@/lib/format";
 import { Page, useApi } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
-import { Badge, Empty, ErrorText, KpiStrip, PageHeader, Pager } from "@/components/ui";
+import { Badge, Empty, ErrorText, Pager } from "@/components/ui";
 import { Bar, Cell, DataTable, Row, RowMenu, SearchField } from "@/components/dashboard/sell/kit";
 
 type RowT = { id: string; number: string; kind: string; issuedAt: string; totalMinor: number; vatMinor: number; currency: string; buyerName: string; orderNumber: string };
@@ -28,11 +29,10 @@ export default function Invoices() {
   const filtered = !!q.trim() || !!range.from || !!range.to;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={t("sell.eyebrow")} title={t("inv.title")} subtitle={t("inv.subtitle")} />
-      <KpiStrip items={[
-        { label: t("sell.kpi.docs"), value: data ? n(data.meta.total) : "–", icon: "receipt", tone: "brand" },
-        { label: t("sell.kpi.pageTotal"), value: data ? money(pageTotal, cur, locale) : "–", icon: "wallet", tone: "green" },
-        { label: t("inv.vat"), value: data ? money(pageVat, cur, locale) : "–", icon: "tag", tone: "slate" },
+      <DeskBand theme={DESK_STORE} eyebrow={t("sell.eyebrow")} title={t("inv.title")} subtitle={t("inv.subtitle")} stats={[
+        { label: t("sell.kpi.docs"), value: data ? n(data.meta.total) : "–" },
+        { label: t("sell.kpi.pageTotal"), value: data ? money(pageTotal, cur, locale) : "–" },
+        { label: t("inv.vat"), value: data ? money(pageVat, cur, locale) : "–" },
       ]} />
       <Bar>
         <SearchField value={q} onChange={setSearch} placeholder={t("invoices.search")} />

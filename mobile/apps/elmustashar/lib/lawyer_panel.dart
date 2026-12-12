@@ -122,26 +122,30 @@ class LawyerHome extends StatelessWidget {
       builder: (context, both, reload) {
         final o = Map<String, dynamic>.from(both[0] as Map);
         final agenda = _maps(both[1]);
-        Widget kpi(String label, String value, IconData icon, Color color, {String? hint}) => TemplateStatTile(label: label, text: value, icon: icon, color: color, hint: hint);
+        final fees = s.money((o['dueMinor'] as num?) ?? 0, ctx.currency);
+        final got = s.money((o['collectedThisMonthMinor'] as num?) ?? 0, ctx.currency);
+        void open(String ar, String en, Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: Text(_l(ar, en))), body: page)));
         return RefreshIndicator(
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-            TemplateHero(
-              overline: _l('أجندة اليوم', "Today's agenda"),
-              value: agenda.length,
-              format: (v) => _l('${v.round()} موعد اليوم', '${v.round()} items today'),
-              figures: [
-                HeroFigure(_l('طلبات للمراجعة', 'To review'), (o['pendingBookings'] as num?) ?? 0),
-                HeroFigure(_l('قضايا متداولة', 'Open cases'), (o['openCases'] as num?) ?? 0),
+            _Desk(
+              date: _dayLabel(DateTime.now()),
+              headline: _l('${agenda.length} موعد اليوم', '${agenda.length} items today'),
+              stats: [
+                _DeskStat(_l('طلبات للمراجعة', 'To review'), '${o['pendingBookings'] ?? 0}', hot: ((o['pendingBookings'] as num?) ?? 0) > 0),
+                _DeskStat(_l('قضايا متداولة', 'Open cases'), '${o['openCases'] ?? 0}', hint: _l('${o['underStudy'] ?? 0} تحت الدراسة', '${o['underStudy'] ?? 0} under study')),
+                _DeskStat(_l('أتعاب مستحقة', 'Fees due'), fees, hot: ((o['dueMinor'] as num?) ?? 0) > 0),
+                _DeskStat(_l('المحصل هذا الشهر', 'Collected this month'), got, hint: o['winRate'] == null ? null : _l('نسبة الكسب ${o['winRate']}%', 'Win rate ${o['winRate']}%')),
               ],
             ),
-            const SizedBox(height: 12),
-            templateGrid(context, [
-              kpi(_l('طلبات للمراجعة', 'Requests to review'), '${o['pendingBookings'] ?? 0}', Icons.event_available_rounded, const Color(0xFFB7791F)),
-              kpi(_l('قضايا متداولة', 'Open cases'), '${o['openCases'] ?? 0}', Icons.work_rounded, const Color(0xFF14213D), hint: _l('${o['underStudy'] ?? 0} تحت الدراسة', '${o['underStudy'] ?? 0} under study')),
-              kpi(_l('نسبة الكسب', 'Win rate'), o['winRate'] == null ? '—' : '${o['winRate']}%', Icons.emoji_events_rounded, const Color(0xFF1E7E4F), hint: _l('${o['won'] ?? 0} كسب · ${o['lost'] ?? 0} خسارة', '${o['won'] ?? 0} won · ${o['lost'] ?? 0} lost')),
-              kpi(_l('أتعاب مستحقة', 'Fees due'), s.money((o['dueMinor'] as num?) ?? 0, ctx.currency), Icons.receipt_long_rounded, const Color(0xFFB03A2E), hint: _l('المحصل هذا الشهر ${s.money((o['collectedThisMonthMinor'] as num?) ?? 0, ctx.currency)}', 'This month ${s.money((o['collectedThisMonthMinor'] as num?) ?? 0, ctx.currency)}')),
-            ], aspect: 1.55),
+            const SizedBox(height: 14),
+            SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal, children: [
+              if (ctx.canWrite('cases')) _QuickPill(Icons.add_rounded, _l('قضية جديدة', 'New case'), primary: true, onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CaseFormPage(ctx: ctx)))),
+              if (ctx.canSee('schedule')) _QuickPill(Icons.calendar_month_rounded, _l('الأجندة', 'Agenda'), onTap: () => open('الأجندة', 'Agenda', LawyerSchedule(ctx: ctx))),
+              if (ctx.canSee('clients')) _QuickPill(Icons.people_alt_rounded, _l('الموكلون', 'Clients'), onTap: () => open('الموكلون', 'Clients', LawyerClients(ctx: ctx))),
+              if (ctx.canSee('money')) _QuickPill(Icons.account_balance_wallet_rounded, _l('الأتعاب', 'Fees'), onTap: () => open('الأتعاب والمصروفات', 'Fees & expenses', LawyerFinance(ctx: ctx))),
+            ])),
+            const SizedBox(height: 4),
             TemplateSectionTitle(_l('اليوم', 'Today')),
             if (agenda.isEmpty) Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_l('لا مواعيد اليوم', 'Nothing today'), style: const TextStyle(color: Color(0xFF55677A))))),
             for (final i in agenda) _CalTile(ctx: ctx, item: i, onChanged: reload),
@@ -157,6 +161,84 @@ class LawyerHome extends StatelessWidget {
       },
     );
   }
+}
+
+/// One figure on the desk card: label, value, optional hint; `hot` lights the value in brass (something needs attention).
+class _DeskStat {
+  const _DeskStat(this.label, this.value, {this.hint, this.hot = false});
+  final String label, value;
+  final String? hint;
+  final bool hot;
+}
+
+/// The top of the home screen: the date, how many things are in today's diary, and the four figures that decide the day, all on one navy card.
+class _Desk extends StatelessWidget {
+  const _Desk({required this.date, required this.headline, required this.stats});
+  final String date, headline;
+  final List<_DeskStat> stats;
+  static const _ivory = Color(0xFFFBF5E6), _brass = Color(0xFFD9B97F);
+
+  Widget _cell(_DeskStat k) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(k.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _ivory.withValues(alpha: 0.68))),
+          const SizedBox(height: 4),
+          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(k.value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: k.hot ? const Color(0xFFE6C993) : _ivory))),
+          if (k.hint != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(k.hint!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: _ivory.withValues(alpha: 0.55)))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Colors.white.withValues(alpha: 0.10);
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), gradient: const LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: [Color(0xFF0B1730), Color(0xFF1B3366)]), boxShadow: [BoxShadow(color: const Color(0xFF0B1730).withValues(alpha: 0.28), blurRadius: 26, offset: const Offset(0, 12))]),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        PositionedDirectional(top: -70, end: -50, child: Container(width: 230, height: 230, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0xFF4D6CB3).withValues(alpha: 0.30), Colors.transparent])))),
+        Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(date, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _brass)),
+          const SizedBox(height: 6),
+          Text(headline, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: _ivory, height: 1.15)),
+          const SizedBox(height: 16),
+          Container(
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+            child: Column(children: [
+              Row(children: [Expanded(child: _cell(stats[0])), Container(width: 1, height: 64, color: line), Expanded(child: _cell(stats[1]))]),
+              Container(height: 1, color: line),
+              Row(children: [Expanded(child: _cell(stats[2])), Container(width: 1, height: 64, color: line), Expanded(child: _cell(stats[3]))]),
+            ]),
+          ),
+        ])),
+      ]),
+    );
+  }
+}
+
+/// A shortcut under the desk card: one tap to the screen a lawyer reaches for most.
+class _QuickPill extends StatelessWidget {
+  const _QuickPill(this.icon, this.label, {required this.onTap, this.primary = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 10),
+        child: Material(
+          color: primary ? const Color(0xFF14213D) : Colors.white,
+          shape: StadiumBorder(side: BorderSide(color: primary ? Colors.transparent : const Color(0xFFDCE6F3))),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 19, color: primary ? const Color(0xFFD9B97F) : const Color(0xFF14213D)),
+              const SizedBox(width: 8),
+              Text(label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: primary ? Colors.white : const Color(0xFF14213D))),
+            ])),
+          ),
+        ),
+      );
 }
 
 class _CalTile extends StatelessWidget {
@@ -912,7 +994,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
             if (ctx.canSee('money') && (c['balanceMinor'] as num? ?? 0) > 0) PopupMenuItem(value: 'remind', child: ListTile(leading: const Icon(Icons.send_rounded), title: Text(_l('تذكير الموكل بالمتبقي', 'Remind the client of what is due')))),
           ]),
         ],
-        bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: const Color(0xFF14213D), unselectedLabelColor: const Color(0xFF8A8576), indicatorColor: const Color(0xFFB08D57), indicatorSize: TabBarIndicatorSize.label, dividerColor: Colors.transparent, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
+        bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: const Color(0xFFFBF5E6), unselectedLabelColor: const Color(0xB3FBF5E6), indicator: const UnderlineTabIndicator(borderSide: BorderSide(color: Color(0xFFD9B97F), width: 3), borderRadius: BorderRadius.vertical(top: Radius.circular(3)), insets: EdgeInsets.symmetric(horizontal: 8)), indicatorSize: TabBarIndicatorSize.label, dividerColor: Colors.transparent, tabs: [Tab(text: _l('نظرة عامة', 'Overview')), Tab(text: '${_l('الجلسات', 'Hearings')} (${steps.length})'), Tab(text: '${_l('الإجراءات', 'Actions')} (${actions.length})'), Tab(text: '${_l('المدفوعات', 'Payments')} (${payments.length})'), Tab(text: '${_l('المستندات', 'Documents')} (${docs.length})')]),
       ),
       body: TabBarView(children: [
         RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [

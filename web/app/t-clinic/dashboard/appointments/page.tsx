@@ -112,7 +112,7 @@ export default function Appointments() {
 
   return (
     <>
-      <PageHeader eyebrow={t("rail.today")} title={t("nav.appointments")} subtitle={t("cld.apptSubtitle")} actions={<Button onClick={() => { setNb({ ...nb, date }); setOpen(true); }}><Icon name="plus" className="h-4 w-4" />{t("appt.new")}</Button>} />
+      <PageHeader eyebrow={t("rail.today")} title={t("nav.appointments")} subtitle={t("cld.apptSubtitle")} stats={list.data ? [{ label: t("nav.appointments"), value: list.data.meta.total }] : undefined} actions={<Button onClick={() => { setNb({ ...nb, date }); setOpen(true); }}><Icon name="plus" className="h-4 w-4" />{t("appt.new")}</Button>} />
 
       <div className="space-y-5">
         {/* Day picker + doctor */}

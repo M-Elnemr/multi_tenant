@@ -10,7 +10,8 @@ import { ChannelBadge, ChannelMark, CHANNELS } from "@/components/dashboard/chan
 import { useNavTitle } from "@/components/dashboard/section";
 import { ActiveChips, Bar, Cell, Chip, ChipRow, DataTable, FilterButton, FilterGroup, LinkButton, MenuButton, Notice, Row, RowMenu, SearchField } from "@/components/dashboard/sell/kit";
 import { DateRangePicker, rangeQuery, type DateRange } from "@/components/date-range";
-import { Badge, Empty, ErrorText, Input, KpiStrip, PageHeader, Pager, Select, StatusBadge } from "@/components/ui";
+import { DESK_STORE, DeskAction, DeskBand } from "@/components/dashboard/desk";
+import { Badge, Empty, ErrorText, Input, Pager, Select, StatusBadge } from "@/components/ui";
 import { dateTime, money } from "@/lib/format";
 import { GOVERNORATES, governorateName } from "@/lib/governorates";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -78,15 +79,14 @@ export default function StoreOrders() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={t("sell.eyebrow")} title={title} subtitle={t("sell.orders.subtitle")}
-        actions={<><LinkButton href="/dashboard/returns" icon="return">{t("nav.returns")}</LinkButton><LinkButton href="/dashboard/shipping" icon="truck">{t("sell.shipments")}</LinkButton></>} />
-
-      <KpiStrip items={[
-        { label: t("sell.kpi.orders"), value: data ? n(data.meta.total) : "–", icon: "box", tone: "brand", hint: anyFilter ? t("sell.kpi.matching") : undefined },
-        { label: t("sell.kpi.revenue"), value: data ? money(data.revenueMinor ?? 0, cur, locale) : "–", icon: "wallet", tone: "green" },
-        { label: t("sell.kpi.avg"), value: data && data.meta.total ? money(Math.round((data.revenueMinor ?? 0) / data.meta.total), cur, locale) : "–", icon: "chart", tone: "slate" },
-        { label: t("confirm.unconfirmed"), value: summary.data ? n(pending) : "–", icon: "phone", tone: pending ? "amber" : "slate" },
-      ]} />
+      <DeskBand theme={DESK_STORE} eyebrow={t("sell.eyebrow")} title={title} subtitle={t("sell.orders.subtitle")}
+        actions={<><DeskAction theme={DESK_STORE} href="/dashboard/returns"><Icon name="return" className="h-4 w-4" />{t("nav.returns")}</DeskAction><DeskAction theme={DESK_STORE} href="/dashboard/shipping"><Icon name="truck" className="h-4 w-4" />{t("sell.shipments")}</DeskAction></>}
+        stats={[
+          { label: t("sell.kpi.orders"), value: data ? n(data.meta.total) : "–", hint: anyFilter ? t("sell.kpi.matching") : undefined },
+          { label: t("sell.kpi.revenue"), value: data ? money(data.revenueMinor ?? 0, cur, locale) : "–" },
+          { label: t("sell.kpi.avg"), value: data && data.meta.total ? money(Math.round((data.revenueMinor ?? 0) / data.meta.total), cur, locale) : "–" },
+          { label: t("confirm.unconfirmed"), value: summary.data ? n(pending) : "–", hot: pending > 0 },
+        ]} />
 
       {pending > 0 && (
         <Notice icon="phone" action={<button type="button" onClick={() => set({ unconfirmed: !f.unconfirmed })} className="rounded-[9px] bg-amber-100 px-3 py-1.5 text-[12.5px] font-semibold text-amber-900 ring-1 ring-amber-600/20 transition hover:bg-amber-200">{f.unconfirmed ? t("filter.clear") : t("confirm.show")}</button>}>

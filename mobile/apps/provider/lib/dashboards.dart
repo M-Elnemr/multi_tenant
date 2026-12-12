@@ -7,11 +7,50 @@ import 'theme/templates.dart';
 Widget _hero(BuildContext context, {required String title, required num value, String Function(num)? format, required List<(String, num)> chips}) =>
     TemplateHero(overline: title, value: value, format: format, figures: [for (final c in chips) HeroFigure(c.$1, c.$2)]);
 
-Widget _grid(BuildContext context, List<Widget> tiles) => templateGrid(context, tiles, aspect: 1.35);
-
 Widget _title(BuildContext context, String t) => TemplateSectionTitle(t);
 
 Widget _empty(BuildContext context, String t) => templateEmpty(context, t);
+
+/// The top of the shop home: today's sales in big type and four figures that decide the day, on one card in the shop's own colours.
+class _ShopDesk extends StatelessWidget {
+  const _ShopDesk({required this.overline, required this.headline, required this.stats});
+  final String overline, headline;
+  final List<(String, String, bool, String?)> stats;   // label, value, needs attention, hint
+
+  Widget _cell(AppTemplate t, (String, String, bool, String?) k) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(k.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: t.onInk.withValues(alpha: 0.68))),
+          const SizedBox(height: 4),
+          FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(k.$2, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: k.$3 ? t.accent2 : t.onInk))),
+          if (k.$4 != null) Text(k.$4!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: t.onInk.withValues(alpha: 0.55))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppTemplate.of(context);
+    final line = Colors.white.withValues(alpha: 0.10);
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), gradient: LinearGradient(begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd, colors: t.heroGradient), boxShadow: [BoxShadow(color: t.ink.withValues(alpha: 0.28), blurRadius: 26, offset: const Offset(0, 12))]),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(overline, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.accent2)),
+        const SizedBox(height: 6),
+        FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(headline, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: t.onInk, height: 1.15))),
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(18), border: Border.all(color: line)),
+          child: Column(children: [
+            Row(children: [Expanded(child: _cell(t, stats[0])), Container(width: 1, height: 64, color: line), Expanded(child: _cell(t, stats[1]))]),
+            Container(height: 1, color: line),
+            Row(children: [Expanded(child: _cell(t, stats[2])), Container(width: 1, height: 64, color: line), Expanded(child: _cell(t, stats[3]))]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
 
 class StoreDashboard extends StatelessWidget {
   const StoreDashboard({super.key, required this.api, required this.currency, required this.perms});
@@ -36,12 +75,16 @@ class StoreDashboard extends StatelessWidget {
           onRefresh: reload,
           child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             if (sum != null) ...[
-              FadeSlideIn(child: _hero(context, title: s.ar ? 'مبيعات اليوم' : 'Sales today', value: (sum['salesTodayMinor'] as num), format: (v) => s.money(v, currency), chips: [(s.ar ? 'طلبات اليوم' : 'Orders today', sum['ordersToday'] as num), (s.ar ? 'مخزون منخفض' : 'Low stock', sum['lowStockCount'] as num)])),
-              const SizedBox(height: 12),
-              _grid(context, [
-                TemplateStatTile(label: s.ar ? 'مبيعات الشهر' : 'Sales this month', icon: Icons.bar_chart_rounded, text: s.money(sum['salesThisMonthMinor'] as num, currency)),
-                TemplateStatTile(label: s.ar ? 'طلبات الشهر' : 'Orders this month', icon: Icons.shopping_bag_outlined, value: (sum['ordersThisMonth'] as num?) ?? 0, color: tpl.isShop ? tpl.accent2 : null),
-              ]),
+              FadeSlideIn(child: _ShopDesk(
+                overline: s.ar ? 'مبيعات اليوم' : 'Sales today',
+                headline: s.money(sum['salesTodayMinor'] as num, currency),
+                stats: [
+                  (s.ar ? 'طلبات اليوم' : 'Orders today', '${sum['ordersToday'] ?? 0}', false, null),
+                  (s.ar ? 'تنتظر التأكيد' : 'To confirm', '${sum['unconfirmedCount'] ?? 0}', ((sum['unconfirmedCount'] as num?) ?? 0) > 0, null),
+                  (s.ar ? 'مبيعات الشهر' : 'Sales this month', s.money(sum['salesThisMonthMinor'] as num, currency), false, '${sum['ordersThisMonth'] ?? 0} ${s.ar ? 'طلب' : 'orders'}'),
+                  (s.ar ? 'مخزون منخفض' : 'Low stock', '${sum['lowStockCount'] ?? 0}', ((sum['lowStockCount'] as num?) ?? 0) > 0, null),
+                ],
+              )),
             ],
             _title(context, s.orders),
             for (var i = 0; i < orders.length; i++)

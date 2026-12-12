@@ -38,7 +38,7 @@ export default function ComposerStep({ draft, onDraft, noPush }: { draft: Draft;
         ))}
         <ErrorText error={suggest.error} />
       </div>
-      {!noPush && <SwitchRow title={<span className="inline-flex items-center gap-1.5"><Icon name="mobile" className="h-4 w-4" />{t("gr.alsoPush")}</span>} checked={draft.push} onChange={(v) => set({ push: v })} />}
+      {!noPush && <SwitchRow label={t("gr.alsoPush")} title={<span className="inline-flex items-center gap-1.5"><Icon name="mobile" className="h-4 w-4" />{t("gr.alsoPush")}</span>} checked={draft.push} onChange={(v) => set({ push: v })} />}
       {!noPush && draft.push && <Field label={t("gr.pushTitle")} hint={t("gr.pushTitleHint")}><Input maxLength={80} value={draft.pushTitle} onChange={(e) => set({ pushTitle: e.target.value })} /></Field>}
     </div>
   );

@@ -49,7 +49,7 @@ export default function Returns() {
 
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={t("sell.eyebrow")} title={title} subtitle={data ? t("sell.returns.subtitleN", { n: n(data.meta.total) }) : t("sell.returns.subtitle")} />
+      <PageHeader eyebrow={t("sell.eyebrow")} title={title} subtitle={data ? t("sell.returns.subtitleN", { n: n(data.meta.total) }) : t("sell.returns.subtitle")} stats={data ? [{ label: title, value: data.meta.total }] : undefined} />
       <div className="space-y-3">
         <Bar>
           <div className="min-w-0 flex-1"><ChipRow>

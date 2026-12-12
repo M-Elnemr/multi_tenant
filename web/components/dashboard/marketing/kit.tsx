@@ -82,14 +82,14 @@ export function ChoiceCard({ active, onClick, icon, title, hint, badge, disabled
 }
 
 /** A setting row with a switch on the end side. */
-export function SwitchRow({ title, hint, checked, onChange, disabled }: { title: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+export function SwitchRow({ title, hint, checked, onChange, disabled, label }: { label?: string; title: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-4 rounded-[14px] bg-canvas/60 p-3.5 ring-1 ring-line">
       <div className="min-w-0">
         <p className="text-[13.5px] font-semibold text-ink">{title}</p>
         {hint && <p className="mt-0.5 text-[12px] leading-relaxed text-muted">{hint}</p>}
       </div>
-      <Switch checked={checked} onChange={onChange} disabled={disabled} label={typeof title === "string" ? title : undefined} />
+      <Switch checked={checked} onChange={onChange} disabled={disabled} label={label ?? (typeof title === "string" ? title : undefined)} />
     </div>
   );
 }

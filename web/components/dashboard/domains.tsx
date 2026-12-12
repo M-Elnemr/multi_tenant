@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { useAction, useApi } from "../hooks";
 import { useT } from "../i18n-provider";
-import { Alert, Badge, Button, ErrorText, Field, Input, KpiStrip, Loading, PageHeader, Tabs } from "../ui";
+import { Alert, Badge, Button, ErrorText, Field, Input, Loading, PageHeader, Tabs } from "../ui";
 import { Icon } from "../icons";
 import { ConfirmDialog, Sheet } from "../overlay";
 import { useToast } from "../toast";
@@ -50,12 +50,11 @@ export default function DomainsPage() {
 
   return (
     <>
-      <PageHeader eyebrow={t("nav.settings")} title={t("domains.title")} subtitle={t("domains.subtitle")} />
-      <KpiStrip className="mb-5" items={[
-        { label: t("domainBuy.kpiActive"), value: activeCount, icon: "check", tone: "green" },
-        { label: t("domainBuy.kpiPending"), value: domainsPending + ordersAwaitingDomain, icon: "clock", tone: "amber" },
-        { label: t("domainBuy.kpiExpiring"), value: expiringSoon, icon: "alert", tone: expiringSoon > 0 ? "red" : "slate" },
-      ]} />
+      <PageHeader stats={[
+        { label: t("domainBuy.kpiActive"), value: activeCount},
+        { label: t("domainBuy.kpiPending"), value: domainsPending + ordersAwaitingDomain},
+        { label: t("domainBuy.kpiExpiring"), value: expiringSoon},
+      ]} eyebrow={t("nav.settings")} title={t("domains.title")} subtitle={t("domains.subtitle")} />
       <div className="mb-5"><Tabs tabs={[{ key: "my", label: t("domainBuy.tabMy") }, { key: "buy", label: t("domainBuy.tabBuy") }]} value={tab} onChange={setTab} /></div>
 
       {tab === "buy" ? (

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Page, useApi, useMe } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
-import { Button, Empty, KpiStrip, Loading, PageHeader, Section } from "@/components/ui";
+import { Empty, Loading, Section } from "@/components/ui";
+import { DESK_SERVICE, DeskBand } from "@/components/dashboard/desk";
 import { AiSellerCard, InboxPreview } from "@/components/dashboard/home-ai";
 import { BookingStatus, type Booking, type Service } from "@/components/dashboard/bookings/common";
 import { NewBooking } from "@/components/dashboard/bookings/appointments";
@@ -33,13 +34,14 @@ export function ServiceOverview() {
   const earned = list.filter((b) => b.status === "COMPLETED").reduce((s, b) => s + b.priceMinor, 0);
   return (
     <div key={v} className="space-y-6">
-      <PageHeader title={t("svc.home.title")} subtitle={t("svc.home.sub")} actions={can("booking.manage") ? <Button onClick={() => setAdd(true)}><Icon name="plus" className="h-4 w-4" />{t("bk.new")}</Button> : undefined} />
-      <KpiStrip items={[
-        { label: t("svc.home.today"), value: live.length, hint: t("svc.home.todayHint", { n: String(done) }), icon: "calendar", href: "/dashboard/bookings" },
-        { label: t("svc.home.pending"), value: summary.data?.pending ?? "–", hint: t("svc.home.pendingHint"), icon: "clock", tone: (summary.data?.pending ?? 0) > 0 ? "amber" : undefined, href: "/dashboard/bookings" },
-        { label: t("svc.home.next24"), value: summary.data?.next24 ?? "–", icon: "bell" },
-        { label: t("svc.home.earned"), value: money(earned, currency, locale), hint: t("svc.home.earnedHint"), icon: "wallet" },
-      ]} />
+      <DeskBand theme={DESK_SERVICE} eyebrow={new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: timezone }).format(new Date())} title={t("svc.home.title")} subtitle={t("svc.home.sub")}
+        actions={can("booking.manage") ? <button type="button" onClick={() => setAdd(true)} className="inline-flex h-11 items-center gap-2 rounded-[11px] px-4 text-sm font-semibold text-[#1b1233] transition hover:brightness-105" style={{ background: DESK_SERVICE.accent }}><Icon name="plus" className="h-4 w-4" />{t("bk.new")}</button> : undefined}
+        stats={[
+          { label: t("svc.home.today"), value: String(live.length), hint: t("svc.home.todayHint", { n: String(done) }), href: "/dashboard/bookings" },
+          { label: t("svc.home.pending"), value: String(summary.data?.pending ?? "–"), hint: t("svc.home.pendingHint"), href: "/dashboard/bookings", hot: (summary.data?.pending ?? 0) > 0 },
+          { label: t("svc.home.next24"), value: String(summary.data?.next24 ?? "–"), href: "/dashboard/bookings" },
+          { label: t("svc.home.earned"), value: money(earned, currency, locale), hint: t("svc.home.earnedHint"), href: "/dashboard/bookings" },
+        ]} />
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Section title={t("svc.home.diary")} action={<Link href="/dashboard/bookings" className="inline-flex min-h-9 items-center text-[13px] font-semibold text-brand hover:underline">{t("svc.home.all")}</Link>}>
           {todays.loading && !todays.data ? <Loading variant="table" /> : list.length === 0 ? <Empty icon="calendar" title={t("svc.home.none")}>{t("svc.home.noneHint")}</Empty> : (

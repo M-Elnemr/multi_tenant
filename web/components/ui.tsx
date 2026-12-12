@@ -15,13 +15,13 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 
 export function Button({ variant = "primary", size = "md", loading, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost" | "ink"; size?: "sm" | "md" | "lg"; loading?: boolean }) {
   const styles = {
-    primary: "bg-brand text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18),0_1px_2px_rgb(16_18_24/.18),0_6px_16px_-8px_var(--brand)] hover:bg-brand-dark",
+    primary: "bg-brand text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18),0_1px_2px_rgb(16_18_24/.18),0_6px_16px_-8px_var(--brand)] hover:bg-brand-dark hover:-translate-y-px hover:shadow-[inset_0_1px_0_rgb(255_255_255/.18),0_10px_24px_-8px_var(--brand)]",
     ink: "bg-ink text-surface shadow-[inset_0_1px_0_rgb(255_255_255/.12),0_1px_2px_rgb(16_18_24/.2)] hover:opacity-90",
     secondary: "bg-surface text-ink border border-line-strong shadow-[0_1px_2px_rgb(16_18_24/.05)] hover:bg-surface-2 hover:border-[color-mix(in_srgb,var(--ink)_24%,transparent)]",
     danger: "bg-red-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/.15),0_1px_2px_rgb(16_18_24/.18)] hover:bg-red-700",
     ghost: "text-ink-2 hover:bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] hover:text-ink",
   }[variant];
-  const sizes = { sm: "h-8 px-3 text-[13px] rounded-[9px] pointer-coarse:min-h-11", md: "h-10 px-4 text-sm rounded-[10px] pointer-coarse:min-h-11", lg: "h-12 px-6 text-[15px] rounded-[12px]" }[size];
+  const sizes = { sm: "h-9 px-3.5 text-[13px] rounded-[11px] pointer-coarse:min-h-11", md: "h-11 px-5 text-sm rounded-[13px] pointer-coarse:min-h-11", lg: "h-13 px-7 text-[15px] rounded-[15px]" }[size];
   return (
     <button
       {...rest}
@@ -54,7 +54,7 @@ export function IconButton({ icon, label, className, badge, ...rest }: ButtonHTM
 export function Field({ label, hint, error, children, name, className }: { label: string; hint?: string; error?: string; children: ReactNode; name?: string; className?: string }) {
   return (
     <label className={cx("block space-y-1.5 scroll-mt-24", error && "field-error", className)} data-field={name}>
-      <span className="text-[13px] font-semibold text-ink-2">{label}</span>
+      <span className="text-[13px] font-bold tracking-tight text-ink">{label}</span>
       {children}
       {hint && !error && <span className="block text-xs text-muted">{hint}</span>}
       {error && <span role="alert" className="flex animate-fade-in items-start gap-1 text-xs font-semibold text-amber-700"><Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />{error}</span>}
@@ -62,7 +62,7 @@ export function Field({ label, hint, error, children, name, className }: { label
   );
 }
 
-const inputCls = "w-full rounded-[10px] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink shadow-[0_1px_2px_rgb(16_18_24/.04)] outline-none transition duration-200 placeholder:text-faint hover:border-[color-mix(in_srgb,var(--ink)_24%,transparent)] focus:border-brand focus:ring-4 focus:ring-brand/12 disabled:bg-surface-2 disabled:text-muted";
+const inputCls = "w-full min-h-11 rounded-[13px] border border-line-strong bg-surface-2 px-4 py-2.5 text-sm text-ink outline-none transition duration-200 placeholder:text-faint hover:border-[color-mix(in_srgb,var(--ink)_28%,transparent)] focus:border-brand focus:bg-surface focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--brand)_16%,transparent)] disabled:opacity-60";
 
 /** A field with only a placeholder still gets an accessible name (the placeholder text), so screen readers don't announce an unnamed box. */
 const nameOf = (p: { "aria-label"?: string; "aria-labelledby"?: string; placeholder?: string }) => p["aria-label"] ?? (p["aria-labelledby"] ? undefined : p.placeholder);
@@ -83,7 +83,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 /** Hairline panel. `hover` lifts it slightly (use for clickable tiles). */
 export function Card({ className, children, hover }: { className?: string; children: ReactNode; hover?: boolean }) {
-  return <div className={cx("rounded-[14px] bg-surface p-5 shadow-card", hover && "hover-lift", className)}>{children}</div>;
+  return <div className={cx("rounded-[20px] bg-surface p-5 shadow-card", hover && "hover-lift", className)}>{children}</div>;
 }
 
 const badgeTones: Record<string, string> = {
@@ -105,7 +105,7 @@ export const STATUS_TONE: Record<string, string> = {
 export const TONE_HEX: Record<string, string> = { green: "#16a34a", amber: "#d97706", red: "#dc2626", blue: "#0284c7", slate: "#94a3b8", violet: "#7c3aed", brand: "var(--brand)" };
 
 export function Badge({ tone, children }: { tone?: keyof typeof badgeTones; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11.5px] font-semibold ring-1 ring-inset", badgeTones[tone ?? "slate"])}><span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset", badgeTones[tone ?? "slate"])}><span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />{children}</span>;
 }
 
 /** Colour-coded status chip; the label is translated from `status.<CODE>` when available. */
@@ -135,15 +135,26 @@ export function ErrorText({ error }: { error: unknown }) {
   return <Alert>{errorMessage(t, locale, error)}{lines.length > 0 && <ul className="mt-1 list-disc ps-5">{lines.map((l, i) => <li key={i}>{l}</li>)}</ul>}</Alert>;
 }
 
-export function PageHeader({ title, subtitle, actions, badge, eyebrow }: { title: string; subtitle?: string; actions?: ReactNode; badge?: ReactNode; eyebrow?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions, badge, eyebrow, stats }: { title: string; subtitle?: string; actions?: ReactNode; badge?: ReactNode; eyebrow?: ReactNode; stats?: { label: string; value: ReactNode; hint?: ReactNode }[] }) {
   return (
-    <div className="mb-6 flex animate-fade-up flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-8">
+    <div className="page-head mb-6 flex animate-fade-up flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-5 sm:mb-8">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-        <h1 className="font-display text-[1.6rem] font-semibold leading-tight text-ink sm:text-[2rem]">{title}</h1>
+        {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+        <h1 className="font-display text-[1.75rem] font-bold leading-tight text-ink sm:text-[2.25rem]">{title}</h1>
         {subtitle && <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">{subtitle}{badge}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {stats && stats.length > 0 && (
+        <dl className={cx("page-stats grid basis-full gap-px overflow-hidden rounded-[16px]", stats.length === 3 ? "grid-cols-1 sm:grid-cols-3" : stats.length === 2 ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
+          {stats.map((k, i) => (
+            <div key={i} className="page-stat min-w-0 px-4 py-3.5 sm:px-5">
+              <dt className="truncate text-[12.5px] font-medium">{k.label}</dt>
+              <dd className="mt-1 truncate font-display text-[1.6rem] font-bold leading-none tnum sm:text-[1.9rem]">{k.value}</dd>
+              {k.hint && <p className="mt-1.5 truncate text-[12px]">{k.hint}</p>}
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 }
@@ -151,12 +162,13 @@ export function PageHeader({ title, subtitle, actions, badge, eyebrow }: { title
 /** Empty state: an icon, an optional title, the explanation and an optional action. */
 export function Empty({ children, icon = "inbox", title, action, compact }: { children?: ReactNode; icon?: IconName; title?: ReactNode; action?: ReactNode; compact?: boolean }) {
   return (
-    <div className={cx("animate-fade-up rounded-[14px] border border-dashed border-line-strong bg-surface-2/70 text-center", compact ? "px-6 py-7" : "px-6 py-12")}>
-      <span className="relative mx-auto mb-4 grid h-12 w-12 place-items-center">
-        <span className="absolute inset-0 rotate-6 rounded-[14px] bg-brand-soft-2" />
-        <span className="absolute inset-0 grid place-items-center rounded-[14px] bg-surface text-brand shadow-[0_0_0_1px_var(--line),0_6px_16px_-8px_rgb(16_18_24/.2)]"><Icon name={icon} className="h-5 w-5" /></span>
+    <div className={cx("animate-fade-up rounded-[22px] border border-dashed border-line-strong bg-[radial-gradient(ellipse_at_top,var(--color-brand-soft),transparent_70%)] bg-surface-2/60 text-center", compact ? "px-6 py-8" : "px-6 py-16")}>
+      <span className="relative mx-auto mb-5 grid h-16 w-16 place-items-center">
+        <span className="absolute -inset-2 rounded-full bg-brand-soft opacity-70" />
+        <span className="absolute inset-0 rotate-6 rounded-[20px] bg-brand-soft-2" />
+        <span className="absolute inset-0 grid place-items-center rounded-[20px] bg-surface text-brand shadow-[0_0_0_1px_var(--line),0_10px_24px_-10px_rgb(16_18_24/.28)]"><Icon name={icon} className="h-7 w-7" /></span>
       </span>
-      {title && <p className="font-display text-[15px] font-semibold text-ink">{title}</p>}
+      {title && <p className="font-display text-[17px] font-bold text-ink">{title}</p>}
       {children && <div className={cx("mx-auto max-w-md text-sm text-muted", !!title && "mt-1")}>{children}</div>}
       {action && <div className="mt-5 flex justify-center gap-2">{action}</div>}
     </div>
@@ -201,6 +213,7 @@ export function Delta({ value, suffix = "%", invert, className }: { value: numbe
   );
 }
 
+const toneDot: Record<string, string> = { brand: "bg-[var(--brand)]", green: "bg-emerald-500", amber: "bg-amber-500", red: "bg-red-500", slate: "bg-slate-400", blue: "bg-blue-500", violet: "bg-violet-500" };
 const toneTile = { brand: "bg-brand-soft text-brand", green: "bg-emerald-50 text-emerald-600", amber: "bg-amber-50 text-amber-600", red: "bg-red-50 text-red-600", slate: "bg-slate-100 text-slate-600", violet: "bg-violet-50 text-violet-600" };
 
 export function IconTile({ icon, tone = "brand", className }: { icon: IconName; tone?: keyof typeof toneTile; className?: string }) {
@@ -230,16 +243,17 @@ export function Stat({ label, value, hint, icon, tone = "brand", trend, spark }:
 /** A row of KPIs in ONE hairline panel, separated by dividers (reads calmer than a grid of boxes). */
 export function KpiStrip({ items, className }: { items: { label: string; value: ReactNode; hint?: ReactNode; delta?: number | null; icon?: IconName; tone?: keyof typeof toneTile; href?: string }[]; className?: string }) {
   return (
-    <div className={cx("grid overflow-hidden rounded-[14px] bg-surface shadow-card", items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2", className)}>
+    <div className={cx("grid overflow-hidden rounded-[20px] bg-surface shadow-card", items.length >= 4 ? "grid-cols-2 lg:grid-cols-4" : items.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2", className)}>
       {items.map((k, i) => {
         const body = (
           <>
-            <div className="flex items-center gap-2 text-[12.5px] font-medium text-muted">
-              {k.icon && <IconTile icon={k.icon} tone={k.tone ?? "slate"} className="h-6 w-6 !rounded-[7px] [&_svg]:!h-3.5 [&_svg]:!w-3.5" />}
+            <span aria-hidden className={cx("absolute inset-x-5 top-0 h-[3px] rounded-b-full opacity-80", toneDot[k.tone ?? "slate"])} />
+            <div className="flex items-center gap-2 text-[13px] font-medium text-muted">
+              <span aria-hidden className={cx("h-2 w-2 shrink-0 rounded-full", toneDot[k.tone ?? "slate"])} />
               <span className="truncate">{k.label}</span>
             </div>
-            <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
-              <span className="font-display text-[1.45rem] font-semibold leading-none text-ink tnum sm:text-[1.6rem]">{typeof k.value === "number" ? <AnimatedNumber value={k.value} /> : k.value}</span>
+            <div className="mt-3 flex flex-wrap items-baseline gap-2">
+              <span className="font-display text-[1.9rem] font-bold leading-none text-ink tnum sm:text-[2.3rem]">{typeof k.value === "number" ? <AnimatedNumber value={k.value} /> : k.value}</span>
               <Delta value={k.delta} />
             </div>
             {k.hint && <p className="mt-1.5 truncate text-xs text-faint">{k.hint}</p>}
@@ -257,12 +271,12 @@ export function KpiStrip({ items, className }: { items: { label: string; value: 
 /** Section card with a title row (and optional action) used to group dashboard content. */
 export function Section({ title, action, children, className, subtitle, icon, flush }: { title: string; action?: ReactNode; children: ReactNode; className?: string; subtitle?: ReactNode; icon?: IconName; flush?: boolean }) {
   return (
-    <section className={cx("overflow-hidden rounded-[14px] bg-surface shadow-card", className)}>
-      <div className="flex min-h-14 items-center justify-between gap-3 px-5 py-3.5 hairline-b">
+    <section className={cx("overflow-hidden rounded-[20px] bg-surface shadow-card", className)}>
+      <div className="section-head flex min-h-14 items-center justify-between gap-3 px-5 py-3.5 hairline-b">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon && <IconTile icon={icon} tone="slate" className="h-7 w-7 !rounded-[8px] [&_svg]:!h-4 [&_svg]:!w-4" />}
           <div className="min-w-0">
-            <h2 className="truncate text-[14.5px] font-semibold text-ink">{title}</h2>
+            <h2 className="truncate font-display text-[15.5px] font-bold text-ink">{title}</h2>
             {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
           </div>
         </div>
@@ -288,12 +302,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, size = "md" }: {
   const id = useId();
   const reduce = useReducedMotion();
   return (
-    <div role="tablist" className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[11px] bg-[color-mix(in_srgb,var(--ink)_5%,transparent)] p-[3px]">
+    <div role="tablist" className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-[14px] bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] p-1">
       {tabs.map((tb) => {
         const on = tb.key === value;
         return (
-          <button key={tb.key} role="tab" aria-selected={on} onClick={() => onChange(tb.key)} className={cx("relative whitespace-nowrap rounded-[8px] font-semibold transition-colors", size === "sm" ? "px-2.5 py-1 text-[12.5px]" : "px-3.5 py-1.5 text-[13px]", on ? "text-ink" : "text-muted hover:text-ink")}>
-            {on && <motion.span layoutId={`tab-${id}`} transition={reduce ? { duration: 0 } : spring} className="absolute inset-0 rounded-[8px] bg-surface shadow-[0_0_0_1px_var(--line),0_1px_3px_rgb(16_18_24/.08)]" />}
+          <button key={tb.key} role="tab" aria-selected={on} onClick={() => onChange(tb.key)} className={cx("relative whitespace-nowrap rounded-[10px] font-semibold transition-colors pointer-coarse:min-h-11", size === "sm" ? "px-3 py-1.5 text-[12.5px]" : "px-4 py-2 text-[13.5px]", on ? "text-ink" : "text-muted hover:text-ink")}>
+            {on && <motion.span layoutId={`tab-${id}`} transition={reduce ? { duration: 0 } : spring} className="absolute inset-0 rounded-[10px] bg-surface shadow-[0_0_0_1px_var(--line),0_2px_8px_-2px_rgb(16_18_24/.14)]" />}
             <span className="relative">{tb.label}{tb.count !== undefined && <span className={cx("ms-1.5 rounded-full px-1.5 text-[11px] tnum", on ? "bg-brand-soft text-brand" : "bg-[color-mix(in_srgb,var(--ink)_7%,transparent)]")}>{tb.count}</span>}</span>
           </button>
         );
@@ -543,18 +557,18 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
     el.querySelectorAll("tbody > tr").forEach((tr) => Array.from((tr as HTMLTableRowElement).cells).forEach((td, i) => td.setAttribute("data-label", labels[i] ?? "")));
   });
   return (
-    <div className="animate-fade-up overflow-x-auto rounded-[14px] bg-surface shadow-card">
+    <div className="animate-fade-up overflow-x-auto rounded-[20px] bg-surface shadow-card ring-1 ring-line">
       <table ref={ref} className="table-cards w-full text-start text-sm">
-        <thead className="text-[11.5px] text-muted">
-          <tr className="hairline-b">{head.map((h, i) => <th key={i} className="whitespace-nowrap bg-surface-2 px-4 py-3 text-start font-semibold first:ps-5 last:pe-5">{h}</th>)}</tr>
+        <thead className="text-[11.5px] uppercase tracking-[0.06em] text-muted rtl:tracking-normal">
+          <tr className="border-b border-line-strong">{head.map((h, i) => <th key={i} className="whitespace-nowrap bg-surface-2 px-4 py-3.5 text-start font-semibold first:ps-5 last:pe-5">{h}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-line [&>tr]:transition-colors [&>tr:hover]:bg-surface-2 [&>tr>td:first-child]:ps-5 [&>tr>td:last-child]:pe-5">{children}</tbody>
+        <tbody className="divide-y divide-line [&>tr]:transition-[background-color,box-shadow] [&>tr:hover]:bg-surface-2 [&>tr:hover]:shadow-[inset_3px_0_0_var(--rail-accent,var(--brand))] rtl:[&>tr:hover]:shadow-[inset_-3px_0_0_var(--rail-accent,var(--brand))] [&>tr>td:first-child]:ps-5 [&>tr>td:last-child]:pe-5">{children}</tbody>
       </table>
     </div>
   );
 }
 
-export const Td = ({ children, className }: { children?: ReactNode; className?: string }) => <td className={cx("px-4 py-3 align-middle", className)}>{children}</td>;
+export const Td = ({ children, className }: { children?: ReactNode; className?: string }) => <td className={cx("px-4 py-3.5 align-middle", className)}>{children}</td>;
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const reduce = useReducedMotion();
@@ -573,10 +587,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     <AnimatePresence>
       {open && (
         <motion.div key="m" className="fixed inset-0 z-50 flex items-end justify-center bg-[rgb(10_12_16/.42)] p-0 backdrop-blur-[3px] sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.18 }} onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-          <motion.div {...panel} transition={reduce ? { duration: 0 } : { duration: 0.28, ease: ease.out }} className={cx("max-h-[90dvh] sheet-scroll w-full overflow-y-auto rounded-t-[22px] bg-surface p-6 pb-[calc(1.5rem+var(--safe-b))] shadow-[var(--shadow-float)] sm:rounded-[18px] sm:pb-6", wide ? "sm:max-w-3xl" : "sm:max-w-lg")} onClick={(e) => e.stopPropagation()}>
+          <motion.div {...panel} transition={reduce ? { duration: 0 } : { duration: 0.28, ease: ease.out }} className={cx("max-h-[90dvh] sheet-scroll w-full overflow-y-auto rounded-t-[22px] bg-surface p-6 pb-[calc(1.5rem+var(--safe-b))] shadow-[var(--shadow-float)] sm:rounded-[26px] sm:pb-6", wide ? "sm:max-w-3xl" : "sm:max-w-lg")} onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line-strong sm:hidden" />
             <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
+              <h2 className="font-display text-xl font-bold text-ink">{title}</h2>
               <button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11" aria-label="Close"><Icon name="close" className="h-[18px] w-[18px]" /></button>
             </div>
             {children}

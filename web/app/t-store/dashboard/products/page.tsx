@@ -55,7 +55,7 @@ export default function Products() {
 
   return (
     <>
-      <PageHeader eyebrow={t("cat.eyebrow")} title={title} subtitle={t("cat.productsSub")}
+      <PageHeader eyebrow={t("cat.eyebrow")} title={title} subtitle={t("cat.productsSub")} stats={data?.meta ? [{ label: title, value: data.meta.total }] : undefined}
         actions={<>
           {can("product.create") && csv.button}
           <Link href="/dashboard/products/labels" className="inline-flex h-10 items-center gap-1.5 rounded-[11px] bg-surface px-3.5 text-[13px] font-semibold text-ink-2 ring-1 ring-line-strong transition hover:text-ink pointer-coarse:min-h-11"><Icon name="qr" className="h-4 w-4" /><span className="hidden sm:inline">{t("labels.title")}</span></Link>

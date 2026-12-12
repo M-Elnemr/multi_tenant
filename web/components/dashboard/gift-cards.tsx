@@ -68,7 +68,7 @@ function Cards() {
             <option value="">{t("gc.all")}</option><option value="PENDING">{t("gc.sPENDING")}</option><option value="ACTIVE">{t("gc.sACTIVE")}</option><option value="VOID">{t("gc.sVOID")}</option>
           </Select>
           <Input className="max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("gc.searchPh")} />
-          <Button variant="secondary" type="submit"><Icon name="search" className="h-4 w-4" /></Button>
+          <Button variant="secondary" type="submit" aria-label={t("common.search")}><Icon name="search" className="h-4 w-4" /></Button>
         </form>
         <ErrorText error={act.error} />
         {!d.data ? <CardSkeletons n={3} className="space-y-2" h="h-14" /> : d.data.items.length === 0 ? <Empty compact icon="tag">{t("gc.none")}</Empty> : (
@@ -153,7 +153,7 @@ function Spend() {
             <Button variant="ink" className="w-full" onClick={() => setCamera(true)}><Icon name="camera" className="h-4 w-4" />{t("lc.openCamera")}</Button>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (code.trim()) void find.run(code.trim()); }}>
               <Input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="GC-XXXX-XXXX" />
-              <Button variant="secondary" loading={find.loading} type="submit"><Icon name="search" className="h-4 w-4" /></Button>
+              <Button variant="secondary" loading={find.loading} type="submit" aria-label={t("common.search")}><Icon name="search" className="h-4 w-4" /></Button>
             </form>
           </>
         )}
