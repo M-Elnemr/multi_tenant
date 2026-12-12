@@ -395,3 +395,10 @@ Status legend: I = inspected, R = redesigned, M = implemented, V = visually veri
 | elmanassa/lib/shop/shop.dart | StoreLoader |  |  |  |  |
 | elmanassa/lib/shop/shop.dart | StoreHome |  |  |  |  |
 | elmanassa/lib/shot_main.dart | StoreLoaderProduct |  |  |  |  |
+
+## Round 2026-12-12 (late): verification + fixes
+- Web screenshot QA at 1440 (lawyer 12 routes, store 12 routes, clinic 10 routes): consistent banner/toolbar/table/empty states; fixes: single-stat tile in page header, profile two-column, duplicate counts removed (products, customers), card radius 20px on 57 files.
+- Emulator walk: shop-owner app (home, orders, products, new product, purchasing, POS, offers, More, settings, channels) OK; Open marketplace (home, product detail, categories) OK; patient app login OK.
+- Header `stats` added: lawyer inquiries/messages/services, store customers/products/reviews/returns/questions, clinic patients/appointments/queue.
+- NOT done: structural per-page recomposition of the long tail (see earlier list), patient app after login (no local patient), clinic/service mobile flows, widths other than 1440/390, mobile release (version bump, signed AAB, owner Play upload).
+- Deployed web only: 463ac641 live.
