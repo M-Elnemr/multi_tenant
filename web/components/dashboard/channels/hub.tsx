@@ -29,7 +29,7 @@ export function FacebookCard({ canManage }: { canManage: boolean }) {
   const items = [["FACEBOOK", has("FACEBOOK")], ["INSTAGRAM", has("INSTAGRAM")], ["WHATSAPP", has("WHATSAPP")], ["CATALOG", hasAcc("META_CATALOG")], ["ADS", hasAcc("META_ADS")]] as const;
   const any = items.some(([, on]) => on);
   return (
-    <section className="space-y-4 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="space-y-4 rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0866ff] text-white"><ChannelIcon channel="FACEBOOK" className="h-6 w-6 [&_svg]:text-white" /></span>
         <div className="min-w-0 flex-1"><h3 className="font-display text-[16px] font-semibold text-ink">{t("hub.fb.title")}</h3><p className="text-[13px] text-muted">{t("hub.fb.sub")}</p></div>
@@ -51,7 +51,7 @@ export function TelegramCard({ canManage }: { canManage: boolean }) {
   const ch = data?.channel;
   const state = !data ? "loading" : !data.available ? "off" : ch?.status === "ACTIVE" ? "on" : ch ? "paused" : data.linked ? "linked" : "new";
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="space-y-3 rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#229ED9] text-white"><ChannelIcon channel="TELEGRAM" className="h-6 w-6 [&_svg]:text-white" /></span>
         <div className="min-w-0 flex-1">
@@ -80,7 +80,7 @@ export function XCard({ canManage }: { canManage: boolean }) {
   const start = useAction(async () => { const r = await api<{ url: string }>("store/ai/x/start", { body: {} }); window.location.assign(r.url); });
   const on = data?.channel?.status === "ACTIVE";
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="space-y-3 rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#111111] text-white"><ChannelIcon channel="X" className="h-6 w-6 [&_svg]:text-white" /></span>
         <div className="min-w-0 flex-1">
@@ -108,7 +108,7 @@ export function TikTokCard({ canManage }: { canManage: boolean }) {
   const state = !data ? "loading" : !data.available ? "off" : !ch ? "new" : ch.connectionState;
   const tone = state === "CONNECTED" ? "green" : state === "new" || state === "loading" ? undefined : state === "off" ? "amber" : "amber";
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="space-y-3 rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#111111] text-white"><ChannelIcon channel="TIKTOK" className="h-6 w-6 [&_svg]:text-white" /></span>
         <div className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ export function FeedCard() {
   const { t } = useI18n();
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (
-    <section className="space-y-4 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="space-y-4 rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <div className="flex items-center gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-surface"><Icon name="file" className="h-6 w-6" /></span>
         <div className="min-w-0 flex-1"><h3 className="font-display text-[16px] font-semibold text-ink">{t("hub.feed.title")}</h3><p className="text-[13px] text-muted">{t("hub.feed.sub")}</p></div>
@@ -164,7 +164,7 @@ export function SnapchatCard({ canManage }: { canManage: boolean }) {
   const state = !data ? "loading" : !data.available ? "off" : data.state;
   const ready = state === "CONNECTED" && data?.catalogId;
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="space-y-3 rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#F5C400] text-black"><ChannelIcon channel="SNAPCHAT" className="h-6 w-6" /></span>
         <div className="min-w-0 flex-1">

@@ -125,7 +125,7 @@ function Detail({ id, write, onChanged, bare }: { id: number; write: boolean; on
   if (!q) return d.error ? <ErrorText error={d.error} /> : <div className="skeleton h-80 rounded-[18px]" />;
   const copy = async () => { try { await navigator.clipboard.writeText(q.replyText ?? ""); setCopied(true); } catch { setCopied(false); } };
   return (
-    <div className={bare ? "space-y-4" : "space-y-4 rounded-[18px] bg-surface p-5 ring-1 ring-line"}>
+    <div className={bare ? "space-y-4" : "space-y-4 rounded-[20px] bg-surface p-5 ring-1 ring-line"}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <Avatar name={who(q, t("qs.guest"))} className="h-10 w-10 text-sm" />

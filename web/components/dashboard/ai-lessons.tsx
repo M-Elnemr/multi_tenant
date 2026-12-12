@@ -34,7 +34,7 @@ export function AiLessons({ base, title, canWrite, prefill }: { base: string; ti
   return (
     <div className="space-y-5">
       {canWrite && (
-        <form onSubmit={(e) => { e.preventDefault(); void save.run(); }} className="overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+        <form onSubmit={(e) => { e.preventDefault(); void save.run(); }} className="overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
           <header className="flex items-start gap-3 p-5 pb-0">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] text-white" style={{ background: AI_GRADIENT }}><Icon name="sparkles" className="h-[18px] w-[18px]" /></span>
             <div className="min-w-0">

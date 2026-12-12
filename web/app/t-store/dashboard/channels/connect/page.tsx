@@ -38,7 +38,7 @@ export default function ConnectChannel() {
       {catalog.loading && !catalog.data ? <CardSkeletons n={6} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" h="h-56" /> : items.length === 0 ? <Empty icon="globe" title={t("ch.none")} /> : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((c) => (
-            <li key={c.id} className="hover-lift flex flex-col gap-4 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+            <li key={c.id} className="hover-lift flex flex-col gap-4 rounded-[20px] bg-surface p-5 ring-1 ring-line">
               <div className="flex items-center gap-3">
                 <ProviderMark provider={c.id} name={c.name} className="h-12 w-12" />
                 <div className="min-w-0 flex-1"><p className="truncate font-display text-[16px] font-semibold text-ink">{c.name}</p><p className="text-[12px] text-muted">{t(`ch.kind.${c.kind}`)}</p></div>

@@ -116,7 +116,7 @@ export default function FirmLawyersPage() {
       )}
       <div className="grid gap-3 lg:grid-cols-2">
         {(list.data ?? []).map((l) => (
-          <article key={l.userId} className="rounded-[18px] bg-surface p-4 shadow-card ring-1 ring-line">
+          <article key={l.userId} className="rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
             <div className="flex items-start gap-3">
               <Avatar name={fullName(l)} className="h-11 w-11 text-sm" />
               <div className="min-w-0 flex-1">

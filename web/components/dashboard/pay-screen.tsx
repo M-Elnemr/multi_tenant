@@ -75,7 +75,7 @@ function Inner() {
       {s?.tenantType && <div className="mb-4"><AppBenefits kind={s.tenantType as "STORE" | "CLINIC" | "LAWYER" | "SERVICE"} compact /></div>}
 
       {open && !editing ? (
-        <div className="space-y-3 rounded-[18px] bg-surface p-6 text-center ring-1 ring-line">
+        <div className="space-y-3 rounded-[20px] bg-surface p-6 text-center ring-1 ring-line">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Icon name="check" className="h-6 w-6" /></span>
           <h2 className="font-display text-lg font-semibold text-ink">{t("pay.receivedTitle")}</h2>
           <p className="text-sm text-muted">{t("pay.receivedBody", { phone: open.phone })}</p>
@@ -93,7 +93,7 @@ function Inner() {
               const on = p.code === choice;
               const domain = p.features.custom_domain !== false && "custom_domain" in p.features;
               return (
-                <button type="button" key={p.code} onClick={() => setPicked(p.code)} aria-pressed={on} className={`rounded-[18px] bg-surface p-5 text-start ring-1 transition ${on ? "ring-2 ring-brand" : "ring-line hover:ring-line-strong"}`}>
+                <button type="button" key={p.code} onClick={() => setPicked(p.code)} aria-pressed={on} className={`rounded-[20px] bg-surface p-5 text-start ring-1 transition ${on ? "ring-2 ring-brand" : "ring-line hover:ring-line-strong"}`}>
                   <p className="font-semibold text-ink">{planLabel(t, p.code)}</p>
                   <p className="my-1 font-display text-2xl font-semibold text-ink tnum">{money(p.priceMinor, p.currency, locale)}<span className="text-sm font-normal text-muted"> / {p.interval === "YEAR" ? t("billing.perYear") : t("pricing.month")}</span></p>
                   {p.code.startsWith("LAWYER") && <p className="text-xs text-muted">{t("pay.vatNote", { percent: "14", total: money(Math.round(p.priceMinor * 1.14), p.currency, locale) })}</p>}

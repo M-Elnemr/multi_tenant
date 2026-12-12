@@ -92,7 +92,7 @@ export default function Schedule() {
         actions={write && <Button onClick={() => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); setAdding({ at: `${ymd(d)}T${pad(d.getHours())}:00` }); }}><Icon name="plus" className="h-4 w-4" />{t("lw.sch.add")}</Button>} />
 
       {/* Diary toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface p-2.5 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-surface p-2.5 shadow-card">
         <div className="flex min-w-0 items-center gap-1">
           <button type="button" onClick={() => step(-1)} aria-label={t("common.prev")} className="grid h-10 w-10 place-items-center rounded-[10px] text-ink-2 transition hover:bg-surface-2"><Icon name="chevron" className="h-4 w-4 rotate-180 flip-rtl" /></button>
           <button type="button" onClick={() => setCursor(new Date())} className="h-10 rounded-[10px] px-3 text-[13px] font-semibold text-ink-2 ring-1 ring-line-strong transition hover:bg-surface-2">{t("range.today")}</button>
@@ -119,7 +119,7 @@ export default function Schedule() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={view + from} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0 }} transition={{ duration: 0.18 }}>
             {view === "month" ? (
-              <div className="overflow-hidden rounded-[18px] bg-surface shadow-card">
+              <div className="overflow-hidden rounded-[20px] bg-surface shadow-card">
                 <div className="grid grid-cols-7 text-center text-[11px] font-semibold uppercase tracking-wide" style={{ background: NAVY, color: IVORY }}>
                   {days.slice(0, 7).map((d) => <div key={d.toISOString()} className="py-2.5">{new Intl.DateTimeFormat(intl, { weekday: "short" }).format(d)}</div>)}
                 </div>
@@ -163,7 +163,7 @@ export default function Schedule() {
                     })}
                   </div>
                 )}
-                <div className={cx("overflow-hidden rounded-[18px] bg-surface shadow-card", view === "week" && "hidden sm:block")}>
+                <div className={cx("overflow-hidden rounded-[20px] bg-surface shadow-card", view === "week" && "hidden sm:block")}>
                   <div className="overflow-x-auto">
                     <div className={cx("grid", view === "week" ? "min-w-[760px] grid-cols-[56px_repeat(7,minmax(0,1fr))]" : "grid-cols-[56px_minmax(0,1fr)]")}>
                       <div className="hairline-b" />

@@ -100,7 +100,7 @@ export default function Offers() {
             const pct = o.maxUses ? Math.min(100, Math.round((o.usageCount / o.maxUses) * 100)) : null;
             const editable = o.kind === "OFFER" && manage;
             return (
-              <article key={o.kind + o.id} style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }} className="flex animate-fade-up flex-col overflow-hidden rounded-[18px] bg-surface shadow-card transition hover:shadow-[0_0_0_1px_var(--line-strong),0_14px_30px_-18px_rgb(16_18_24/.25)] motion-reduce:animate-none">
+              <article key={o.kind + o.id} style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }} className="flex animate-fade-up flex-col overflow-hidden rounded-[20px] bg-surface shadow-card transition hover:shadow-[0_0_0_1px_var(--line-strong),0_14px_30px_-18px_rgb(16_18_24/.25)] motion-reduce:animate-none">
                 <div className="flex items-start gap-3 p-4">
                   <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] text-white shadow-[0_8px_18px_-8px_rgb(16_18_24/.4)]" style={{ background: `linear-gradient(135deg, ${l.from}, ${l.to})` }}><Icon name={l.icon} className="h-5 w-5" /></span>
                   <div className="min-w-0 flex-1">

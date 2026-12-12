@@ -85,7 +85,7 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-5">
-          <section className="rounded-[18px] bg-surface ring-1 ring-line">
+          <section className="rounded-[20px] bg-surface ring-1 ring-line">
             <h2 className="flex items-center justify-between px-5 pt-4 font-display text-[15px] font-semibold">{t("inbox.p.orders")}<span className="text-[12px] font-normal text-faint tnum">{n(c.orders.length)}</span></h2>
             {c.orders.length === 0 ? <p className="px-5 py-10 text-center text-[13px] text-muted">{t("inbox.noOrders")}</p> : (
               <ul className="mt-2 divide-y divide-line">
@@ -98,7 +98,7 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
               </ul>
             )}
           </section>
-          <section className="rounded-[18px] bg-surface ring-1 ring-line">
+          <section className="rounded-[20px] bg-surface ring-1 ring-line">
             <h2 className="px-5 pt-4 font-display text-[15px] font-semibold">{t("inbox.p.chats")}</h2>
             {c.conversations.length === 0 ? <p className="px-5 py-10 text-center text-[13px] text-muted">{t("cust.noChats")}</p> : (
               <ul className="mt-2 divide-y divide-line">
@@ -114,7 +114,7 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
           </section>
         </div>
         <div className="space-y-5">
-          <section className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
+          <section className="rounded-[20px] bg-surface p-5 ring-1 ring-line">
             <h2 className="mb-3 font-display text-[15px] font-semibold">{t("inbox.tags")}</h2>
             <div className="flex flex-wrap gap-1.5">
               {c.tags.map((g) => <span key={g} className="inline-flex items-center gap-1 rounded-full bg-brand-soft py-0.5 pe-1 ps-2.5 text-[12px] font-semibold text-brand">{g}{write && <button type="button" onClick={async () => { await api(`store/customers/${id}/tags/${encodeURIComponent(g)}`, { method: "DELETE" }).catch(() => undefined); void p.reload(); }} className="grid h-4 w-4 place-items-center rounded-full hover:bg-brand/15" aria-label={t("common.remove")}><Icon name="close" className="h-3 w-3" /></button>}</span>)}
@@ -122,13 +122,13 @@ export default function CustomerProfilePage({ params }: { params: Promise<{ id: 
             </div>
             {write && <form onSubmit={(e) => { e.preventDefault(); void add(); }} className="mt-3 flex gap-1.5"><input value={tag} onChange={(e) => setTag(e.target.value)} maxLength={40} placeholder={t("inbox.addTag")} className="h-9 min-w-0 flex-1 rounded-[9px] bg-canvas px-2.5 text-[13px] outline-none ring-1 ring-line focus:ring-2 focus:ring-brand/30" /><button type="submit" disabled={!tag.trim()} className="rounded-[9px] bg-ink px-3 text-[12.5px] font-semibold text-surface disabled:opacity-40">{t("common.add")}</button></form>}
           </section>
-          <section className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
+          <section className="rounded-[20px] bg-surface p-5 ring-1 ring-line">
             <h2 className="mb-3 font-display text-[15px] font-semibold">{t("inbox.customerNotes")}</h2>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} disabled={!write} rows={6} maxLength={4000} placeholder={t("inbox.customerNotesPh")} className="w-full resize-none rounded-[12px] bg-canvas px-3 py-2.5 text-[13.5px] outline-none ring-1 ring-line focus:bg-surface focus:ring-2 focus:ring-brand/30" />
             {write && <button type="button" onClick={() => void save()} disabled={notes === (c.notes ?? "")} className="mt-2 rounded-[10px] bg-ink px-4 py-2 text-[13px] font-semibold text-surface disabled:opacity-40">{t("common.save")}</button>}
           </section>
           {c.address && (
-            <section className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
+            <section className="rounded-[20px] bg-surface p-5 ring-1 ring-line">
               <h2 className="mb-2 font-display text-[15px] font-semibold">{t("inbox.address")}</h2>
               <p className="text-[13.5px] text-ink-2">{[c.address.addressLine1, c.address.district, c.address.city].filter(Boolean).join("، ")}</p>
             </section>

@@ -91,7 +91,7 @@ export default function StoreOrder({ params }: { params: Promise<{ id: string }>
       {/* progress */}
       {stepIdx >= 0 && (
         <Rise>
-          <ol className="flex items-center gap-2 rounded-[18px] bg-surface p-4 ring-1 ring-line" aria-label={t("orders.timeline")}>
+          <ol className="flex items-center gap-2 rounded-[20px] bg-surface p-4 ring-1 ring-line" aria-label={t("orders.timeline")}>
             {STEPS.map((s, i) => (
               <li key={s} className="flex min-w-0 flex-1 items-center gap-2">
                 <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${i < stepIdx ? "bg-emerald-500 text-white" : i === stepIdx ? "bg-ink text-surface" : "bg-canvas text-faint ring-1 ring-line"}`}>{i < stepIdx ? <Icon name="check" className="h-3.5 w-3.5" /> : i + 1}</span>

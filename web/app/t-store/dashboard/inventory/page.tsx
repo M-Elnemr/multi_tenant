@@ -86,7 +86,7 @@ export default function Inventory() {
               {groups.map((g) => {
                 const total = g.rows.reduce((s, r) => s + r.available, 0);
                 return (
-                  <section key={g.productId} className="overflow-hidden rounded-[18px] bg-surface shadow-card">
+                  <section key={g.productId} className="overflow-hidden rounded-[20px] bg-surface shadow-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hairline-b">
                       <div className="min-w-0">
                         <Link href={`/dashboard/products/${g.productId}`} className="block truncate font-display text-[15px] font-semibold text-ink hover:text-brand">{g.productName}</Link>

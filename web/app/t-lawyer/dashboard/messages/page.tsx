@@ -32,7 +32,7 @@ function Messages() {
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.messages")} subtitle={t("lw.msg.subtitle")} stats={list.data ? [{ label: t("lw.nav.messages"), value: list.data.items.length }, { label: t("lw.inq.s.NEW"), value: list.data.unread }] : undefined} />
       {!list.data ? <Loading /> : list.data.items.length === 0 ? <Empty icon="chat" title={t("lw.msg.none")}>{t("lw.msg.noneHint")}</Empty> : (
         <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto rounded-[18px] bg-surface shadow-card">
+          <ul className="max-h-[70vh] divide-y divide-line overflow-y-auto rounded-[20px] bg-surface shadow-card">
             {list.data.items.map((c) => (
               <li key={c.clientId}>
                 <button type="button" onClick={() => router.replace(`/dashboard/messages?client=${c.clientId}`)} className={cx("flex w-full items-start gap-3 px-4 py-3 text-start transition hover:bg-surface-2", selected === c.clientId && "bg-surface-2")}>
@@ -61,7 +61,7 @@ function Thread({ clientId, name, write, onChange }: { clientId: string; name: s
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [msgs.data?.length]);
   const fmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { dateStyle: "short", timeStyle: "short" });
   return (
-    <section className="flex flex-col rounded-[18px] bg-surface shadow-card">
+    <section className="flex flex-col rounded-[20px] bg-surface shadow-card">
       <div className="flex items-center justify-between gap-2 border-b border-line px-5 py-3"><p className="font-semibold text-ink">{name}</p><Link href={`/dashboard/clients/${clientId}`} className="text-xs font-semibold text-brand hover:underline">{t("lw.msg.openClient")}</Link></div>
       <div className="max-h-[55vh] min-h-64 flex-1 space-y-2 overflow-y-auto bg-surface-2 p-4">
         {msgs.data?.map((m) => (

@@ -31,7 +31,7 @@ function Weekly({ canManage }: { canManage: boolean }) {
   });
   if (!data) return <Skeleton className="h-64 w-full !rounded-[16px]" />;
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+    <section className="space-y-3 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
       <div><h3 className="font-display text-[15px] font-semibold text-ink">{t("bk.hours.title")}</h3><p className="text-[13px] text-muted">{t("bk.hours.sub")}</p></div>
       <ul className="divide-y divide-line">
         {WEEK.map((w) => (
@@ -68,7 +68,7 @@ function Rules({ canManage }: { canManage: boolean }) {
   const save = useAction(async () => { await api("store/booking/settings", { method: "PUT", body: f }); toast(t("common.saved")); setF({}); await reload(); });
   if (!data) return <Skeleton className="h-64 w-full !rounded-[16px]" />;
   return (
-    <section className="space-y-4 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+    <section className="space-y-4 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
       <div><h3 className="font-display text-[15px] font-semibold text-ink">{t("bk.rules.title")}</h3><p className="text-[13px] text-muted">{t("bk.rules.sub", { tz: data.timezone })}</p></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("bk.rules.stations")} hint={t("bk.rules.stationsHint")}><Input type="number" min={1} max={50} dir="ltr" disabled={!canManage} value={v.stations} onChange={(e) => setF({ ...f, stations: Number(e.target.value) })} /></Field>
@@ -108,7 +108,7 @@ function DaysOff({ canManage }: { canManage: boolean }) {
   const add = useAction(async () => { await api("store/booking/closures", { body: { date, to: to || undefined, reason } }); setDate(""); setTo(""); setReason(""); toast(t("common.saved")); await reload(); });
   const remove = useAction(async (d: string) => { await api(`store/booking/closures/${d}`, { method: "DELETE" }); await reload(); });
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+    <section className="space-y-3 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
       <div><h3 className="font-display text-[15px] font-semibold text-ink">{t("bk.off.title")}</h3><p className="text-[13px] text-muted">{t("bk.off.sub")}</p></div>
       {canManage && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (date) void add.run(); }}>
@@ -139,7 +139,7 @@ function SpecialDays({ canManage }: { canManage: boolean }) {
   const clear = useAction(async (d: string) => { await api("store/booking/special-days", { method: "PUT", body: { date: d, ranges: [] } }); await reload(); });
   const days = Array.from(new Set((data ?? []).map((x) => x.date)));
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+    <section className="space-y-3 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
       <div><h3 className="font-display text-[15px] font-semibold text-ink">{t("bk.special.title")}</h3><p className="text-[13px] text-muted">{t("bk.special.sub")}</p></div>
       {canManage && (
         <div className="space-y-2">

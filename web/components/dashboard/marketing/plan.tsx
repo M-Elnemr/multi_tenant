@@ -44,7 +44,7 @@ export function PlanView({ canWrite }: { canWrite: boolean }) {
         <ul className="grid gap-3 md:grid-cols-2">
           <AnimatePresence initial={false}>
             {items.map((i) => (
-              <motion.li key={i.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} className="flex flex-col overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+              <motion.li key={i.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} className="flex flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.imageUrl && <img src={i.imageUrl} alt="" className="h-40 w-full object-cover" />}
                 <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">

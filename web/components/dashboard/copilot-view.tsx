@@ -51,7 +51,7 @@ export default function CopilotView() {
         <>
           <div className="grid gap-3 md:grid-cols-3">
             {d.actions.map((a, i) => (
-              <div key={i} className="hover-lift space-y-2.5 rounded-[18px] bg-surface p-5 ring-1 ring-line" style={{ animation: `fade-up .4s ${i * 0.06}s both` }}>
+              <div key={i} className="hover-lift space-y-2.5 rounded-[20px] bg-surface p-5 ring-1 ring-line" style={{ animation: `fade-up .4s ${i * 0.06}s both` }}>
                 <div className="flex items-center justify-between"><span className="grid h-8 w-8 place-items-center rounded-full text-[13px] font-bold text-white" style={{ background: AI_GRADIENT }}>{i + 1}</span><Badge tone={TONE[a.kind] ?? "blue"}>{t(`cp.kind.${a.kind}`)}</Badge></div>
                 <div className="font-display text-[15px] font-semibold text-ink">{a.title}</div>
                 <p className="text-[13px] leading-relaxed text-muted">{a.detail}</p>
@@ -66,7 +66,7 @@ export default function CopilotView() {
         </>
       )}
       <div className="grid gap-5 lg:grid-cols-5">
-        <section className="flex h-[34rem] flex-col overflow-hidden rounded-[18px] bg-surface ring-1 ring-line lg:col-span-3">
+        <section className="flex h-[34rem] flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-line lg:col-span-3">
           <div className="flex items-center justify-between gap-3 px-5 py-3.5 hairline-b">
             <h2 className="flex items-center gap-2.5 text-[14.5px] font-semibold text-ink"><span className="grid h-7 w-7 place-items-center rounded-[8px] text-white" style={{ background: AI_GRADIENT }}><Icon name="sparkles" className="h-4 w-4" /></span>{t("cp.chat")}</h2>
             {msgs.length > 0 && <button type="button" onClick={() => void clear.run()} className="text-xs font-semibold text-muted transition hover:text-ink">{t("cp.clear")}</button>}

@@ -20,7 +20,7 @@ export function Unanswered({ canWrite }: { canWrite: boolean }) {
   const done = useAction(async (id: number) => { await api(`store/ai/unanswered/${id}/resolve`, { body: {} }); await q.reload(); await u.reload(); toast(t("kit.resolved")); });
   const open = (q.data ?? []).filter((x) => !x.resolved);
   return (
-    <section className="mt-5 overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+    <section className="mt-5 overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
       <header className="flex flex-wrap items-start justify-between gap-3 p-5">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15"><Icon name="alert" className="h-[18px] w-[18px]" /></span>

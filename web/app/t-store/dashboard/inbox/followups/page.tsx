@@ -107,7 +107,7 @@ function Automation() {
         </div>
 
         {/* the 24 h window bar */}
-        <div className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
+        <div className="rounded-[20px] bg-surface p-5 ring-1 ring-line">
           <p className="mb-3 text-[12px] font-semibold uppercase tracking-wide text-faint">{t("fu.windowTitle")}</p>
           <div className="relative h-10">
             <div className="absolute inset-x-0 top-4 h-2 rounded-full bg-[linear-gradient(90deg,rgb(16_185_129/.25),rgb(16_185_129/.15)_70%,rgb(244_63_94/.2))] rtl:bg-[linear-gradient(270deg,rgb(16_185_129/.25),rgb(16_185_129/.15)_70%,rgb(244_63_94/.2))]" />
@@ -125,7 +125,7 @@ function Automation() {
         <ol className="relative space-y-3">
           <AnimatePresence initial={false}>
             {s.steps.map((st, i) => (
-              <motion.li key={i} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="relative rounded-[18px] bg-surface p-4 ring-1 ring-line">
+              <motion.li key={i} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} className="relative rounded-[20px] bg-surface p-4 ring-1 ring-line">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="grid h-7 w-7 place-items-center rounded-full bg-violet-600 text-[12px] font-bold text-white">{i + 1}</span>
                   <span className="text-[13px] font-semibold text-ink">{t("fu.sendAfter")}</span>
@@ -224,7 +224,7 @@ function Activity() {
       <div className="flex flex-wrap gap-1.5">
         {["SCHEDULED", "SENT", "CANCELLED", "FAILED", "INELIGIBLE"].map((s) => <button key={s} type="button" onClick={() => setStatus(s)} className={`rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition ${status === s ? "bg-ink text-surface" : "bg-surface text-muted ring-1 ring-line hover:text-ink"}`}>{t(`fu.st.${s}`)}</button>)}
       </div>
-      <div className="overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+      <div className="overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
         {!list.data && <div className="space-y-2 p-4">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-14 rounded-[12px]" />)}</div>}
         {list.data?.length === 0 && <p className="px-6 py-14 text-center text-[13px] text-muted">{t("fu.none")}</p>}
         <ul className="divide-y divide-line">
@@ -273,7 +273,7 @@ function Saved() {
   };
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
-      <div className="overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+      <div className="overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
         {list.data?.length === 0 && <p className="px-6 py-14 text-center text-[13px] text-muted">{t("inbox.savedNone")}</p>}
         <ul className="divide-y divide-line">
           {list.data?.map((r) => (
@@ -289,7 +289,7 @@ function Saved() {
         </ul>
       </div>
       {write && (
-        <div className="h-fit rounded-[18px] bg-surface p-4 ring-1 ring-line">
+        <div className="h-fit rounded-[20px] bg-surface p-4 ring-1 ring-line">
           <p className="mb-3 font-display text-[15px] font-semibold">{form?.id ? t("fu.editSaved") : t("fu.newSaved")}</p>
           <input value={form?.title ?? ""} onChange={(e) => setForm({ ...(form ?? { body: "" }), title: e.target.value })} maxLength={80} placeholder={t("fu.savedTitlePh")} className="mb-2 h-10 w-full rounded-[11px] bg-canvas px-3 text-[13.5px] outline-none ring-1 ring-line focus:ring-2 focus:ring-brand/30" />
           <textarea value={form?.body ?? ""} onChange={(e) => setForm({ ...(form ?? { title: "" }), body: e.target.value })} maxLength={2000} rows={5} placeholder={t("fu.savedBodyPh")} className="w-full resize-none rounded-[11px] bg-canvas px-3 py-2 text-[13.5px] outline-none ring-1 ring-line focus:ring-2 focus:ring-brand/30" dir="auto" />

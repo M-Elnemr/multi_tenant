@@ -21,7 +21,7 @@ export function usePhone() {
 
 /** A hairline card (18px radius). */
 export function Panel({ children, className, as: Tag = "section" }: { children: ReactNode; className?: string; as?: "section" | "div" }) {
-  return <Tag className={cx("rounded-[18px] bg-surface ring-1 ring-line", className)}>{children}</Tag>;
+  return <Tag className={cx("rounded-[20px] bg-surface ring-1 ring-line", className)}>{children}</Tag>;
 }
 
 /** A card with a 15px title row, an optional icon, a side note and an action on the end side. */
@@ -194,7 +194,7 @@ export function DataTable({ cols, children, loading, skeletonRows = 6 }: { cols:
     el.querySelectorAll("tbody > tr").forEach((tr) => Array.from((tr as HTMLTableRowElement).cells).forEach((td, i) => td.setAttribute("data-label", labels[i] ?? "")));
   });
   return (
-    <div className="overflow-x-auto rounded-[18px] bg-surface ring-1 ring-line xl:overflow-visible">
+    <div className="overflow-x-auto rounded-[20px] bg-surface ring-1 ring-line xl:overflow-visible">
       <table ref={ref} className="table-cards w-full text-start text-[13.5px]">
         <thead>
           <tr>

@@ -80,7 +80,7 @@ export default function CartsView({ canWrite }: { canWrite: boolean }) {
             <ul className="grid gap-3 lg:grid-cols-2">
               <AnimatePresence initial={false}>
                 {d.carts.map((c) => (
-                  <motion.li key={c.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.2 }} className="flex flex-col rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+                  <motion.li key={c.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.2 }} className="flex flex-col rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
                     <div className="flex items-start gap-3">
                       <Avatar name={c.name || "?"} className="h-10 w-10 text-sm" />
                       <div className="min-w-0 flex-1">

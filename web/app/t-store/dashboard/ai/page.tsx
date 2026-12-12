@@ -59,7 +59,7 @@ function AiAssistant() {
         <div className="grid gap-5 lg:grid-cols-2">
           <div>
             <Alert tone="blue">{t("ai.testHint")}</Alert>
-            <div className="mt-3 flex h-[32rem] flex-col overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+            <div className="mt-3 flex h-[32rem] flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
               <ChatPanel className="flex-1" greeting={t("chat.greeting")} send={send} load={load} onReset={reset} onTeach={(question, answer) => { setTeach({ question, answer, n: Date.now() }); }} />
             </div>
           </div>

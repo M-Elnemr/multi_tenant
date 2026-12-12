@@ -23,7 +23,7 @@ export function errText(e: unknown, fallback: string) {
 
 /** Hairline card. */
 export function Panel({ children, className, as: Tag = "div" }: { children: ReactNode; className?: string; as?: "div" | "section" | "li" | "article" }) {
-  return <Tag className={cx("rounded-[18px] bg-surface ring-1 ring-line", className)}>{children}</Tag>;
+  return <Tag className={cx("rounded-[20px] bg-surface ring-1 ring-line", className)}>{children}</Tag>;
 }
 
 /** Card with a title row: icon tile, title, one-line hint and an action on the end side. */

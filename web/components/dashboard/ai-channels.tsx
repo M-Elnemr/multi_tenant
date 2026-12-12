@@ -25,7 +25,7 @@ export function Picker({ pendingId, onDone, base = "store/ai" }: { pendingId: st
   const choose = useAction(async () => { await api(`${base}/meta/pending/${pendingId}/connect`, { body: { keys: picked } }); onDone(); });
   if (found.error) return <Alert tone="amber">{t("ai.pickExpired")}</Alert>;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void choose.run(); }} className="space-y-3 rounded-[18px] bg-surface p-5 ring-2 ring-brand">
+    <form onSubmit={(e) => { e.preventDefault(); void choose.run(); }} className="space-y-3 rounded-[20px] bg-surface p-5 ring-2 ring-brand">
       <h3 className="font-semibold">{t("ai.pickTitle")}</h3>
       {found.data?.map((f) => {
         const key = `${f.kind}:${f.id}`;
@@ -90,7 +90,7 @@ export function AiChannels({ write, pendingId, metaError }: { write: boolean; pe
       <ConfirmDialog open={!!confirm} onClose={() => setConfirm(null)} onConfirm={() => confirm && void remove.run(confirm.id)} loading={remove.loading} danger
         title={t("ai.disconnect")} body={confirm ? `${t(`ai.platform.${confirm.platform}`)} · ${confirm.name ?? ""}` : undefined} confirmLabel={t("ai.disconnect")} cancelLabel={t("common.cancel")} />
       {write && (
-        <details className="group rounded-[18px] bg-surface ring-1 ring-line">
+        <details className="group rounded-[20px] bg-surface ring-1 ring-line">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-5 text-[14px] font-semibold text-ink">{t("ai.manualConnect")}<Icon name="chevron" className="h-4 w-4 text-muted transition-transform group-open:rotate-90" /></summary>
           <form onSubmit={(e) => { e.preventDefault(); void connect.run(); }} className="space-y-4 px-5 pb-5">
             <Field label={t("ai.platform")}>

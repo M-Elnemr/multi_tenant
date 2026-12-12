@@ -81,7 +81,7 @@ export default function InboxPage() {
           )}
         </div>
         <div className={cx(sel === null && "max-lg:hidden")}>
-          {sel === null ? <div className="hidden rounded-[18px] bg-surface p-10 text-center text-sm text-muted ring-1 ring-line lg:block">{L("اختار محادثة", "Pick a conversation")}</div> : <ThreadView key={sel} id={sel} tags={tags.data ?? []} onBack={() => setSel(null)} onChanged={() => void reload()} />}
+          {sel === null ? <div className="hidden rounded-[20px] bg-surface p-10 text-center text-sm text-muted ring-1 ring-line lg:block">{L("اختار محادثة", "Pick a conversation")}</div> : <ThreadView key={sel} id={sel} tags={tags.data ?? []} onBack={() => setSel(null)} onChanged={() => void reload()} />}
         </div>
       </div>
     </>
@@ -114,7 +114,7 @@ function ThreadView({ id, tags, onBack, onChanged }: { id: number; tags: Tag[]; 
   const has = (tid: number) => d.tags.some((x) => x.id === tid);
   const who = (m: Msg) => (m.direction === "IN" ? L("هو", "Them") : m.sender === "ADMIN" ? L("أنت", "You") : m.sender === "AI" ? L("الذكاء الاصطناعي", "AI") : m.sender === "BOT" ? L("البوت", "Bot") : L("الحملة", "Campaign"));
   return (
-    <div className="flex min-h-[70dvh] flex-col rounded-[18px] bg-surface ring-1 ring-line">
+    <div className="flex min-h-[70dvh] flex-col rounded-[20px] bg-surface ring-1 ring-line">
       <div className="flex items-center gap-2 border-b border-line p-3">
         <button onClick={onBack} aria-label={L("رجوع", "Back")} className="grid h-11 w-11 place-items-center rounded-[10px] text-ink hover:bg-surface-2 lg:hidden">←</button>
         <div className="min-w-0 flex-1"><b className="block truncate text-ink">{d.name ?? `+${d.externalId}`}</b><span className="block truncate text-xs text-muted">{d.channelName} · {typeLabel(d.type, L)}</span></div>

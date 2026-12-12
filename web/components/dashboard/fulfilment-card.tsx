@@ -15,7 +15,7 @@ export function FulfilmentCard() {
   const set = useAction(async (mode: string) => { await api("store/fulfilment", { method: "PUT", body: { mode } }); await reload(); });
   const canManage = can("shipping.manage");
   return (
-    <section className="space-y-3 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+    <section className="space-y-3 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
       <div><h3 className="font-display text-[15px] font-semibold text-ink">{t("ful.title")}</h3><p className="text-[13px] text-muted">{t("ful.sub")}</p></div>
       <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("ful.title")}>
         {MODES.map((m) => (

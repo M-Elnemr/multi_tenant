@@ -32,7 +32,7 @@ export function FlaggedPhones() {
   if (!flags.data || flags.data.length === 0) return null;
   const blocked = flags.data.filter((f) => f.blocked).length;
   return (
-    <section className="overflow-hidden rounded-[18px] bg-surface ring-1 ring-amber-200/80">
+    <section className="overflow-hidden rounded-[20px] bg-surface ring-1 ring-amber-200/80">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-start gap-3 bg-amber-50/70 px-5 py-4 text-start">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-amber-100 text-amber-700"><Icon name="shield" className="h-[18px] w-[18px]" /></span>
         <span className="min-w-0 flex-1">

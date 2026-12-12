@@ -29,7 +29,7 @@ export default function Clients() {
     <div className="space-y-4">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.clients")} subtitle={data ? t("lw.clients.count", { n: data.meta.total }) : undefined}
         actions={canWrite("clients") && <Button onClick={() => setAdding(true)}><Icon name="plus" className="h-4 w-4" />{t("lw.client.new")}</Button>} />
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface p-2.5 shadow-card">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-[20px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t("lw.client.searchFull")} />
         <DateRangePicker value={range} onChange={(r) => { setRange(r); setPage(1); }} label={t("customers.joined")} />
       </div>

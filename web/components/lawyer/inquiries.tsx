@@ -9,7 +9,7 @@ import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
 import { ChannelIcon } from "@/components/channel-icons";
 import { Eyebrow } from "@/components/lawyer/kit";
-import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Tabs } from "@/components/ui";
+import { Badge, Button, Empty, ErrorText, Loading, PageHeader, Tabs, Input } from "@/components/ui";
 import { useToast } from "@/components/toast";
 
 type Inq = { id: string; kind: "CALLBACK" | "HUMAN" | "MESSAGE"; name: string; phone: string; topic: string; area: string; channel: string; conversationId?: string | null; status: "NEW" | "CONTACTED" | "DONE"; note: string; createdAt: string; handledByName?: string | null };
@@ -51,7 +51,7 @@ export default function InquiriesPage() {
               </div>
               {write && (
                 <div className="mt-3 space-y-2 border-t border-line pt-3">
-                  <input value={notes[i.id] ?? i.note} maxLength={500} onChange={(e) => setNotes({ ...notes, [i.id]: e.target.value })} placeholder={t("lw.inq.notePh")} aria-label={t("lw.inq.notePh")} className="min-h-10 w-full rounded-[10px] bg-surface-2 px-3 text-sm ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-brand" />
+                  <Input value={notes[i.id] ?? i.note} maxLength={500} onChange={(e) => setNotes({ ...notes, [i.id]: e.target.value })} placeholder={t("lw.inq.notePh")} aria-label={t("lw.inq.notePh")} />
                   <div className="flex flex-wrap gap-2">
                     {(["NEW", "CONTACTED", "DONE"] as const).map((s) => <Button key={s} size="sm" variant={i.status === s ? "primary" : "secondary"} loading={upd.loading} onClick={() => void upd.run(i, s)}>{t(`lw.inq.mark.${s}`)}</Button>)}
                   </div>

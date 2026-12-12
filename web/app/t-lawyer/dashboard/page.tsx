@@ -61,7 +61,7 @@ export default function LawyerHome() {
         <div className="space-y-6">
           {/* today's diary */}
           <Rise>
-            <section className="overflow-hidden rounded-[18px] bg-surface shadow-card">
+            <section className="overflow-hidden rounded-[20px] bg-surface shadow-card">
               <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
                 <div className="min-w-0">
                   <h2 className="font-display text-[17px] font-semibold text-ink">{t("lw.home.today")}</h2>
@@ -147,7 +147,7 @@ export default function LawyerHome() {
           </Section>
 
           {/* money this month: collected against what is still owed */}
-          <Link href="/dashboard/finance" className="group block rounded-[18px] bg-surface p-5 shadow-card transition hover:shadow-[0_0_0_1px_var(--line-strong)]">
+          <Link href="/dashboard/finance" className="group block rounded-[20px] bg-surface p-5 shadow-card transition hover:shadow-[0_0_0_1px_var(--line-strong)]">
             <div className="flex items-center justify-between"><h2 className="font-display text-[15px] font-semibold text-ink">{t("lw.kpi.collected")}</h2><span className="text-[12.5px] font-semibold text-muted group-hover:text-ink">{t("lw.kpi.seeFinance")}</span></div>
             <p className="mt-3 font-display text-[1.7rem] font-semibold leading-none text-ink tnum">{fmt(got)}</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-[color-mix(in_srgb,#e11d48_16%,transparent)]" role="img" aria-label={`${shareGot}%`}><div className="grow-x h-full rounded-full bg-emerald-600" style={{ width: `${shareGot}%` }} /></div>

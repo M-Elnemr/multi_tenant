@@ -167,7 +167,7 @@ export function CampaignsView({ ov, canWrite }: { ov: Overview; canWrite: boolea
         <ul className="grid gap-4 lg:grid-cols-2">
           <AnimatePresence initial={false}>
             {data?.map((c) => (
-              <motion.li key={c.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+              <motion.li key={c.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><p className="truncate font-display text-[15px] font-semibold text-ink">{c.name}</p><p className="mt-0.5 truncate text-[12px] text-muted">{c.productName ?? t("mk.target.POST")} · {t(`mk.obj.${c.objective}`)}</p></div>
                   <Badge tone={TONE[c.status] ?? "slate"}>{t(`mk.cstatus.${c.status}`)}</Badge>

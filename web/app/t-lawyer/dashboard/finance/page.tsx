@@ -38,7 +38,7 @@ export default function Finance() {
           { label: t("lw.fin.profit"), value: fmt(f.profitInRangeMinor), hint: t("lw.fin.profitHint") },
         ] : []}
         footer={f ? <div role="presentation" className="flex items-center gap-3 text-[12.5px]" style={{ color: DESK_LAW.text }}><span className="shrink-0 opacity-70">{t("lw.fin.collected")}</span><div className="min-w-0 flex-1"><PaidBar pct={Math.min(100, rate)} className="!bg-white/15" /></div><span className="tnum font-semibold">{rate}%</span></div> : undefined} />
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface p-2.5 shadow-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-surface p-2.5 shadow-card">
         <DateRangePicker value={range} onChange={setRange} />
         {f && <p className="flex flex-wrap items-center gap-x-5 gap-y-1 px-2 text-[13px] text-muted"><span>{t("lw.fin.inRange")}: <b className="font-semibold text-emerald-700 tnum">{fmt(f.collectedInRangeMinor)}</b></span><span>{t("lw.fin.expenses")}: <b className="font-semibold text-rose-700 tnum">{fmt(f.expensesInRangeMinor)}</b></span></p>}
       </div>

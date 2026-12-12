@@ -70,7 +70,7 @@ export function SageTile({ icon, className }: { icon: IconName; className?: stri
 
 /** Soft paper card (18px radius, hairline shadow). */
 export function Paper({ className, children, id }: { className?: string; children: ReactNode; id?: string }) {
-  return <section id={id} className={cx("scroll-mt-24 rounded-[18px] bg-surface shadow-card", className)}>{children}</section>;
+  return <section id={id} className={cx("scroll-mt-24 rounded-[20px] bg-surface shadow-card", className)}>{children}</section>;
 }
 
 /** The title row of a Paper: sage icon, display title, a one-line hint and an action on the end side. */

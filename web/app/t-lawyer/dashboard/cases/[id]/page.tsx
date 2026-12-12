@@ -127,12 +127,12 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
       {tab === "overview" && (
         <Rise className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="space-y-5">
-            <section className="rounded-[18px] bg-surface p-5 shadow-card">
+            <section className="rounded-[20px] bg-surface p-5 shadow-card">
               <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{info.filter(([, v]) => v).map(([l, v]) => <Fact key={l} label={l}>{v}</Fact>)}</dl>
               {k.description && <p className="mt-5 whitespace-pre-line border-t border-line pt-4 text-sm leading-relaxed text-ink-2">{k.description}</p>}
             </section>
             {write && (
-              <section className="rounded-[18px] bg-surface p-5 shadow-card">
+              <section className="rounded-[20px] bg-surface p-5 shadow-card">
                 <p className="mb-3 text-[14.5px] font-semibold text-ink">{t("lw.case.changeStatus")}</p>
                 <div className="flex flex-wrap gap-2">
                   {(["UNDER_STUDY", "OPEN"] as const).map((s) => <button key={s} type="button" disabled={k.status === s} onClick={() => setStatusAsk({ status: s, outcome: "NONE" })} className={cx("chip", k.status === s && "chip-on")}>{t(`lw.status.${s}`)}</button>)}
@@ -145,7 +145,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
             )}
           </div>
           <div className="space-y-5">
-            <section className="rounded-[18px] bg-surface p-5 shadow-card">
+            <section className="rounded-[20px] bg-surface p-5 shadow-card">
               <p className="mb-3 text-[14.5px] font-semibold text-ink">{t("lw.case.clients")}</p>
               {k.clients.length === 0 ? <p className="text-sm text-muted">{t("lw.case.noClients")}</p> : (
                 <ul className="space-y-2">{k.clients.map((c) => (
@@ -157,7 +157,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
                 ))}</ul>
               )}
             </section>
-            {k.notes.length > 0 && <section className="rounded-[18px] bg-surface p-5 shadow-card"><p className="mb-3 text-[14.5px] font-semibold text-ink">{t("lw.case.notes")}</p>
+            {k.notes.length > 0 && <section className="rounded-[20px] bg-surface p-5 shadow-card"><p className="mb-3 text-[14.5px] font-semibold text-ink">{t("lw.case.notes")}</p>
               <ul className="space-y-2">{k.notes.map((n) => <li key={n.id} className="rounded-[12px] border-s-[3px] bg-surface-2 p-3" style={{ borderColor: BRASS }}><p className="text-xs font-semibold text-muted tnum">{dateTime(n.startsAt, locale)}</p><p className="mt-0.5 text-[13.5px] font-semibold text-ink">{n.title}</p>{n.body && <p className="text-sm text-ink-2">{n.body}</p>}</li>)}</ul></section>}
           </div>
         </Rise>
@@ -229,7 +229,7 @@ export default function CasePage({ params }: { params: Promise<{ id: string }> }
             {fin ? <Button onClick={() => setPaying(true)}><Icon name="plus" className="h-4 w-4" />{t("lw.pay.add")}</Button> : <span />}
           </div>
           {/* fees ledger */}
-          <section className="overflow-hidden rounded-[18px] bg-surface shadow-card">
+          <section className="overflow-hidden rounded-[20px] bg-surface shadow-card">
             <div className="grid grid-cols-3 text-center" style={{ background: NAVY, color: IVORY }}>
               {[[t("lw.fin.billed"), k.billedMinor], [t("lw.fin.collected"), k.paidMinor], [t("lw.fin.balance"), k.balanceMinor]].map(([l, v], i) => (
                 <div key={i} className="px-2 py-3.5 [&:not(:first-child)]:border-s [&:not(:first-child)]:border-white/10">

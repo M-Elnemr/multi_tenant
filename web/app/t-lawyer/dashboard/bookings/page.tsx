@@ -43,7 +43,7 @@ export default function Bookings() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.office")}</Eyebrow>} title={t("lw.nav.bookings")} subtitle={t("lw.bk.subtitle")} />
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface p-2.5 shadow-card">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-[20px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={(v) => { setQ(v); setPage(1); }} placeholder={t("lw.bk.search")} />
         <DateRangePicker future value={range} onChange={(r) => { setRange(r); setPage(1); }} />
         <Chips options={[{ value: "up", label: t("lw.bk.upcomingOnly") }]} value={upcoming ? ["up"] : []} onChange={(v) => { setUpcoming(v.length > 0); setPage(1); }} />
@@ -66,7 +66,7 @@ export default function Bookings() {
               ...(canClose ? [{ label: t("lw.bks.DONE"), icon: "check", onSelect: () => void decide.run(b, "DONE") }, { label: t("lw.bks.NO_SHOW"), icon: "xcircle", onSelect: () => void decide.run(b, "NO_SHOW"), danger: true }] : []),
             ];
             return (
-              <article key={b.id} role="button" tabIndex={0} onClick={() => setOpen(b)} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setOpen(b); }} className={cx("relative flex cursor-pointer gap-3.5 overflow-hidden rounded-[18px] bg-surface p-4 shadow-card transition hover:shadow-lift active:scale-[.995] sm:gap-4", pend && "ring-1 ring-amber-500/30")}>
+              <article key={b.id} role="button" tabIndex={0} onClick={() => setOpen(b)} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) setOpen(b); }} className={cx("relative flex cursor-pointer gap-3.5 overflow-hidden rounded-[20px] bg-surface p-4 shadow-card transition hover:shadow-lift active:scale-[.995] sm:gap-4", pend && "ring-1 ring-amber-500/30")}>
                 {pend && <span className="absolute inset-y-0 start-0 w-1 bg-amber-400" aria-hidden />}
                 <DateTile date={d} tone={pend ? "amber" : b.status === "APPROVED" ? "emerald" : "slate"} />
                 <div className="min-w-0 flex-1">

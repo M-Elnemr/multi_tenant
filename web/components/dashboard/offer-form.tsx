@@ -66,7 +66,7 @@ export function TypePicker({ onPick }: { onPick: (t: OfferType) => void }) {
               const l = TYPE_LOOK[ty];
               return (
                 <button key={ty} type="button" onClick={() => onPick(ty)} style={{ animationDelay: `${i * 40}ms` }}
-                  className="group relative animate-fade-up overflow-hidden rounded-[18px] bg-surface p-5 text-start shadow-card transition hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_var(--line-strong),0_14px_30px_-18px_rgb(16_18_24/.25)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                  className="group relative animate-fade-up overflow-hidden rounded-[20px] bg-surface p-5 text-start shadow-card transition hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_var(--line-strong),0_14px_30px_-18px_rgb(16_18_24/.25)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                   <span className="mb-3 grid h-11 w-11 place-items-center rounded-[13px] text-white shadow-[0_8px_18px_-8px_rgb(16_18_24/.4)]" style={{ background: `linear-gradient(135deg, ${l.from}, ${l.to})` }}><Icon name={l.icon} className="h-5 w-5" /></span>
                   <p className="font-display text-[15px] font-semibold text-ink">{t(`offer.type.${ty}`)}</p>
                   <p className="mt-1 text-[13px] leading-relaxed text-muted">{t(`offer.desc.${ty}`)}</p>
@@ -136,7 +136,7 @@ function Preview({ type, name, badge, config, endsAt, fmt }: { type: OfferType; 
         </div>
       )}
       {l.scope !== "code" && (
-        <div className="mx-auto w-52 overflow-hidden rounded-[18px] bg-surface shadow-card ring-1 ring-line">
+        <div className="mx-auto w-52 overflow-hidden rounded-[20px] bg-surface shadow-card ring-1 ring-line">
           <div className="relative grid h-36 place-items-center bg-gradient-to-br from-slate-100 to-slate-200 text-faint"><Icon name="bag" className="h-12 w-12" />
             {(badge || sale !== null) && <span className="absolute start-2 top-2 rounded-full px-2.5 py-1 text-xs font-extrabold text-white shadow" style={{ background: `linear-gradient(135deg, ${l.from}, ${l.to})` }}>{badge || (config.percent ? `-${config.percent}%` : t("offer.badgeSale"))}</span>}
           </div>
@@ -150,7 +150,7 @@ function Preview({ type, name, badge, config, endsAt, fmt }: { type: OfferType; 
         </div>
       )}
       {type === "COUPON" && (
-        <div className="relative mx-auto flex w-64 items-center gap-3 rounded-[18px] border-2 border-dashed border-line-strong bg-surface p-4">
+        <div className="relative mx-auto flex w-64 items-center gap-3 rounded-[20px] border-2 border-dashed border-line-strong bg-surface p-4">
           <span className="grid h-11 w-11 place-items-center rounded-[13px] bg-surface-2 text-ink-2"><Icon name="coupon" className="h-5 w-5" /></span>
           <div><p className="font-mono text-lg font-extrabold tracking-widest text-ink" dir="ltr">{String(config.code || "SAVE10").toUpperCase()}</p><p className="text-xs text-muted">{offerSummary({ type, config }, t, fmt)}</p></div>
         </div>
@@ -223,7 +223,7 @@ export function OfferForm({ type, initial, onSaved, onBack }: { type: OfferType;
     onSaved();
   });
 
-  const cardCls = "space-y-4 rounded-[18px] bg-surface p-5 shadow-card";
+  const cardCls = "space-y-4 rounded-[20px] bg-surface p-5 shadow-card";
   const section = (title: string, children: ReactNode, step?: number) => (
     <section className={cardCls}><h3 className="flex items-center gap-2.5 font-display text-[15px] font-semibold text-ink">{step && <span className="grid h-6 w-6 place-items-center rounded-full bg-ink text-xs text-surface tnum">{step}</span>}{title}</h3>{children}</section>
   );
@@ -237,7 +237,7 @@ export function OfferForm({ type, initial, onSaved, onBack }: { type: OfferType;
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save.run(false); }} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="space-y-5">
-        <div className="flex items-center gap-3.5 rounded-[18px] bg-surface p-4 shadow-card">
+        <div className="flex items-center gap-3.5 rounded-[20px] bg-surface p-4 shadow-card">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] text-white shadow-[0_8px_18px_-8px_rgb(16_18_24/.4)]" style={{ background: `linear-gradient(135deg, ${look.from}, ${look.to})` }}><Icon name={look.icon} className="h-6 w-6" /></span>
           <div className="min-w-0 flex-1"><p className="font-display text-[16px] font-semibold text-ink">{t(`offer.type.${type}`)}</p><p className="text-[13px] text-muted">{t(`offer.desc.${type}`)}</p></div>
           {onBack && !initial && <Button type="button" variant="secondary" size="sm" onClick={onBack}>{t("offer.changeType")}</Button>}
@@ -353,7 +353,7 @@ export function OfferForm({ type, initial, onSaved, onBack }: { type: OfferType;
         </SaveBar>
       </div>
       <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
-        <div className="rounded-[18px] bg-surface p-4 shadow-card">
+        <div className="rounded-[20px] bg-surface p-4 shadow-card">
           <Preview type={type} name={f.name} badge={f.badgeText} config={type === "COUPON" ? { ...config(), code: f.code } : config()} endsAt={f.endsAt ? new Date(f.endsAt).toISOString() : ""} fmt={fmt} />
         </div>
       </aside>

@@ -33,7 +33,7 @@ export default function Services() {
       ) : (
         <Rise className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {data?.map((s) => (
-            <article key={s.id} className={cx("flex flex-col rounded-[18px] bg-surface p-5 shadow-card", !s.isActive && "opacity-70")}>
+            <article key={s.id} className={cx("flex flex-col rounded-[20px] bg-surface p-5 shadow-card", !s.isActive && "opacity-70")}>
               <div className="flex items-start justify-between gap-2">
                 <span className="grid h-11 w-11 place-items-center rounded-[12px]" style={{ background: NAVY, color: BRASS_LIGHT }}><Icon name={MODE_ICON[s.mode]} className="h-5 w-5" /></span>
                 <div className="flex items-center gap-1">{!s.isActive && <Badge>{t("lw.svc.hidden")}</Badge>}

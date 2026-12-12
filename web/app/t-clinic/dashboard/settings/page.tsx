@@ -126,7 +126,7 @@ export default function ClinicSettings() {
             <DoctorsWebsiteCard />
             <BranchesWebsiteCard />
             <BrandingCard />
-            <Link href="/dashboard/website" className="group flex items-center justify-between gap-3 rounded-[18px] bg-surface p-4 shadow-card transition hover:bg-surface-2">
+            <Link href="/dashboard/website" className="group flex items-center justify-between gap-3 rounded-[20px] bg-surface p-4 shadow-card transition hover:bg-surface-2">
               <span className="flex items-center gap-3 text-sm font-semibold text-ink"><Icon name="palette" className="h-5 w-5 text-[var(--rail-accent-ink)]" />{t("nav.websiteDesign")}</span>
               <Icon name="chevron" className="h-4 w-4 text-faint flip-rtl" />
             </Link>

@@ -194,7 +194,7 @@ export function PostsView({ ov, canWrite }: { ov: Overview; canWrite: boolean })
             <AnimatePresence initial={false}>
               {rows.map((p) => (
                 <motion.li key={p.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                  <button type="button" onClick={() => setOpen(p.id)} className="hover-lift group flex h-full w-full flex-col overflow-hidden rounded-[18px] bg-surface text-start ring-1 ring-line">
+                  <button type="button" onClick={() => setOpen(p.id)} className="hover-lift group flex h-full w-full flex-col overflow-hidden rounded-[20px] bg-surface text-start ring-1 ring-line">
                     <div className="relative aspect-[16/9] bg-canvas">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {picture(p) ? <img src={picture(p)!} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-faint"><Icon name="edit" className="h-8 w-8" /></div>}

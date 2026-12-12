@@ -38,7 +38,7 @@ export default function ChannelsPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {channels.map((c) => (
-            <div key={c.id} className="rounded-[18px] bg-surface p-4 ring-1 ring-line">
+            <div key={c.id} className="rounded-[20px] bg-surface p-4 ring-1 ring-line">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0"><p className="truncate text-[15px] font-semibold text-ink">{c.name}</p><p className="text-xs text-muted" dir="ltr">{c.kind === "WHATSAPP" ? (c.phone ? `+${c.phone}` : L("مش مربوط", "not linked")) : c.kind === "FACEBOOK" ? "Facebook" : "Instagram"}</p></div>
                 <Badge tone={TONE[c.status] ?? "slate"}>{c.status === "CONNECTED" ? L("متصل", "Connected") : c.status === "CONNECTING" ? L("بيتصل", "Connecting") : c.status === "BANNED" ? L("محظور", "Banned") : L("مفصول", "Disconnected")}</Badge>

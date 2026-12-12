@@ -206,7 +206,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, body, confirmLa
         <div className="fixed inset-0 z-[75] grid place-items-center p-4" role="alertdialog" aria-modal="true" aria-label={title}>
           <motion.div className="absolute inset-0 bg-[rgb(10_12_16/.45)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div initial={reduce ? false : { opacity: 0, scale: 0.96, y: 8 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ duration: 0.2, ease: E }}
-            className="relative w-full max-w-sm rounded-[18px] bg-surface p-6 text-ink shadow-[var(--shadow-float)]">
+            className="relative w-full max-w-sm rounded-[20px] bg-surface p-6 text-ink shadow-[var(--shadow-float)]">
             <span className={`mb-4 grid h-11 w-11 place-items-center rounded-[13px] ${danger ? "bg-red-50 text-red-600" : "bg-brand-soft text-brand"}`}><Icon name={danger ? "alert" : "check"} className="h-5 w-5" /></span>
             <h2 className="font-display text-[17px] font-semibold">{title}</h2>
             {body && <div className="mt-1.5 text-sm leading-relaxed text-muted">{body}</div>}

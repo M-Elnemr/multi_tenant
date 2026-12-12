@@ -135,7 +135,7 @@ export function ContactButtons({ phone, waText, size = "md" }: { phone?: string 
 /** Skeleton rows for a card list. */
 export function ListSkeleton({ rows = 5, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cx("overflow-hidden rounded-[18px] bg-surface shadow-card", className)} aria-busy="true">
+    <div className={cx("overflow-hidden rounded-[20px] bg-surface shadow-card", className)} aria-busy="true">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 border-b border-line px-4 py-3.5 last:border-0" style={{ opacity: 1 - i * 0.13 }}>
           <span className="skeleton h-12 w-12 !rounded-[12px]" /><span className="flex-1 space-y-2"><span className="skeleton block h-3 w-2/5" /><span className="skeleton block h-2.5 w-1/4" /></span><span className="skeleton h-5 w-16 !rounded-full" />

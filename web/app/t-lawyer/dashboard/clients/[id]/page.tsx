@@ -71,8 +71,8 @@ export default function ClientPage({ params }: { params: Promise<{ id: string }>
         </section>
         <section className="space-y-5">
           <ClientAppCard clientId={c.id} phone={c.phone} enabled={!!c.portalEnabled} lastLogin={c.portalLastLoginAt} write={canWrite("clients")} onChanged={() => void reload()} />
-          {c.notes && <div className="rounded-[18px] bg-surface p-5 shadow-card"><p className="mb-2 text-[14.5px] font-semibold text-ink">{t("lw.client.notes")}</p><p className="whitespace-pre-line text-sm leading-relaxed text-ink-2">{c.notes}</p></div>}
-          <div className="rounded-[18px] bg-surface p-5 shadow-card">
+          {c.notes && <div className="rounded-[20px] bg-surface p-5 shadow-card"><p className="mb-2 text-[14.5px] font-semibold text-ink">{t("lw.client.notes")}</p><p className="whitespace-pre-line text-sm leading-relaxed text-ink-2">{c.notes}</p></div>}
+          <div className="rounded-[20px] bg-surface p-5 shadow-card">
             <p className="mb-3 text-[14.5px] font-semibold text-ink">{t("lw.client.bookings")}</p>
             {c.bookings.length === 0 ? <p className="text-sm text-muted">—</p> : <ul className="space-y-2">{c.bookings.map((b) => <li key={b.id} className="flex items-center justify-between gap-2 text-sm text-ink-2"><span className="tnum">{dateTime(b.startsAt, locale)}</span><Badge tone={statusTone[b.status]}>{t(`lw.bks.${b.status}`)}</Badge></li>)}</ul>}
           </div>

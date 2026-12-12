@@ -116,7 +116,7 @@ export default function Appointments() {
 
       <div className="space-y-5">
         {/* Day picker + doctor */}
-        <div className="flex flex-col gap-3 rounded-[18px] bg-surface p-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="flex flex-col gap-3 rounded-[20px] bg-surface p-3 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <div className="flex min-w-0 items-center gap-2">
             <button type="button" onClick={() => shift(-1)} aria-label={t("common.prev")} className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] text-muted ring-1 ring-line-strong transition hover:bg-surface-2 hover:text-ink"><Icon name="chevron" className="h-4 w-4 rotate-180 flip-rtl" /></button>
             <div className="min-w-0 flex-1 px-1 text-center sm:min-w-[13rem]">
@@ -150,7 +150,7 @@ export default function Appointments() {
         ) : shown.length === 0 ? (
           <Empty icon="search" compact title={t("cld.noMatch")} action={<Button variant="ghost" onClick={() => { setQ(""); setGroup([]); }}>{t("filter.clearAll")}</Button>} />
         ) : (
-          <div className="overflow-hidden rounded-[18px] bg-surface shadow-card">
+          <div className="overflow-hidden rounded-[20px] bg-surface shadow-card">
             {hours.map((h) => (
               <div key={h.hour} className="grid grid-cols-[3.25rem_1fr] border-b border-line last:border-0 sm:grid-cols-[4.5rem_1fr]">
                 <div className="border-e border-line bg-surface-2 px-2 py-3 text-center sm:px-3">

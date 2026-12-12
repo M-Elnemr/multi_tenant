@@ -80,7 +80,7 @@ export default function AiConfigPage() {
           <Section title={t("aic.keys")} subtitle={t("aic.keys.hint")} action={<Button size="sm" onClick={() => setAdding(true)}>{t("aic.keys.add")}</Button>}>
             <p className="mb-3 text-sm font-semibold text-ink">{t("aic.keys.rate", { n: c.activeKeys, r: c.requestsPerSecond })}</p>
             {c.keys.length === 0 ? <p className="text-sm text-muted">{t("aic.keys.none")}</p> : (
-              <ul className="divide-y divide-line rounded-[18px] border border-line bg-surface">
+              <ul className="divide-y divide-line rounded-[20px] border border-line bg-surface">
                 {c.keys.map((k) => (
                   <li key={k.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">

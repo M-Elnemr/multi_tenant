@@ -37,7 +37,7 @@ export default function NotificationsPage() {
       <WebPushBanner />
       <ErrorText error={error ?? readAll.error ?? read.error} />
       {loading && !data ? <Loading variant="list" /> : data?.data.length === 0 ? <Empty icon="bell">{t("notif.empty")}</Empty> : (
-        <ul className="max-w-3xl overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+        <ul className="max-w-3xl overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
           {data?.data.map((n) => (
             <li key={n.id} onClick={() => void open(n)} className={cx("flex items-start gap-3 border-b border-line px-5 py-4 last:border-0", notificationHref(n.notificationType, n.payload) && "cursor-pointer hover:bg-surface-2", !n.readAt && "bg-amber-50 shadow-[inset_4px_0_0_#f59e0b] hover:bg-amber-100")}>
               <span className={cx("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", n.readAt ? "bg-transparent" : "bg-amber-500 animate-pulse")} />

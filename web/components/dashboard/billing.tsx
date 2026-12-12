@@ -70,7 +70,7 @@ export default function BillingPage() {
             {plans.data?.filter((p) => p.priceMinor > 0 && (p.interval === "YEAR") === (cycle === "year")).map((p) => {
               const current = s?.planCode === p.code && s.status === "ACTIVE";
               return (
-                <div key={p.code} className={`flex flex-col rounded-[18px] bg-surface p-5 ring-1 ${current ? "ring-2 ring-brand" : "ring-line"}`}>
+                <div key={p.code} className={`flex flex-col rounded-[20px] bg-surface p-5 ring-1 ${current ? "ring-2 ring-brand" : "ring-line"}`}>
                   <p className="text-[13px] font-semibold text-muted">{planLabel(t, p.code)}</p>
                   <p className="my-2 font-display text-[1.9rem] font-semibold leading-none text-ink tnum">{money(p.priceMinor, p.currency, locale)}<span className="ms-1.5 text-sm font-normal text-muted"> / {p.interval === "YEAR" ? t("billing.perYear") : t("pricing.month")}</span></p>
                   {p.code.startsWith("LAWYER") && <p className="mb-2 text-xs text-muted">{t("pay.vatNote", { percent: "14", total: money(Math.round(p.priceMinor * 1.14), p.currency, locale) })}</p>}

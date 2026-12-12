@@ -117,7 +117,7 @@ export function InsightsView({ accountId, onPick, onGo }: { accountId: string | 
       </div>
 
       {accountId && data.channels[0] && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface p-5 ring-1 ring-line">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-surface p-5 ring-1 ring-line">
           <div className="text-sm"><p className="font-semibold">{t("ch.insights.health")}</p><p className="text-muted">{data.channels[0].lastSyncAt ? t("ch.insights.synced", { when: new Date(data.channels[0].lastSyncAt).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB") }) : t("ch.insights.neverSynced")}</p></div>
           <div className="flex gap-5 text-center text-xs text-muted">
             <div><p className="font-display text-lg font-semibold tnum text-ink">{data.channels[0].unlinked}</p>{t("ch.insights.unlinked")}</div>

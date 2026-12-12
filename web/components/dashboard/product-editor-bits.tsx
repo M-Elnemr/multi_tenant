@@ -12,7 +12,7 @@ import { Spinner } from "../ui";
 
 export function EditorSection({ title, subtitle, icon, action, children, id, field }: { title: string; subtitle?: ReactNode; icon?: IconName; action?: ReactNode; children: ReactNode; id?: string; field?: string }) {
   return (
-    <section id={id} data-field={field} className="scroll-mt-24 overflow-hidden rounded-[18px] bg-surface shadow-card">
+    <section id={id} data-field={field} className="scroll-mt-24 overflow-hidden rounded-[20px] bg-surface shadow-card">
       <header className="flex flex-wrap items-start justify-between gap-3 px-5 pb-1 pt-5">
         <div className="flex min-w-0 items-start gap-3">
           {icon && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-surface-2 text-ink-2 ring-1 ring-line"><Icon name={icon} className="h-[18px] w-[18px]" /></span>}
@@ -30,7 +30,7 @@ export function EditorSection({ title, subtitle, icon, action, children, id, fie
 
 export function SideCard({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-[18px] bg-surface p-4 shadow-card">
+    <section className="rounded-[20px] bg-surface p-4 shadow-card">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h3 className="text-[12px] font-semibold uppercase tracking-wide text-faint">{title}</h3>
         {action}

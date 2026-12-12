@@ -40,7 +40,7 @@ export function AiReadiness() {
   const { score, checks } = r.data;
   const missing = checks.filter((c) => !c.ok);
   return (
-    <section className="mb-5 overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+    <section className="mb-5 overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
       <div className="flex flex-wrap items-center gap-4 p-5">
         <ScoreRing score={score} />
         <div className="min-w-0 flex-1">

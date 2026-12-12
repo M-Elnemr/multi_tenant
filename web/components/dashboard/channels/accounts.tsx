@@ -104,7 +104,7 @@ export function AccountsView({ accounts, canManage, onChanged, onPick }: { accou
   return (
     <div className="space-y-4">
       {accounts.map((a) => (
-        <section key={a.id} className="space-y-4 rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+        <section key={a.id} className="space-y-4 rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
           <div className="flex flex-wrap items-center gap-3">
             <ProviderMark provider={a.provider} name={a.name} className="h-12 w-12" />
             <div className="min-w-0 flex-1">

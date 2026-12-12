@@ -57,7 +57,7 @@ export default function Reviews() {
           <AnimatePresence initial={false}>
             {data?.data.map((r) => (
               <motion.li key={r.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.2 }}
-                className="flex flex-col rounded-[18px] bg-surface p-4 ring-1 ring-line sm:p-5">
+                className="flex flex-col rounded-[20px] bg-surface p-4 ring-1 ring-line sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-[14px] font-semibold text-ink">{r.productName}</p>

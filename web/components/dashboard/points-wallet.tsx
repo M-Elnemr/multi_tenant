@@ -25,7 +25,7 @@ export function PointsWallet({ write }: { write: boolean }) {
   const low = data.balanceMinor < POINT_PRICES.aiConversation * 100;
   const conversations = Math.floor(points / POINT_PRICES.aiConversation);
   return (
-    <section className="overflow-hidden rounded-[18px] bg-surface ring-1 ring-line">
+    <section className="overflow-hidden rounded-[20px] bg-surface ring-1 ring-line">
       {/* balance band */}
       <div className="relative overflow-hidden bg-ink p-5 text-surface">
         <span aria-hidden className="pointer-events-none absolute -end-16 -top-20 h-48 w-48 rounded-full opacity-30 blur-2xl" style={{ background: AI_GRADIENT }} />

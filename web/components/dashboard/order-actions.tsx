@@ -68,7 +68,7 @@ export function TrackingCard({ o, reload }: { o: OrderLike; reload: () => void }
   const dirty = f.courierName !== (o.courierName ?? "") || f.trackingNumber !== (o.trackingNumber ?? "") || f.trackingUrl !== (o.trackingUrl ?? "");
   const save = useAction(async () => { await api(`store/orders/${o.id}/tracking`, { method: "PATCH", body: f }); toast(t("common.saved")); reload(); });
   return (
-    <section className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
+    <section className="rounded-[20px] bg-surface p-5 ring-1 ring-line">
       <h2 className="mb-4 flex items-center gap-2 font-display text-[15px] font-semibold text-ink"><Icon name="truck" className="h-4 w-4 text-faint" />{t("tracking.title")}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("tracking.courier")}><Input value={f.courierName} onChange={(e) => setF({ ...f, courierName: e.target.value })} placeholder="Bosta, Aramex, Mylerz…" /></Field>

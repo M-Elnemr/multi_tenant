@@ -66,7 +66,7 @@ export default function DomainsPage() {
             {data?.map((d) => {
               const inFlight = d.source === "PURCHASED" && !!d.domainOrderId && !d.verified;
               return (
-                <div key={d.id} className="rounded-[18px] bg-surface p-5 ring-1 ring-line">
+                <div key={d.id} className="rounded-[20px] bg-surface p-5 ring-1 ring-line">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-mono text-sm font-medium" dir="ltr">{d.host}</p>

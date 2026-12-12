@@ -23,7 +23,7 @@ export default function Search() {
   const { data, loading } = useApi<R>(term.length >= 2 ? `lawyer/search?q=${encodeURIComponent(term)}` : null);
   const total = data ? Object.values(data).reduce((s, l) => s + l.length, 0) : 0;
   const group = (title: string, icon: IconName, children: React.ReactNode, n: number) => n === 0 ? null : (
-    <section className="overflow-hidden rounded-[18px] bg-surface shadow-card">
+    <section className="overflow-hidden rounded-[20px] bg-surface shadow-card">
       <h2 className="flex items-center gap-2.5 px-4 py-3 text-[13.5px] font-semibold text-ink hairline-b"><span className="grid h-7 w-7 place-items-center rounded-[8px] bg-surface-2 text-muted"><Icon name={icon} className="h-4 w-4" /></span>{title}<span className="rounded-full bg-surface-2 px-2 text-[11.5px] font-semibold text-muted tnum">{n}</span></h2>
       <div className="p-1.5">{children}</div>
     </section>

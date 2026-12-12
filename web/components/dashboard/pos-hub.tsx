@@ -146,7 +146,7 @@ function Shifts({ m }: { m: M }) {
     <>
       <div className="grid gap-3 xl:grid-cols-2">
         {list.data.map((s) => (
-          <button key={s.id} type="button" onClick={() => setOpen(s.id)} className="min-w-0 rounded-[18px] bg-surface p-4 text-start ring-1 ring-line transition hover:ring-line-strong hover:shadow-[var(--shadow-float)]">
+          <button key={s.id} type="button" onClick={() => setOpen(s.id)} className="min-w-0 rounded-[20px] bg-surface p-4 text-start ring-1 ring-line transition hover:ring-line-strong hover:shadow-[var(--shadow-float)]">
             <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
               <div className="min-w-0"><b className="block truncate text-ink">{s.cashierName}</b><span className="block truncate text-[12px] text-muted">{s.deviceName} · {when(s.openedAt, locale)}{s.closedAt ? ` → ${when(s.closedAt, locale)}` : ""}</span></div>
               {s.status === "OPEN" ? <Badge tone="green">{t("ph.open")}</Badge> : s.differenceMinor === null ? null : (
@@ -345,7 +345,7 @@ function Counts({ m }: { m: M }) {
       {!list.data.length ? <Empty icon="inventory" title={t("ph.noCounts")} /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.data.map((c) => (
-            <button key={c.id} type="button" onClick={() => setOpen(c.id)} className="min-w-0 space-y-3 rounded-[18px] bg-surface p-4 text-start ring-1 ring-line transition hover:ring-line-strong hover:shadow-[var(--shadow-float)]">
+            <button key={c.id} type="button" onClick={() => setOpen(c.id)} className="min-w-0 space-y-3 rounded-[20px] bg-surface p-4 text-start ring-1 ring-line transition hover:ring-line-strong hover:shadow-[var(--shadow-float)]">
               <div className="flex min-w-0 items-center justify-between gap-2"><b className="min-w-0 truncate text-ink">{c.name}</b><Badge tone={c.status === "APPLIED" ? "green" : c.status === "CANCELLED" ? "slate" : "amber"}>{t(`ph.cs.${c.status}`)}</Badge></div>
               <Pairs cols="grid-cols-1 sm:grid-cols-2" items={[[t("ph.branch"), c.branchName], [t("ph.by"), c.createdByName], [t("term.lines"), c.lines], [t("term.differences"), c.differences], [t("term.date"), when(c.createdAt, locale)]]} />
             </button>

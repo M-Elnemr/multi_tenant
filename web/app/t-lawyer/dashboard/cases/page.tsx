@@ -64,7 +64,7 @@ function Cases() {
     <div className="space-y-4">
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.cases")}</Eyebrow>} title={t("lw.nav.cases")} subtitle={c ? t("lw.cases.subtitle", { n: c.total, open: c.open }) : undefined}
         actions={canWrite("cases") && <Button onClick={() => setCreating(true)}><Icon name="plus" className="h-4 w-4" />{t("lw.case.new")}</Button>} />
-      <div className="flex flex-wrap items-center gap-2.5 rounded-[18px] bg-surface p-2.5 shadow-card">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-[20px] bg-surface p-2.5 shadow-card">
         <SearchBox value={q} onChange={(v) => { setQ(v); reset(); }} placeholder={t("lw.cases.search")} />
         <DateRangePicker value={range} onChange={(r) => { setRange(r); reset(); }} label={t("lw.cases.opened")} />
         <Select aria-label={t("a11y.sortBy")} className="!w-auto min-h-11" value={sort} onChange={(e) => setSort(e.target.value)}>{["NEWEST", "OLDEST", "NEXT_STEP", "UPDATED"].map((s) => <option key={s} value={s}>{t(`lw.sort.${s}`)}</option>)}</Select>
