@@ -55,7 +55,7 @@ function Questions() {
   const changed = () => { void list.reload(); void counts.reload(); };
   return (
     <>
-      <PageHeader eyebrow={t("navgrp.inbox")} title={title} subtitle={t("qs.hint")} actions={<DateRangePicker value={range} onChange={setRange} />} />
+      <PageHeader eyebrow={t("navgrp.inbox")} title={title} subtitle={t("qs.hint")} stats={counts.data ? [{ label: title, value: counts.data.open }] : undefined} actions={<DateRangePicker value={range} onChange={setRange} />} />
       <div className="mb-5">
         <PillTabs id="qs" value={tab} onChange={(k) => { setTab(k); setPicked(null); }}
           tabs={(["OPEN", "ANSWERED", "DISMISSED"] as Tab[]).map((k) => ({ key: k, label: t(`qs.tab.${k}`), count: k === "OPEN" ? counts.data?.open : undefined }))} />
