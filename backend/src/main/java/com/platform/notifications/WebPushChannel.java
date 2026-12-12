@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.security.Security;
 import java.util.Map;
+import nl.martijndwars.webpush.Encoding;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
 import org.slf4j.Logger;
@@ -60,7 +61,7 @@ public class WebPushChannel implements NotificationChannel {
         if (keys == null || keys.get("p256dh") == null || keys.get("auth") == null) return;   // unsubscribed meanwhile
         ObjectNode msg = JSON.createObjectNode().put("title", title == null ? "" : title).put("body", body == null ? "" : body);
         if (payloadJson != null && !payloadJson.isBlank()) { try { JsonNode n = JSON.readTree(payloadJson); msg.set("data", n); } catch (Exception ignored) { /* no payload */ } }
-        var res = push().send(new Notification(endpoint, (String) keys.get("p256dh"), (String) keys.get("auth"), JSON.writeValueAsBytes(msg)));
+        var res = push().send(new Notification(endpoint, (String) keys.get("p256dh"), (String) keys.get("auth"), JSON.writeValueAsBytes(msg)), Encoding.AES128GCM);   // the modern format: Google's push service refuses the library's older default (403)
         int status = res.getStatusLine().getStatusCode();
         if (status == 404 || status == 410) { jdbc.sql("DELETE FROM notifications.device_tokens WHERE token = :t").param("t", endpoint).update(); return; }
         if (status >= 300) throw new IllegalStateException("Web push answered " + status);
@@ -74,7 +75,9 @@ public class WebPushChannel implements NotificationChannel {
             ObjectNode data = msg.putObject("data").put("type", "LOYALTY");
             if (url != null) data.put("url", url);
             if (icon != null) data.put("icon", icon);
-            return push().send(new Notification(endpoint, p256dh, auth, JSON.writeValueAsBytes(msg))).getStatusLine().getStatusCode();
+            int st = push().send(new Notification(endpoint, p256dh, auth, JSON.writeValueAsBytes(msg)), Encoding.AES128GCM).getStatusLine().getStatusCode();
+            if (st >= 300 && st != 404 && st != 410) log.warn("A browser push to a card member was refused with status {}", st);
+            return st;
         } catch (Exception e) {
             log.info("Web push to a card member failed: {}", e.toString());
             return 0;
