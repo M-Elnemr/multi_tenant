@@ -1,6 +1,7 @@
 import 'package:animations/animations.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'tenant.dart';
 
@@ -40,7 +41,7 @@ ThemeData themeFor(TenantInfo? t, {Color? seed}) {
       TargetPlatform.android: SharedAxisPageTransitionsBuilder(transitionType: SharedAxisTransitionType.horizontal, fillColor: Color(0xFFF4F7FB)),
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
     }),
-    appBarTheme: AppBarTheme(backgroundColor: Colors.transparent, foregroundColor: scheme.onSurface, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: true, titleTextStyle: TextStyle(fontFamily: kFont, color: scheme.onSurface, fontSize: 18, fontWeight: FontWeight.w800)),
+    appBarTheme: AppBarTheme(systemOverlayStyle: scheme.brightness == Brightness.light ? SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent) : SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent), backgroundColor: Colors.transparent, foregroundColor: scheme.onSurface, elevation: 0, scrolledUnderElevation: 0, surfaceTintColor: Colors.transparent, centerTitle: true, titleTextStyle: TextStyle(fontFamily: kFont, color: scheme.onSurface, fontSize: 18, fontWeight: FontWeight.w800)),
     cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6), shadowColor: const Color(0x22102A43), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: line))),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

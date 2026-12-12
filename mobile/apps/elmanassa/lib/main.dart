@@ -520,7 +520,7 @@ class _QueuePageState extends State<QueuePage> {
             ),
           ),
         if (queue.isEmpty)
-          Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(s.ar ? 'لست في الدور الآن. عند حضورك للعيادة سيضيفك الاستقبال وسترى دورك هنا.' : 'You are not in the queue right now. When you arrive, the reception adds you and your place shows here.', textAlign: TextAlign.center))),
+          _EmptyNote(s.ar ? 'لست في الدور الآن. عند حضورك للعيادة سيضيفك الاستقبال وسترى دورك هنا.' : 'You are not in the queue right now. When you arrive, the reception adds you and your place shows here.', icon: Icons.groups_2_outlined, big: true),
         if (items.isNotEmpty) Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text(s.ar ? 'زياراتي' : 'My visits', style: Theme.of(context).textTheme.titleMedium)),
         for (final a in items)
           ListTile(
@@ -778,7 +778,7 @@ class _RecordPageState extends State<RecordPage> {
                     ),
                 ]),
               ),
-            Text(s.ar ? 'التحاليل والأشعة المطلوبة' : 'Requested tests & radiology', style: Theme.of(context).textTheme.titleMedium),
+            _SectionHead(icon: Icons.biotech_outlined, title: s.ar ? 'التحاليل والأشعة المطلوبة' : 'Requested tests & radiology', count: labs.length),
             for (final l in labs)
               Card(
                 child: Padding(
@@ -800,9 +800,9 @@ class _RecordPageState extends State<RecordPage> {
                   ]),
                 ),
               ),
-            if (labs.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(s.empty)),
+            if (labs.isEmpty) _EmptyNote(s.empty),
             const SizedBox(height: 16),
-            Text(s.ar ? 'الروشتات' : 'Prescriptions', style: Theme.of(context).textTheme.titleMedium),
+            _SectionHead(icon: Icons.medication_outlined, title: s.ar ? 'الروشتات' : 'Prescriptions', count: rx.length),
             for (final p in rx)
               Card(
                 child: ListTile(
@@ -810,9 +810,9 @@ class _RecordPageState extends State<RecordPage> {
                   subtitle: Text([for (final i in (p['items'] as List)) '${i['medicationName']} ${i['dosage'] ?? ''} ${i['frequency'] ?? ''}'.trim()].join('\n')),
                 ),
               ),
-            if (rx.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(s.empty)),
+            if (rx.isEmpty) _EmptyNote(s.empty),
             const SizedBox(height: 16),
-            Text(s.ar ? 'سجل الزيارات' : 'Visit history', style: Theme.of(context).textTheme.titleMedium),
+            _SectionHead(icon: Icons.history_rounded, title: s.ar ? 'سجل الزيارات' : 'Visit history', count: visits.length),
             for (final v in visits)
               Card(
                 child: ListTile(
@@ -821,7 +821,7 @@ class _RecordPageState extends State<RecordPage> {
                   trailing: _visitChip(context, v['visitType'] as String?),
                 ),
               ),
-            if (visits.isEmpty) Padding(padding: const EdgeInsets.all(8), child: Text(s.empty)),
+            if (visits.isEmpty) _EmptyNote(s.empty),
           ]),
         );
       },
@@ -880,5 +880,52 @@ class _AccountPageState extends State<AccountPage> {
       const SizedBox(height: 32),
       OutlinedButton(onPressed: _leave, child: Text(s.leaveClinic)),
     ]);
+  }
+}
+
+
+/// A record section heading: tinted icon tile, title, and a count pill when there are entries.
+class _SectionHead extends StatelessWidget {
+  const _SectionHead({required this.icon, required this.title, required this.count});
+  final IconData icon;
+  final String title;
+  final int count;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+      child: Row(children: [
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(11)), child: Icon(icon, size: 20, color: c.primary)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+        if (count > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(99)), child: Text('$count', style: TextStyle(color: c.primary, fontWeight: FontWeight.w800, fontSize: 12.5))),
+      ]),
+    );
+  }
+}
+
+/// A calm empty state for a list: soft tinted card with a short sentence (and an icon for full-page empties).
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote(this.text, {this.icon, this.big = false});
+  final String text;
+  final IconData? icon;
+  final bool big;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.all(big ? 24 : 4),
+      padding: EdgeInsets.symmetric(horizontal: 20, vertical: big ? 36 : 18),
+      decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.04), borderRadius: BorderRadius.circular(20), border: Border.all(color: c.primary.withValues(alpha: 0.12))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (icon != null) ...[
+          Container(width: 64, height: 64, decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.1), shape: BoxShape.circle), child: Icon(icon, size: 30, color: c.primary)),
+          const SizedBox(height: 14),
+        ],
+        Text(text, textAlign: TextAlign.center, style: TextStyle(color: c.onSurface.withValues(alpha: 0.7), height: 1.6, fontSize: 14.5)),
+      ]),
+    );
   }
 }

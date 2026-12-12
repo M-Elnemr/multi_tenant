@@ -442,3 +442,26 @@ html { scroll-behavior: smooth; }
 [data-role] .page-head .page-stat { background: color-mix(in srgb, var(--sb-bg) 82%, var(--sb-accent)); }
 [data-role] .page-head .page-stat dt, [data-role] .page-head .page-stat p { color: color-mix(in srgb, var(--sb-fg-strong) 66%, transparent); }
 [data-role] .page-head .page-stat dd { color: var(--sb-fg-strong); }
+
+/* ───────── Premium finish (dashboards): depth, rhythm and tactile details ───────── */
+[data-role] {
+  --shadow-card: 0 0 0 1px var(--line), 0 1px 2px rgb(16 18 24 / 0.035), 0 14px 28px -22px rgb(16 18 24 / 0.22);
+}
+[data-role] main#main { background-image: radial-gradient(1100px 380px at 50% -140px, color-mix(in srgb, var(--sb-accent, var(--brand)) 9%, transparent), transparent 70%); background-repeat: no-repeat; }
+/* tables: calm rows, hover wash, quiet header */
+[data-role] table thead th { font-size: 12px; letter-spacing: 0; font-weight: 600; color: var(--muted); background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
+[data-role] table tbody tr { transition: background-color .15s ease; }
+[data-role] table tbody tr:hover { background: color-mix(in srgb, var(--sb-accent, var(--brand)) 5%, var(--surface)); }
+/* cards that are links or buttons lift a little */
+[data-role] a.shadow-card, [data-role] button.shadow-card, [data-role] li.shadow-card { transition: transform .18s var(--ease-out-quiet), box-shadow .18s var(--ease-out-quiet); }
+[data-role] a.shadow-card:hover, [data-role] button.shadow-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+/* numerals: lining, tabular, never jumping */
+[data-role] .tnum, [data-role] .font-display { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; }
+/* primary buttons: a faint top sheen and a tighter press */
+[data-role] .bg-brand:not(.page-head *), [data-role] .bg-ink:not(.page-head *) { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0) 55%); }
+[data-role] button:active:not(:disabled), [data-role] a.press:active { transform: translateY(1px) scale(.992); }
+/* thin, quiet scrollbars */
+[data-role] * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
+/* empty states: dashed frame softened */
+[data-role] .border-dashed { border-color: color-mix(in srgb, var(--ink) 14%, transparent); }
+@media (prefers-reduced-motion: reduce) { [data-role] a.shadow-card:hover, [data-role] button.shadow-card:hover { transform: none; } }
