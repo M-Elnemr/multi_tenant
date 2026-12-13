@@ -241,7 +241,7 @@ class _EncounterPageState extends State<EncounterPage> {
     if (await formSheet(context, title: isAr ? 'إضافة ملاحظة' : 'Add note', canSave: () => t.text.trim().isNotEmpty,
         body: (x, set) => [
               tf(t, isAr ? 'الملاحظة' : 'Note', lines: 4, onChanged: (_) => set(() {})),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(isAr ? 'مشاركتها مع المريض' : 'Share with the patient'), value: shared, onChanged: (v) => set(() => shared = v)),
+              Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(isAr ? 'مشاركتها مع المريض' : 'Share with the patient'), value: shared, onChanged: (v) => set(() => shared = v))),
             ],
         onSave: () async { await ctx.api.post('clinic/encounters/${widget.id}/notes', {'content': t.text.trim(), 'patientVisible': shared}); })) {
       await _load();
@@ -277,7 +277,7 @@ class _EncounterPageState extends State<EncounterPage> {
                 label: Text(photo == null ? (isAr ? 'إرفاق صورة روشتة' : 'Attach prescription photo') : (isAr ? 'تم إرفاق الصورة ✓' : 'Photo attached ✓')),
                 onPressed: () async { String? id; if (await run(x, () async { id = await pickAndUpload(x, ctx.api, 'PRESCRIPTION', visibility: 'PRIVATE'); }) && id != null) set(() => photo = id); },
               ),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(isAr ? 'إصدارها للمريض الآن' : 'Issue to the patient now'), value: issue, onChanged: (v) => set(() => issue = v)),
+              Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(isAr ? 'إصدارها للمريض الآن' : 'Issue to the patient now'), value: issue, onChanged: (v) => set(() => issue = v))),
             ],
         onSave: () async {
           await ctx.api.post('clinic/encounters/${widget.id}/prescriptions', {

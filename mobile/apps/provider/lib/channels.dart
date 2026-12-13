@@ -485,7 +485,7 @@ Future<String?> _newPostSheet(BuildContext context, Ctx ctx, List<String> chans,
     ],
     DropdownButtonFormField<String>(initialValue: tone, decoration: InputDecoration(labelText: ar ? 'الأسلوب' : 'Tone'), items: [for (final t in ['friendly', 'professional', 'playful', 'luxury', 'urgent']) DropdownMenuItem(value: t, child: Text(t))], onChanged: (v) => set(() => tone = v!)),
     for (final p in chans) CheckboxListTile(contentPadding: EdgeInsets.zero, value: selected.contains(p), onChanged: (v) => set(() => v! ? selected.add(p) : selected.remove(p)), title: Text(p == 'FACEBOOK' ? (ar ? 'صفحة فيسبوك' : 'Facebook page') : p == 'INSTAGRAM' ? 'Instagram' : p)),
-    if (images) SwitchListTile(contentPadding: EdgeInsets.zero, value: withImage, onChanged: (v) => set(() => withImage = v), title: Text(ar ? 'اصنع صورة بالذكاء الاصطناعي' : 'Create a picture with AI')),
+    if (images) Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: withImage, onChanged: (v) => set(() => withImage = v), title: Text(ar ? 'اصنع صورة بالذكاء الاصطناعي' : 'Create a picture with AI'))),
   ], onSave: () async {
     final r = await ctx.api.post('store/marketing/posts/draft', {'kind': kind, if (kind == 'PRODUCT') 'productId': product!['id'], 'language': ar ? 'ar' : 'en', 'tone': tone, 'withImage': withImage, 'channels': selected.toList()});
     created = '${(r as Map)['id']}';

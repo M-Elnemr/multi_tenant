@@ -142,7 +142,7 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> {
         if (_product != null) Card(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08), child: ListTile(title: Text('${_product!['name']}', style: const TextStyle(fontWeight: FontWeight.w800)), trailing: TextButton(onPressed: () => setState(() => _product = null), child: Text(ar ? 'تغيير' : 'Change'))))
         else ...[
           TextField(controller: _search, decoration: InputDecoration(labelText: ar ? 'ابحث عن منتج' : 'Search a product', prefixIcon: const Icon(Icons.search_rounded)), onChanged: _searchProducts),
-          for (final p in _found.take(12)) ListTile(contentPadding: EdgeInsets.zero, title: Text('${p['name']}'), onTap: () => setState(() => _product = p)),
+          for (final p in _found.take(12)) Material(type: MaterialType.transparency, child: ListTile(contentPadding: EdgeInsets.zero, title: Text('${p['name']}'), onTap: () => setState(() => _product = p))),
         ],
       ] else ...[
         if (_posts.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(ar ? 'لا توجد منشورات بصور بعد. أنشئ منشورًا من تبويب المنشورات.' : 'No posts with a picture yet. Create one in the Posts tab.', style: const TextStyle(color: Color(0xFF55677A)))),
@@ -186,7 +186,7 @@ class _NewCampaignScreenState extends State<NewCampaignScreen> {
       tf(_text, ar ? 'نص الإعلان' : 'Ad text', lines: 3),
       DropdownButtonFormField<String>(initialValue: _cta, decoration: InputDecoration(labelText: ar ? 'زر الإجراء' : 'Button'),
         items: [for (final e in _ctas.entries) DropdownMenuItem(value: e.key, child: Text(ar ? e.value.$1 : e.value.$2))], onChanged: (v) => setState(() => _cta = v ?? _cta)),
-      SwitchListTile(contentPadding: EdgeInsets.zero, value: _launch, onChanged: (v) => setState(() => _launch = v), title: Text(ar ? 'ابدأ الحملة الآن' : 'Start now'), subtitle: Text(ar ? 'إن أطفأته تُنشأ الحملة متوقفة وتبدأها أنت بعد المراجعة.' : 'If off, the campaign is created paused and you start it after checking.')),
+      Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: _launch, onChanged: (v) => setState(() => _launch = v), title: Text(ar ? 'ابدأ الحملة الآن' : 'Start now'), subtitle: Text(ar ? 'إن أطفأته تُنشأ الحملة متوقفة وتبدأها أنت بعد المراجعة.' : 'If off, the campaign is created paused and you start it after checking.'))),
       const SizedBox(height: 6),
       FilledButton(
         onPressed: _busy || _countrySet.isEmpty || _headline.text.trim().isEmpty || _text.text.trim().isEmpty || toMinor(_budget.text) <= 0 ? null : _create,

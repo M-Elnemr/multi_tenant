@@ -275,7 +275,7 @@ class _FormCardState extends State<FormCard> {
           ),
         );
       case FK.toggle:
-        return SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(label), value: m![f.key] == true, onChanged: (v) => setState(() => m![f.key] = v));
+        return Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(label), value: m![f.key] == true, onChanged: (v) => setState(() => m![f.key] = v)));
       case FK.color:
         return Padding(padding: const EdgeInsets.only(bottom: 10), child: _ColorField(label: label, value: (m![f.key] as String?) ?? '#0B6BCB', onChanged: (v) => setState(() => m![f.key] = v)));
       case FK.choice:

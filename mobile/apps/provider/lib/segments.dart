@@ -664,7 +664,7 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
         OutlinedButton.icon(onPressed: _versions.length >= 5 ? null : () => setState(() => _versions.add('')), icon: const Icon(Icons.add), label: Text(ar ? 'أضف صيغة' : 'Add a wording')),
         OutlinedButton.icon(onPressed: _versions.length >= 5 || _msg.text.trim().length < 3 ? null : _suggest, icon: const Icon(Icons.auto_awesome_rounded), label: Text(ar ? 'اقترح بالذكاء الاصطناعي' : 'Suggest with AI')),
       ]),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'ابعت كمان كإشعار على التليفون' : 'Also send as a phone notification'), value: _push, onChanged: (v) => setState(() => _push = v)),
+      Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'ابعت كمان كإشعار على التليفون' : 'Also send as a phone notification'), value: _push, onChanged: (v) => setState(() => _push = v))),
       if (_push) TextField(controller: _pushTitle, maxLength: 80, decoration: InputDecoration(labelText: ar ? 'عنوان الإشعار (فاضي = اسم متجرك)' : 'Notification title (empty = shop name)', isDense: true)),
     ]));
   }

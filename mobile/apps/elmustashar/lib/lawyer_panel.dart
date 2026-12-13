@@ -893,7 +893,7 @@ class _CaseDetailPageState extends State<CaseDetailPage> {
           final t = await showTimePicker(context: c, initialTime: TimeOfDay.fromDateTime(at));
           set(() => at = DateTime(d.year, d.month, d.day, t?.hour ?? at.hour, t?.minute ?? at.minute));
         }),
-        if (st != null) ...[tf(result, _l('ما تم', 'What happened'), lines: 2), SwitchListTile(contentPadding: EdgeInsets.zero, value: done, onChanged: (v) => set(() => done = v), title: Text(_l('تم', 'Done')))],
+        if (st != null) ...[tf(result, _l('ما تم', 'What happened'), lines: 2), Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: done, onChanged: (v) => set(() => done = v), title: Text(_l('تم', 'Done'))))],
         NotifyClientBox(value: tell, linked: _linked, onChanged: (v) => set(() => tell = v)),
         const SizedBox(height: 10),
         FilledButton(onPressed: () async {
@@ -1404,8 +1404,8 @@ class LawyerWhatsAppCardState extends State<LawyerWhatsAppCard> {
       ] else ...[
         const SizedBox(height: 8),
         Text('${_l('مرتبط', 'Linked')}: +${i['phone'] ?? ''}', textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF1E9E5A))),
-        SwitchListTile(contentPadding: EdgeInsets.zero, value: i['waReport'] == true, title: Text(_l('أرسل لي التقرير كل يوم 8 مساءً', 'Send me the report daily at 8 pm')),
-            onChanged: _busy ? null : (v) => _do(() async { await widget.ctx.api.patch('lawyer/profile', {'waReport': v}); })),
+        Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: i['waReport'] == true, title: Text(_l('أرسل لي التقرير كل يوم 8 مساءً', 'Send me the report daily at 8 pm')),
+            onChanged: _busy ? null : (v) => _do(() async { await widget.ctx.api.patch('lawyer/profile', {'waReport': v}); }))),
         OutlinedButton.icon(onPressed: _busy ? null : () async {
           setState(() => _busy = true);
           bool sent = false;
@@ -1546,7 +1546,7 @@ class LawyerServices extends StatelessWidget {
               Wrap(spacing: 6, children: [for (final m in const ['OFFICE', 'ONLINE', 'PHONE']) ChoiceChip(label: Text(_ar ? const {'OFFICE': 'بالمكتب', 'ONLINE': 'أونلاين', 'PHONE': 'تليفونيًا'}[m]! : const {'OFFICE': 'At the office', 'ONLINE': 'Online', 'PHONE': 'By phone'}[m]!), selected: mode == m, onSelected: (_) => set(() => mode = m))]),
               const SizedBox(height: 8),
               tf(price, '${_l('السعر (فارغ = لا يظهر)', 'Price (empty = hidden)')} (${ctx.currency})', number: true, ltr: true),
-              SwitchListTile(contentPadding: EdgeInsets.zero, value: active, onChanged: (v) => set(() => active = v), title: Text(_l('إظهار على الموقع', 'Show on the website'))),
+              Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: active, onChanged: (v) => set(() => active = v), title: Text(_l('إظهار على الموقع', 'Show on the website')))),
             ],
         onSave: () async {
           final body = {'name': name.text.trim(), 'description': desc.text.trim(), 'durationMinutes': dur, 'priceMinor': price.text.trim().isEmpty ? null : toMinor(price.text), 'mode': mode, 'active': active};

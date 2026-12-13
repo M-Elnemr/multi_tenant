@@ -789,13 +789,13 @@ class _SeoCardState extends State<SeoCard> {
         items: items,
         onChanged: (v) { p['governorate'] = (v ?? '').isEmpty ? null : v; widget.onChanged(); setState(() {}); },
       ),
-      SwitchListTile(
+      Material(type: MaterialType.transparency, child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: p['listedInDirectory'] != false,
         onChanged: (v) { p['listedInDirectory'] = v; widget.onChanged(); setState(() {}); },
         title: Text(_l('الظهور في دليل المحامين', "Show me in the lawyers' directory"), style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(_l('صفحة باسمك في دليل المستشار تظهر في جوجل', 'A page with your name in the Elmustashar directory that Google shows')),
-      ),
+      )),
       TextFormField(
         initialValue: _t(p['googleReviewUrl']),
         textDirection: TextDirection.ltr,

@@ -94,7 +94,7 @@ class _CartSettingsState extends State<_CartSettings> {
     return Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(ar ? 'التذكير التلقائي' : 'Automatic reminders', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
       _note(ar ? 'متوقف تلقائيًا. لما تشغّله بيتبعت تذكير واحد لكل سلة من رقم واتساب المتجر. كل رسالة بـ ${s.money(widget.settings['messagePriceMinor'] as num? ?? 10, widget.ctx.currency)}.' : 'Off by default. When on, one reminder per cart is sent from the shop\'s WhatsApp number. Each message costs ${s.money(widget.settings['messagePriceMinor'] as num? ?? 10, widget.ctx.currency)}.'),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'التذكير التلقائي' : 'Automatic reminders'), value: _on, onChanged: write ? (v) => setState(() => _on = v) : null),
+      Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'التذكير التلقائي' : 'Automatic reminders'), value: _on, onChanged: write ? (v) => setState(() => _on = v) : null)),
       const SizedBox(height: 6),
       Row(children: [Expanded(child: TextField(controller: _hours, enabled: write, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: ar ? 'ذكّر بعد (ساعات)' : 'Remind after (hours)', isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _coupon, enabled: write, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: ar ? 'كوبون (اختياري)' : 'Coupon (optional)', isDense: true)))]),
       if (write) FilledButton(onPressed: () async {
@@ -157,7 +157,7 @@ class _LoyaltyState extends State<_Loyalty> with AutomaticKeepAliveClientMixin {
           )),
           const SizedBox(height: 8),
           _note(ar ? 'العملاء بيكسبوا نقاط على الأوردرات اللي بتوصل ويحولوها لكوبون لمرة واحدة. النقطة = جنيه.' : 'Customers earn points on delivered orders and turn them into a one-time coupon. 1 point = 1 currency unit.'),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'نقاط الولاء' : 'Loyalty points'), value: _on ?? false, onChanged: (v) => setState(() => _on = v)),
+          Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'نقاط الولاء' : 'Loyalty points'), value: _on ?? false, onChanged: (v) => setState(() => _on = v))),
           Row(children: [Expanded(child: TextField(controller: _pct, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: ar ? 'نسبة النقاط (%)' : 'Points back (%)', isDense: true))), const SizedBox(width: 8), Expanded(child: TextField(controller: _min, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: ar ? 'أقل نقاط للاستبدال' : 'Minimum to redeem', isDense: true)))]),
           const SizedBox(height: 8),
           FilledButton(onPressed: () async { if (await run(context, () async { await widget.ctx.api.put('store/loyalty', {'enabled': _on, 'earnPercent': int.tryParse(_pct.text) ?? 5, 'minRedeem': int.tryParse(_min.text) ?? 20}); }) && context.mounted) { toast(context, ar ? 'تم الحفظ' : 'Saved'); setState(() { _filled = false; _gen++; }); } }, child: Text(ar ? 'حفظ' : 'Save')),
@@ -204,7 +204,7 @@ class _FeedsState extends State<_Feeds> with AutomaticKeepAliveClientMixin {
           Text(ar ? 'أحداث الشراء من السيرفر (ميتا)' : 'Server-side purchase events (Meta)', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           _note(ar ? 'بيبعت كل أوردر جديد لميتا من السيرفر. محتاج رقم البكسل (إعدادات المتجر) وتوكن Conversions API.' : 'Sends each new order to Meta from the server. Needs your Pixel ID (store settings) and a Conversions API token.'),
           if (t['pixelId'] == null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(ar ? 'ضيف رقم Meta Pixel في إعدادات المتجر الأول.' : 'Add your Meta Pixel ID in the store settings first.', style: const TextStyle(color: Color(0xFFB45309)))),
-          SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'الأحداث من السيرفر' : 'Server-side events'), value: _on ?? false, onChanged: (v) => setState(() => _on = v)),
+          Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'الأحداث من السيرفر' : 'Server-side events'), value: _on ?? false, onChanged: (v) => setState(() => _on = v))),
           TextField(controller: _token, obscureText: true, textDirection: TextDirection.ltr, decoration: InputDecoration(labelText: ar ? 'توكن Conversions API' : 'Conversions API token', helperText: t['hasToken'] == true ? (ar ? 'فيه توكن محفوظ. سيبه فاضي عشان يفضل.' : 'A token is saved. Leave empty to keep it.') : null)),
           if (t['lastStatus'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${ar ? 'آخر حدث' : 'Last event'}: ${t['lastStatus']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF55677A)))),
           const SizedBox(height: 8),

@@ -54,12 +54,12 @@ class ServicesScreen extends StatelessWidget {
             if (canEdit) FilledButton.icon(onPressed: () => _add(context, reload), icon: const Icon(Icons.add_rounded), label: Text(s.ar ? 'خدمة جديدة' : 'New service')),
             const SizedBox(height: 8),
             for (var i = 0; i < items.length; i++)
-              FadeSlideIn(index: i, child: Card(child: SwitchListTile(
+              FadeSlideIn(index: i, child: Card(child: Material(type: MaterialType.transparency, child: SwitchListTile(
                 value: items[i]['isActive'] == true,
                 onChanged: canEdit ? (v) async { if (await run(context, () => ctx.api.put('clinic/services/${items[i]['id']}/active', {'active': v}))) await reload(); } : null,
                 title: Text('${items[i]['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('${items[i]['durationMinutes']} ${s.ar ? 'دقيقة' : 'min'}${items[i]['priceMinor'] != null ? ' · ${s.money(items[i]['priceMinor'] as num, (items[i]['currency'] as String?) ?? ctx.currency)}' : ''}${items[i]['visitType'] == 'FOLLOW_UP' ? (s.ar ? ' · إعادة' : ' · follow-up') : items[i]['visitType'] == 'CONSULTATION' ? (s.ar ? ' · كشف' : ' · consultation') : ''}'),
-              ))),
+              )))),
             if (items.isEmpty) emptyState(s.empty),
           ]),
         );

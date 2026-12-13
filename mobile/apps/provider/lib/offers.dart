@@ -412,8 +412,8 @@ class _OfferFormPageState extends State<OfferFormPage> {
         ]),
         if (type != 'COUPON') _section(ar ? 'طريقة الظهور' : 'How it shows', [
           tf(badge, ar ? 'شارة على المنتجات (مثال: −20%)' : 'Badge on products (e.g. −20%)', fe: fe, field: 'badgeText'),
-          SwitchListTile(contentPadding: EdgeInsets.zero, value: showBanner, onChanged: (v) => setState(() => showBanner = v), title: Text(ar ? 'أعلن عنه في الصفحة الرئيسية' : 'Announce it on the home page')),
-          if (!itemScope || ['BUY_X_GET_Y', 'TIERED_QTY'].contains(type)) SwitchListTile(contentPadding: EdgeInsets.zero, value: stackable, onChanged: (v) => setState(() => stackable = v), title: Text(ar ? 'يمكن جمعه مع عروض أخرى' : 'Can add up with other offers')),
+          Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: showBanner, onChanged: (v) => setState(() => showBanner = v), title: Text(ar ? 'أعلن عنه في الصفحة الرئيسية' : 'Announce it on the home page'))),
+          if (!itemScope || ['BUY_X_GET_Y', 'TIERED_QTY'].contains(type)) Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, value: stackable, onChanged: (v) => setState(() => stackable = v), title: Text(ar ? 'يمكن جمعه مع عروض أخرى' : 'Can add up with other offers'))),
         ]),
       ]),
       bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: Row(children: [

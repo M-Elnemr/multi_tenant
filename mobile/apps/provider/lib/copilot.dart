@@ -211,7 +211,7 @@ class _WaReportTabState extends State<_WaReportTab> {
           ])))
           else Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(12)), child: Text(ar ? 'التقرير بيتبعت من رقم المتجر المربوط لنفس الرقم (+${fr['phone'] ?? ''})، زي رسالة لنفسك.' : "The report is sent from the shop's linked number to itself (+${fr['phone'] ?? ''}), like a message to yourself.")),
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'إرسال التقارير' : 'Send reports'), value: fr['enabled'] == true, onChanged: write ? (v) => _put({'enabled': v}) : null),
+            Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'إرسال التقارير' : 'Send reports'), value: fr['enabled'] == true, onChanged: write ? (v) => _put({'enabled': v}) : null)),
             ListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'ابعت بعد' : 'Send after'), subtitle: Text(ar ? 'آخر اليوم، من ٦ المغرب لحد ١١:٥٩' : 'End of day, 18:00 to 23:59'),
               trailing: Directionality(textDirection: TextDirection.ltr, child: Text('${fr['sendAfter']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
               onTap: !write ? null : () async {

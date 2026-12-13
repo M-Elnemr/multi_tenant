@@ -452,7 +452,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
       path: 'store/inventory',
       query: {'lowStock': '$_low'},
       emptyText: ar ? 'لا توجد أصناف' : 'No stock items',
-      header: SwitchListTile(dense: true, title: Text(ar ? 'المخزون المنخفض فقط' : 'Low stock only', style: const TextStyle(fontWeight: FontWeight.w700)), value: _low, onChanged: (v) => setState(() => _low = v)),
+      header: Material(type: MaterialType.transparency, child: SwitchListTile(dense: true, title: Text(ar ? 'المخزون المنخفض فقط' : 'Low stock only', style: const TextStyle(fontWeight: FontWeight.w700)), value: _low, onChanged: (v) => setState(() => _low = v))),
       itemBuilder: (c, r, reload) {
         final low = (r['available'] as num) <= (r['lowStockThreshold'] as num);
         return Card(child: ListTile(

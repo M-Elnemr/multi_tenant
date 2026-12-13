@@ -347,9 +347,9 @@ class _PaymentMethods extends StatelessWidget {
         row: (c, m, reload) {
           final isAr = S.of(c).ar;
           final l = (_payLabels[m['method']] ?? '${m['method']}|${m['method']}').split('|');
-          return SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(l[isAr ? 0 : 1]), value: m['enabled'] == true, onChanged: (v) async {
+          return Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(l[isAr ? 0 : 1]), value: m['enabled'] == true, onChanged: (v) async {
             if (await run(c, () => ctx.api.put('store/payment-methods', {'method': m['method'], 'enabled': v}))) await reload();
-          });
+          }));
         },
       );
 }
@@ -389,13 +389,13 @@ class _ShippingMethods extends StatelessWidget {
             await reload();
           }
         },
-        row: (c, m, reload) => SwitchListTile(
+        row: (c, m, reload) => Material(type: MaterialType.transparency, child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(_shipName(m, S.of(c).ar), style: const TextStyle(fontWeight: FontWeight.w800)),
           subtitle: Text('${m['type']} · ${fmtMoney(m['feeMinor'] as num?)} ${ctx.currency}'),
           value: m['isActive'] == true,
           onChanged: (v) async { if (await run(c, () => ctx.api.put('store/shipping-methods/${m['id']}/active', {'active': v}))) await reload(); },
-        ),
+        )),
       );
 }
 
@@ -543,7 +543,7 @@ class _StoreBranches extends StatelessWidget {
               tf(addr, isAr ? 'العنوان' : 'Address'),
               tf(landmark, isAr ? 'علامة مميزة' : 'Landmark'),
               tf(maps, isAr ? 'رابط الخريطة' : 'Maps link', ltr: true),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(isAr ? 'متاح للاستلام' : 'Pickup point'), value: pickup, onChanged: (v) => set(() => pickup = v)),
+              Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(isAr ? 'متاح للاستلام' : 'Pickup point'), value: pickup, onChanged: (v) => set(() => pickup = v))),
             ],
         onSave: () async {
           final body = {'name': name.text.trim(), 'code': code.text.trim(), 'phone': phone.text.trim(), 'whatsapp': wa.text.trim(), 'address': addr.text.trim(), 'governorateCode': gov, 'area': area.text.trim(), 'landmark': landmark.text.trim(), 'mapsUrl': maps.text.trim(), 'isPickup': pickup};

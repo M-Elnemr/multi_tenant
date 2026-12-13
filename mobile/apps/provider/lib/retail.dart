@@ -810,8 +810,8 @@ class _CodGuardCardState extends State<CodGuardCard> {
         const SizedBox(width: 6),
         Expanded(child: _num(ar ? 'وفّرت' : 'Saved', s.money(g['savedMinor'] as num?, widget.ctx.currency), const Color(0xFFD1FAE5))),
       ]),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'أوقف الأوردرات عالية الخطورة' : 'Hold high-risk orders'), subtitle: Text(ar ? 'مش هتتجهز غير بعد ما تأكدها' : 'They cannot be prepared or shipped until you confirm them'), value: st['holdHighRisk'] == true, onChanged: write ? (v) => _set({'holdHighRisk': v}) : null),
-      SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'أوقف متوسطة الخطورة كمان' : 'Hold medium-risk orders too'), value: st['holdMediumRisk'] == true, onChanged: write ? (v) => _set({'holdMediumRisk': v}) : null),
+      Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'أوقف الأوردرات عالية الخطورة' : 'Hold high-risk orders'), subtitle: Text(ar ? 'مش هتتجهز غير بعد ما تأكدها' : 'They cannot be prepared or shipped until you confirm them'), value: st['holdHighRisk'] == true, onChanged: write ? (v) => _set({'holdHighRisk': v}) : null)),
+      Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'أوقف متوسطة الخطورة كمان' : 'Hold medium-risk orders too'), value: st['holdMediumRisk'] == true, onChanged: write ? (v) => _set({'holdMediumRisk': v}) : null)),
     ])));
   }
 

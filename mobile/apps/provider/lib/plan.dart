@@ -135,7 +135,7 @@ class _AutopilotTabState extends State<AutopilotTab> with AutomaticKeepAliveClie
             Text(ar ? 'محسّن الإعلانات' : 'Ad optimizer', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 4),
             Text(ar ? 'بيحسّن بس الإعلانات اللي إنت شغّلتها، جوه الحدود دي: بيوقف إعلان تكلفة الضغطة فيه عالية أوي، وبيزوّد إعلان ناجح بخطوات صغيرة، وبيحتفظ بأحسن نص من ٣. ومش بيبدأ إنفاق جديد أبدًا.' : 'Optimizes only the ads you launched, inside these limits: pauses an ad that costs far too much per click, raises a winning ad in small steps, and keeps the best of three texts. It never starts new spending.', style: const TextStyle(color: Color(0xFF475569), height: 1.4)),
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'تشغيل المحسّن' : 'Optimizer on'), value: _enabled, onChanged: write ? (v) => setState(() => _enabled = v) : null),
+            Material(type: MaterialType.transparency, child: SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(ar ? 'تشغيل المحسّن' : 'Optimizer on'), value: _enabled, onChanged: write ? (v) => setState(() => _enabled = v) : null)),
             field(_target, ar ? 'تكلفة الضغطة المقبولة' : 'Cost per click I accept', hint: ar ? 'بعملة متجرك' : 'In your currency'),
             const SizedBox(height: 10),
             Row(children: [Expanded(child: field(_daily, ar ? 'أقصى ميزانية يومية' : 'Daily budget cap')), const SizedBox(width: 10), Expanded(child: field(_monthly, ar ? 'أقصى ميزانية شهرية' : 'Monthly budget cap'))]),

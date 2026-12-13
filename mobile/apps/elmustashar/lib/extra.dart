@@ -128,7 +128,7 @@ class _ProfileAutosaveState extends State<ProfileAutosave> {
 Widget _switch(AutoSaver s, String key, String title, String hint, {bool enabled = true}) => Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)),
-      child: SwitchListTile(value: s.values[key] == true, onChanged: enabled ? (v) => s.set(key, v, now: true) : null, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(hint, style: const TextStyle(fontSize: 12.5))),
+      child: Material(type: MaterialType.transparency, child: SwitchListTile(value: s.values[key] == true, onChanged: enabled ? (v) => s.set(key, v, now: true) : null, title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(hint, style: const TextStyle(fontSize: 12.5)))),
     );
 
 Widget _num(AutoSaver s, String key, String label, {String? hint, bool enabled = true}) => Padding(
@@ -166,13 +166,13 @@ class BookingSettings extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 10),
             decoration: BoxDecoration(color: otp ? const Color(0x1A1E9E5A) : const Color(0x0A000000), borderRadius: BorderRadius.circular(14), border: otp ? Border.all(color: const Color(0xFF1E9E5A)) : null),
             child: Column(children: [
-              SwitchListTile(
+              Material(type: MaterialType.transparency, child: SwitchListTile(
                 value: otp,
                 onChanged: write && linked ? (v) => s.set('requireBookingOtp', v, now: true) : null,
                 secondary: const Icon(Icons.verified_user_rounded, color: Color(0xFF1E9E5A)),
                 title: Text(_l('التأكد من هوية صاحب الحجز', 'Confirm who is booking'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(_l('هيوصل العميل كود على واتساب من رقمك، ومش هيقدر يحجز إلا بعد ما يكتبه.', "A code goes to the client's WhatsApp from your number. They can book only after typing it."), style: const TextStyle(fontSize: 12.5)),
-              ),
+              )),
               if (!linked) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(_l('اربط واتساب مكتبك الأول (إعدادات وربط الواتساب) علشان الكود يتبعت من رقمك.', 'Link your office WhatsApp first (WhatsApp settings) so the code goes out from your number.'), style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700))),
               if (otp) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(_l('العميل هيشوف: «هنبعتلك كود على الرقم ده».', 'Clients see: «We will send a code to this number.»'), style: const TextStyle(color: Color(0xFF0B5D34)))),
             ]),
@@ -439,10 +439,10 @@ class _CommentsState extends State<_Comments> {
       SavedChip(s),
       Text(_l('نصوص ثابتة فقط، بدون تكلفة.', 'Fixed texts only, no cost.'), style: const TextStyle(color: Color(0xFF55677A))),
       const SizedBox(height: 10),
-      Container(decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: SwitchListTile(value: s.values['publicReply'] == 'STAMP', onChanged: widget.write ? (v) => s.set('publicReply', v ? 'STAMP' : 'OFF', now: true) : null, title: Text(_l('رد علني على التعليق', 'Public reply to comments'), style: const TextStyle(fontWeight: FontWeight.w800)))),
+      Container(decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: Material(type: MaterialType.transparency, child: SwitchListTile(value: s.values['publicReply'] == 'STAMP', onChanged: widget.write ? (v) => s.set('publicReply', v ? 'STAMP' : 'OFF', now: true) : null, title: Text(_l('رد علني على التعليق', 'Public reply to comments'), style: const TextStyle(fontWeight: FontWeight.w800))))),
       if (s.values['publicReply'] == 'STAMP') Padding(padding: const EdgeInsets.only(top: 10), child: TextFormField(initialValue: '${s.values['stampText'] ?? ''}', maxLength: 300, enabled: widget.write, onChanged: (v) => s.set('stampText', v), decoration: InputDecoration(labelText: _l('نص الرد', 'Reply text')))),
       const SizedBox(height: 8),
-      Container(decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: SwitchListTile(value: s.values['dmEnabled'] == true, onChanged: widget.write ? (v) => s.set('dmEnabled', v, now: true) : null, title: Text(_l('رسالة خاصة لمن علّق', 'Private message to commenters'), style: const TextStyle(fontWeight: FontWeight.w800)))),
+      Container(decoration: BoxDecoration(color: const Color(0x0A000000), borderRadius: BorderRadius.circular(14)), child: Material(type: MaterialType.transparency, child: SwitchListTile(value: s.values['dmEnabled'] == true, onChanged: widget.write ? (v) => s.set('dmEnabled', v, now: true) : null, title: Text(_l('رسالة خاصة لمن علّق', 'Private message to commenters'), style: const TextStyle(fontWeight: FontWeight.w800))))),
     ]));
   }
 }

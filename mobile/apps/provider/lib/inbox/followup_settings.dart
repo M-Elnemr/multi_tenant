@@ -94,12 +94,12 @@ class _FollowUpSettingsScreenState extends State<FollowUpSettingsScreen> {
           : _error != null
               ? errorState(_error!, _load)
               : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-                  Card(child: SwitchListTile(
+                  Card(child: Material(type: MaterialType.transparency, child: SwitchListTile(
                     value: _enabled,
                     onChanged: _write ? (v) => setState(() => _enabled = v) : null,
                     title: Text(L('شغّل المتابعة التلقائية', 'Turn automatic follow-ups on'), style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(L('لو العميل سكت بعد ما سأل، المتجر يبعتله رسائل متابعة بعد المدد اللي تحددها. بتتحسب زي رسائل الذكاء.', 'If a customer goes quiet after asking, the shop sends follow-ups after the delays you set. They count like AI messages.')),
-                  )),
+                  ))),
                   TemplateSectionTitle(L('الرسائل (${_steps.length} من ٥)', 'Messages (${_steps.length} of 5)')),
                   for (var i = 0; i < _steps.length; i++) _stepCard(i, t),
                   if (_steps.isEmpty) templateEmpty(context, L('مفيش رسائل لسه. ضيف أول رسالة متابعة.', 'No messages yet. Add the first follow-up.'), icon: Icons.schedule_send_rounded),
