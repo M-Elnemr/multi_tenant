@@ -344,7 +344,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
         if (!isNew && ctx.can('product.delete')) ...[
           const SizedBox(width: 10),
           OutlinedButton(
-            style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFD14343)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), foregroundColor: const Color(0xFFD14343)),
             onPressed: _busy ? null : () async {
               if (!await confirm(context, isAr ? 'أرشفة المنتج؟' : 'Archive this product?') || !context.mounted) return;
               if (await run(context, () => ctx.api.delete('store/products/${widget.id}')) && context.mounted) Navigator.of(context).pop();

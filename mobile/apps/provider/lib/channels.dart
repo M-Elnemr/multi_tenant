@@ -526,7 +526,7 @@ class PostEditor extends StatelessWidget {
             if (!locked && ctx.canWrite('marketing')) Row(children: [
               Expanded(child: FilledButton.icon(onPressed: channels.isEmpty ? null : () async { if (await run(context, () async { await saveCaption(); await ctx.api.post('store/marketing/posts/$id/publish', {}); })) await reload(); }, icon: const Icon(Icons.send_rounded), label: Text(ar ? 'انشر الآن' : 'Post now'))),
               const SizedBox(width: 8),
-              OutlinedButton(onPressed: () async { if (await confirm(context, ar ? 'حذف المنشور؟' : 'Delete this post?') && context.mounted && await run(context, () => ctx.api.delete('store/marketing/posts/$id')) && context.mounted) Navigator.of(context).pop(); }, child: Text(ar ? 'حذف' : 'Delete')),
+              OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () async { if (await confirm(context, ar ? 'حذف المنشور؟' : 'Delete this post?') && context.mounted && await run(context, () => ctx.api.delete('store/marketing/posts/$id')) && context.mounted) Navigator.of(context).pop(); }, child: Text(ar ? 'حذف' : 'Delete')),
             ]),
           ]);
         },

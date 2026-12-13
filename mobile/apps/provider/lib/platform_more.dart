@@ -245,7 +245,7 @@ class _TaxonomyScreenState extends State<TaxonomyScreen> {
               if (reqs.isNotEmpty)
                 _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('📬 ${ar ? 'طلبات المتاجر' : 'Shops\' requests'} (${reqs.length})', style: const TextStyle(fontWeight: FontWeight.w900)),
-                  for (final r in reqs) ListTile(contentPadding: EdgeInsets.zero, title: Text('${r['name']}'), subtitle: Text('${r['shopName'] ?? ''}'), trailing: FilledButton.tonal(onPressed: () => _review(r), child: Text(ar ? 'مراجعة' : 'Review'))),
+                  for (final r in reqs) ListTile(contentPadding: EdgeInsets.zero, title: Text('${r['name']}'), subtitle: Text('${r['shopName'] ?? ''}'), trailing: FilledButton.tonal(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => _review(r), child: Text(ar ? 'مراجعة' : 'Review'))),
                 ])),
               TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: ar ? 'بحث' : 'Search'), onChanged: (v) => setState(() => _filter = v)),
               const SizedBox(height: 10),
@@ -674,13 +674,13 @@ class WalletScreen extends StatelessWidget {
           if (r['phone'] != null) TextButton.icon(onPressed: () => dial('${r['phone']}'), icon: const Icon(Icons.call_rounded, size: 18), label: Text('${r['phone']}', textDirection: TextDirection.ltr)),
           if ('${r['status']}' == 'PENDING')
             Row(children: [
-              FilledButton(onPressed: () async {
+              FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () async {
                 final note = await _ask(context, ar ? 'ملاحظة (اختياري)' : 'Note (optional)');
                 if (note == null || !context.mounted) return;
                 if (await run(context, () async { await api.post('platform/wallet/topups/${r['id']}', {'approve': true, 'adminNote': note.isEmpty ? null : note}); })) await reload();
               }, child: Text(ar ? 'قبول' : 'Approve')),
               const SizedBox(width: 8),
-              OutlinedButton(onPressed: () async {
+              OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () async {
                 final note = await _ask(context, ar ? 'سبب الرفض (اختياري)' : 'Reason (optional)');
                 if (note == null || !context.mounted) return;
                 if (await run(context, () async { await api.post('platform/wallet/topups/${r['id']}', {'approve': false, 'adminNote': note.isEmpty ? null : note}); })) await reload();
@@ -900,7 +900,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                   }
                 }, child: Text(ar ? 'تأكيد وتشغيل' : 'Confirm and turn on'))),
                 const SizedBox(width: 8),
-                OutlinedButton(onPressed: () => setState(() => _setup = null), child: Text(ar ? 'إلغاء' : 'Cancel')),
+                OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => setState(() => _setup = null), child: Text(ar ? 'إلغاء' : 'Cancel')),
               ]),
             ],
             if (on) OutlinedButton(

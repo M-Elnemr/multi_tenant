@@ -293,7 +293,7 @@ class _DnsSetupPanelState extends State<DnsSetupPanel> {
           ),
         if (_error != null) Text(errorText(_error!), style: const TextStyle(color: Color(0xFFB71C1C))),
         Row(children: [
-          FilledButton.tonalIcon(onPressed: _busy ? null : _check, icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh_rounded), label: Text(ar ? 'افحص مجددًا' : 'Check again')),
+          FilledButton.tonalIcon(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: _busy ? null : _check, icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh_rounded), label: Text(ar ? 'افحص مجددًا' : 'Check again')),
           const SizedBox(width: 8),
           Expanded(child: Text(ar ? 'نعيد الفحص كل 15 ثانية' : 'We re-check every 15 seconds', style: const TextStyle(fontSize: 12, color: Color(0xFF8A99AA)))),
         ]),

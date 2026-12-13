@@ -86,7 +86,7 @@ class _CatalogPageState extends State<CatalogPage> {
         Row(children: [
           TextButton(onPressed: () => setM(() { colors.clear(); sizes.clear(); }), child: Text(s.ar ? 'مسح' : 'Clear')),
           const Spacer(),
-          FilledButton(onPressed: () { Navigator.of(ctx).pop(); _load(reset: true); }, child: Text(s.ar ? 'عرض النتائج' : 'Show results')),
+          FilledButton(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () { Navigator.of(ctx).pop(); _load(reset: true); }, child: Text(s.ar ? 'عرض النتائج' : 'Show results')),
         ]),
       ])));
     }));

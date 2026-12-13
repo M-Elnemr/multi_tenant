@@ -418,7 +418,7 @@ class _OfferFormPageState extends State<OfferFormPage> {
       ]),
       bottomNavigationBar: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 10), child: Row(children: [
         Expanded(child: FilledButton(onPressed: busy ? null : () => _save(), child: busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(widget.initial != null ? (ar ? 'حفظ' : 'Save') : type == 'COUPON' ? (ar ? 'إنشاء الكوبون' : 'Create coupon') : (ar ? 'تشغيل العرض' : 'Launch offer')))),
-        if (type != 'COUPON' && widget.initial == null) ...[const SizedBox(width: 10), OutlinedButton(onPressed: busy ? null : () => _save(draft: true), child: Text(ar ? 'مسودة' : 'Draft'))],
+        if (type != 'COUPON' && widget.initial == null) ...[const SizedBox(width: 10), OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: busy ? null : () => _save(draft: true), child: Text(ar ? 'مسودة' : 'Draft'))],
       ]))),
     );
   }

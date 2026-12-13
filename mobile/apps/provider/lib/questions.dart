@@ -182,7 +182,7 @@ class _QuestionDetailState extends State<QuestionDetail> {
                 Row(children: [
                   Expanded(child: FilledButton(onPressed: _busy ? null : () => _act(() async { await widget.ctx.api.post('store/ai/questions/${widget.id}/answer', {'answer': _answer.text}); _answer.clear(); }), child: Text(ar ? 'ابعت الإجابة للعميل' : 'Send the answer to the customer'))),
                   const SizedBox(width: 8),
-                  OutlinedButton(onPressed: _busy ? null : () => _act(() async { await widget.ctx.api.post('store/ai/questions/${widget.id}/dismiss', {}); if (context.mounted) Navigator.of(context).pop(); }), child: Text(ar ? 'تجاهل' : 'Dismiss')),
+                  OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: _busy ? null : () => _act(() async { await widget.ctx.api.post('store/ai/questions/${widget.id}/dismiss', {}); if (context.mounted) Navigator.of(context).pop(); }), child: Text(ar ? 'تجاهل' : 'Dismiss')),
                 ]),
               ],
               if (q['status'] == 'ANSWERED') ...[

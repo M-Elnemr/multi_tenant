@@ -395,7 +395,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           Row(children: [
             Expanded(child: TextField(controller: all, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: mode == 'add' ? (ar ? 'نفس الكمية للكل' : 'Same quantity for all') : (ar ? 'اضبط الكل على' : 'Set all to'), isDense: true))),
             const SizedBox(width: 8),
-            OutlinedButton(onPressed: () => set(() { for (final q in qty.values) { q.text = all.text.trim(); } }), child: Text(ar ? 'تطبيق' : 'Apply')),
+            OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => set(() { for (final q in qty.values) { q.text = all.text.trim(); } }), child: Text(ar ? 'تطبيق' : 'Apply')),
           ]),
           const SizedBox(height: 8),
           Expanded(child: ListView(children: [

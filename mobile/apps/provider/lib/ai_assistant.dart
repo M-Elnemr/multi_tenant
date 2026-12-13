@@ -153,7 +153,7 @@ class _EvolutionCardState extends State<EvolutionCard> {
           Row(children: [
             Expanded(child: TextField(controller: _number, keyboardType: TextInputType.phone, textDirection: TextDirection.ltr, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: ar ? 'ابعت رسالة تجريبية إلى (مع كود الدولة)' : 'Send a test message to (with country code)', hintText: '201012345678', isDense: true))),
             const SizedBox(width: 8),
-            FilledButton.tonal(onPressed: _number.text.replaceAll(RegExp(r'\D'), '').length < 8 ? null : _test, child: Text(ar ? 'ابعت' : 'Send')),
+            FilledButton.tonal(style: FilledButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: _number.text.replaceAll(RegExp(r'\D'), '').length < 8 ? null : _test, child: Text(ar ? 'ابعت' : 'Send')),
           ]),
         ],
       ],
