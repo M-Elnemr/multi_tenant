@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:platform_core/platform_core.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'billing_ui.dart';
@@ -208,10 +209,24 @@ class _DnsSetupPanelState extends State<DnsSetupPanel> {
   bool _busy = false;
   Object? _error;
   Timer? _timer;
+  Map<String, dynamic>? _auto;   // one-click DNS setup (Domain Connect) or a link to the DNS host's screen
+
+  Future<void> _loadAuto() async {
+    try {
+      final a = Map<String, dynamic>.from(await widget.api.get('tenant/domains/${widget.id}/auto-connect') as Map);
+      if (mounted) setState(() => _auto = a);
+    } catch (_) {}
+  }
+
+  Future<void> _open(Object? url) async {
+    final u = Uri.tryParse('$url');
+    if (u != null) await launchUrl(u, mode: LaunchMode.externalApplication);
+  }
 
   @override
   void initState() {
     super.initState();
+    _loadAuto();
     _check();
     _timer = Timer.periodic(const Duration(seconds: 15), (_) => _check());
   }
@@ -266,6 +281,21 @@ class _DnsSetupPanelState extends State<DnsSetupPanel> {
       padding: const EdgeInsets.only(top: 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [step(1, ar ? 'أضف نطاقك' : 'Add domain', false, true), step(2, ar ? 'أضف سجلات DNS' : 'Add DNS records', !verifyOk, verifyOk), step(3, ar ? 'نتحقق ونفعّل HTTPS' : 'We verify + HTTPS', verifyOk, false)]),
+        if (_auto?['supported'] == true && _auto?['applyUrl'] != null)
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: const Color(0xFFE5F0F8), borderRadius: BorderRadius.circular(14)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(ar ? 'ربط تلقائي' : 'Connect automatically', style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(ar ? 'نطاقك عند ${_auto?['provider']}. اضغط الزر ووافق على التغيير هناك مرة واحدة، ونضيف لك السجلات الثلاثة.' : 'Your domain is at ${_auto?['provider']}. Press the button, approve the change there once, and we add the three records for you.', style: const TextStyle(fontSize: 12.5)),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: () => _open(_auto?['applyUrl']), child: Text(ar ? 'اربط تلقائيًا' : 'Connect automatically')),
+            ]),
+          )
+        else if (_auto?['controlPanelUrl'] != null)
+          Padding(padding: const EdgeInsets.only(top: 10), child: OutlinedButton(onPressed: () => _open(_auto?['controlPanelUrl']), child: Text(ar ? 'افتح إعدادات DNS لهذا النطاق' : 'Open the DNS screen for this domain'))),
         const SizedBox(height: 10),
         Text(ar ? 'ادخل على موقع مزوّد النطاق (GoDaddy أو Namecheap أو Cloudflare ...) وافتح إعدادات DNS وأضف السجلات التالية. اضغط على أيقونة النسخ والصق كل قيمة كما هي.' : 'Open your domain provider (GoDaddy, Namecheap, Cloudflare...), go to DNS settings and add the records below. Tap the copy icon and paste each value exactly.', style: const TextStyle(color: Color(0xFF4A5B6C), fontSize: 13)),
         const SizedBox(height: 8),

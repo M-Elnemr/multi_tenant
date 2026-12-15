@@ -65,4 +65,16 @@ class DomainCheckIntegrationTest extends IntegrationTestBase {
         Tenant other = onboard("STORE");
         onHost(other.host(), other.access(), "GET", "/api/v1/tenant/domains/" + id + "/check", null).andExpect(status().isNotFound());
     }
+
+    @Test
+    void autoConnectSaysNotSupportedForUnknownDnsHostsAndHidesOtherTenantsDomains() throws Exception {
+        Tenant shop = onboard("STORE");
+        String host = "ac" + uniq() + ".com";
+        String id = JsonPath.read(onHost(shop.host(), shop.access(), "POST", "/api/v1/tenant/domains", "{\"host\":\"" + host + "\"}").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
+        // no _domainconnect record at this domain: the page keeps the manual records
+        onHost(shop.host(), shop.access(), "GET", "/api/v1/tenant/domains/" + id + "/auto-connect", null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.supported").value(false)).andExpect(jsonPath("$.applyUrl").doesNotExist());
+        Tenant other = onboard("STORE");
+        onHost(other.host(), other.access(), "GET", "/api/v1/tenant/domains/" + id + "/auto-connect", null).andExpect(status().isNotFound());
+    }
 }

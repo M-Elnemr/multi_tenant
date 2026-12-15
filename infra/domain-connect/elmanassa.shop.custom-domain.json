@@ -1,0 +1,18 @@
+{
+  "providerId": "elmanassa.shop",
+  "providerName": "Elmanassa",
+  "serviceId": "custom-domain",
+  "serviceName": "Connect your shop's own domain",
+  "version": 1,
+  "logoUrl": "https://elmanassa.shop/brand/icon-512.png",
+  "description": "Points a shop's own domain at its Elmanassa store: a verification TXT record, the root A record and the www CNAME.",
+  "variableDescription": "TXTNAME: the verification record name relative to the domain. TOKEN: the verification value. IP: the platform server IPv4 address. EDGE: the platform edge host name.",
+  "syncPubKeyDomain": "elmanassa.shop",
+  "syncRedirectDomain": "elmanassa.shop",
+  "hostRequired": false,
+  "records": [
+    { "type": "TXT",   "host": "%TXTNAME%", "data": "%TOKEN%", "ttl": 600, "txtConflictMatchingMode": "None" },
+    { "type": "A",     "host": "@",         "pointsTo": "%IP%",   "ttl": 600 },
+    { "type": "CNAME", "host": "www",       "pointsTo": "%EDGE%", "ttl": 600 }
+  ]
+}

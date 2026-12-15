@@ -30,6 +30,14 @@ public class StoreDomainsController {
         this.orders = orders;
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.domains.registrar.enabled:false}")
+    private boolean registrarEnabled;
+
+    /** Whether buying a domain is open on this server: the dashboard hides the "buy" tab when it is not. */
+    @GetMapping("/enabled")
+    @PreAuthorize("hasAuthority('domains.purchase') or hasAuthority('domain.read') or hasAuthority('domain.manage')")
+    public Map<String, Object> enabled() { return Map.of("enabled", registrarEnabled); }
+
     private static UUID user(Authentication a) { return (UUID) a.getPrincipal(); }
 
     @GetMapping("/search")

@@ -25,7 +25,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class DomainController {
     private final DomainService service;
 
-    public DomainController(DomainService service) { this.service = service; }
+    private final DomainConnectService connect;
+
+    public DomainController(DomainService service, DomainConnectService connect) { this.service = service; this.connect = connect; }
 
     public record AddDomainRequest(@NotBlank String host) {}
 
@@ -52,6 +54,25 @@ public class DomainController {
     @PreAuthorize("hasAuthority('domain.manage') or hasAuthority('domain.read')")
     public Map<String, Object> check(@PathVariable UUID id) {
         return service.check(TenantContext.require().id(), id);
+    }
+
+    /** One-click DNS setup: whether this domain's DNS host supports Domain Connect, the signed apply link, and a link to its DNS screen as a fallback. */
+    @GetMapping("/{id}/auto-connect")
+    @PreAuthorize("hasAuthority('domain.manage')")
+    public Map<String, Object> autoConnect(@PathVariable UUID id) {
+        UUID tenant = TenantContext.require().id();
+        TenantDomain d = service.get(tenant, id).orElseThrow(() -> com.platform.shared.BusinessException.notFound("RESOURCE_NOT_FOUND", "Domain not found"));
+        String back = service.list(tenant).stream().filter(x -> x.getKind() == TenantDomain.Kind.SUBDOMAIN && x.isVerified()).findFirst()
+                .map(x -> "https://" + x.getHost() + "/dashboard/domains").orElse(null);
+        DomainConnectService.Link l = connect.link(d, back);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("supported", l.supported());
+        m.put("provider", l.providerName());
+        m.put("applyUrl", l.applyUrl());
+        m.put("controlPanelUrl", l.controlPanelUrl());
+        m.put("width", l.width());
+        m.put("height", l.height());
+        return m;
     }
 
     @PostMapping("/{id}/primary")

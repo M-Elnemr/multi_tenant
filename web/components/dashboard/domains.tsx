@@ -33,6 +33,8 @@ export default function DomainsPage() {
   const [detailsFor, setDetailsFor] = useState<Domain | null>(null);
   const { data, loading, reload, error } = useApi<Domain[]>("tenant/domains");
   const orders = useApi<OrderListItem[]>("store/domains/orders");
+  const selling = useApi<{ enabled: boolean }>("store/domains/enabled");
+  const canBuy = selling.data?.enabled === true;
   const [tab, setTab] = useSection(["my", "buy"] as const, "my");
   const [host, setHost] = useState("");
   const add = useAction(async () => { await api("tenant/domains", { body: { host } }); setHost(""); await reload(); });
@@ -55,9 +57,9 @@ export default function DomainsPage() {
         { label: t("domainBuy.kpiPending"), value: domainsPending + ordersAwaitingDomain},
         { label: t("domainBuy.kpiExpiring"), value: expiringSoon},
       ]} eyebrow={t("nav.settings")} title={t("domains.title")} subtitle={t("domains.subtitle")} />
-      <div className="mb-5"><Tabs tabs={[{ key: "my", label: t("domainBuy.tabMy") }, { key: "buy", label: t("domainBuy.tabBuy") }]} value={tab} onChange={setTab} /></div>
+      <div className="mb-5"><Tabs tabs={canBuy ? [{ key: "my", label: t("domainBuy.tabMy") }, { key: "buy", label: t("domainBuy.tabBuy") }] : [{ key: "my", label: t("domainBuy.tabMy") }]} value={canBuy ? tab : "my"} onChange={setTab} /></div>
 
-      {tab === "buy" ? (
+      {canBuy && tab === "buy" ? (
         <FindDomainScreen onOrdered={() => { setTab("my"); void reload(); void orders.reload(); toast(t("domainBuy.ordered")); }} />
       ) : (
         <>
