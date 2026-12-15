@@ -48,7 +48,7 @@ public class MetaOAuthService {
     private final String configId;   // "Facebook Login for Business" apps choose permissions in a configuration instead of a scope list
 
     public MetaOAuthService(JdbcClient jdbc, MetaGraph graph, TokenCrypto crypto, MetaChannelService channels, com.platform.marketing.AdsService ads, com.platform.integrations.IntegrationService integrations, @Value("${app.meta.app-id:}") String appId,
-                            @Value("${app.meta.app-secret:}") String appSecret, @Value("${app.platform.root-domain}") String rootDomain, @Value("${app.meta.graph-version:v21.0}") String graphVersion,
+                            @Value("${app.meta.app-secret:}") String appSecret, @Value("${app.platform.root-domain}") String rootDomain, @Value("${app.meta.graph-version:v24.0}") String graphVersion,
                             @Value("${app.meta.login-config-id:}") String loginConfigId) {
         this.jdbc = jdbc;
         this.graph = graph;

@@ -17,7 +17,7 @@ public class HttpMetaGraph implements MetaGraph {
     private final String base;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
 
-    public HttpMetaGraph(@Value("${app.meta.graph-url:https://graph.facebook.com}") String url, @Value("${app.meta.graph-version:v21.0}") String version) {
+    public HttpMetaGraph(@Value("${app.meta.graph-url:https://graph.facebook.com}") String url, @Value("${app.meta.graph-version:v24.0}") String version) {
         this.base = url + "/" + version + "/";
     }
 

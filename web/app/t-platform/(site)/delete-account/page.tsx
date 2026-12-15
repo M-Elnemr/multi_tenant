@@ -36,6 +36,15 @@ export default async function DeleteAccount() {
       </section>
 
       <section className="mt-8">
+        <h2 className="text-lg font-bold text-ink">{ar ? "بيانات فيسبوك وإنستجرام وواتساب" : "Facebook, Instagram and WhatsApp data"}</h2>
+        <ol className="mt-2 list-decimal space-y-1 ps-6 leading-7 text-slate-700">
+          {ar
+            ? <><li>من لوحة المتجر افتح «الذكاء الاصطناعي ← القنوات» واضغط «فصل» على الصفحة أو الحساب: يُحذف رمز الوصول المحفوظ ويتوقف استلام رسائله.</li><li>لحذف المحادثات والتعليقات المحفوظة راسلنا على البريد أدناه من بريد حسابك، ونحذفها خلال 30 يومًا كحدّ أقصى.</li><li>يمكنك أيضًا إزالة التطبيق من إعدادات فيسبوك ← التطبيقات والمواقع.</li></>
+            : <><li>In the shop dashboard open AI → Channels and press Disconnect on the Page or account: the stored access token is deleted and we stop receiving its messages.</li><li>To delete the saved conversations and comments, email us below from your account address and we delete them within 30 days at most.</li><li>You can also remove the app in Facebook Settings → Apps and Websites.</li></>}
+        </ol>
+      </section>
+
+      <section className="mt-8">
         <h2 className="text-lg font-bold text-ink">{ar ? "المرضى وأصحاب المتاجر والعيادات" : "Patients, shop and clinic owners"}</h2>
         <p className="mt-2 leading-7 text-slate-700">
           {ar

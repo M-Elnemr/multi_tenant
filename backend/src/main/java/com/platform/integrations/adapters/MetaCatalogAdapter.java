@@ -27,7 +27,7 @@ public class MetaCatalogAdapter implements ChannelAdapter {
     private static final Pattern NUMBER = Pattern.compile("(\\d+(?:[.,]\\d+)?)");
     private final String graphVersion;
 
-    public MetaCatalogAdapter(@Value("${app.meta.graph-version:v21.0}") String graphVersion) { this.graphVersion = graphVersion; }
+    public MetaCatalogAdapter(@Value("${app.meta.graph-version:v24.0}") String graphVersion) { this.graphVersion = graphVersion; }
 
     @Override public String provider() { return "META_CATALOG"; }
 
