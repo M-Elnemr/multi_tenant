@@ -75,7 +75,7 @@ class DomainConnectServiceTest {
         String signed = raw.substring(0, cut);
         String sig = URLDecoder.decode(raw.substring(cut + 5, raw.lastIndexOf("&key=")), StandardCharsets.UTF_8);
         assertThat(raw).endsWith("&key=_dck1");
-        assertThat(signed).startsWith("domain=example.com&TXTNAME=_platform-verify&TOKEN=tok123&IP=203.0.113.7&EDGE=edge.elmanassa.shop&redirect_uri=https%3A%2F%2Fshop.elmanassa.shop%2Fdashboard%2Fdomains");
+        assertThat(signed).startsWith("domain=example.com&TOKEN=tok123&IP=203.0.113.7&EDGE=edge.elmanassa.shop&redirect_uri=https%3A%2F%2Fshop.elmanassa.shop%2Fdashboard%2Fdomains");
         Signature v = Signature.getInstance("SHA256withRSA");
         v.initVerify(kp.getPublic());
         v.update(signed.getBytes(StandardCharsets.UTF_8));
@@ -83,9 +83,8 @@ class DomainConnectServiceTest {
     }
 
     @Test
-    void wwwDomainGetsTheVerificationNameOfTheWwwHost() {
-        String url = service(true, "203.0.113.7").link(domain("www.example.com"), null).applyUrl();
-        assertThat(url).contains("TXTNAME=_platform-verify.www&").doesNotContain("redirect_uri");
+    void noRedirectParameterWhenNoneIsGiven() {
+        assertThat(service(true, "203.0.113.7").link(domain("example.com"), null).applyUrl()).doesNotContain("redirect_uri").contains("TOKEN=tok123");
     }
 
     @Test
@@ -99,6 +98,7 @@ class DomainConnectServiceTest {
         assertThat(service(false, "203.0.113.7").link(domain("example.com"), null).supported()).isFalse();
         assertThat(service(true, "").link(domain("example.com"), null).supported()).isFalse();   // a root domain needs the server address
         assertThat(service(true, "203.0.113.7").link(domain("shop.example.com"), null).supported()).isFalse();   // the template fits root domains only
+        assertThat(service(true, "203.0.113.7").link(domain("www.example.com"), null).supported()).isFalse();
     }
 
     @Test

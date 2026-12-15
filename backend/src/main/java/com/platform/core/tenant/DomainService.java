@@ -20,6 +20,12 @@ public class DomainService {
     private static final Pattern HOST = Pattern.compile("^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$");
     private static final SecureRandom RANDOM = new SecureRandom();
     public static final String TXT_PREFIX = "_platform-verify.";
+    /** The Domain Connect template writes the proof with this fixed prefix (templates may not use a bare variable as a whole value); the hand-made record is the bare token. */
+    public static final String TXT_VALUE_PREFIX = "elmanassa-verify=";
+
+    static boolean proves(List<String> found, String token) {
+        return token != null && (found.contains(token) || found.contains(TXT_VALUE_PREFIX + token));
+    }
 
     private final TenantDomainRepository domains;
     private final TenantRepository tenants;
@@ -148,7 +154,7 @@ public class DomainService {
                 String purpose = "TXT".equals(i.type()) ? "VERIFY" : i.name().startsWith("www.") ? "WWW" : "ROOT";
                 if ("TXT".equals(i.type())) {
                     found = dns.txtRecords(i.name());
-                    if (found.contains(i.value())) status = "OK";
+                    if (proves(found, i.value())) status = "OK";
                     else if (!dns.cnames(i.name()).isEmpty()) { status = "WRONG"; found = dns.cnames(i.name()); hint = "CNAME_INSTEAD_OF_TXT"; }
                     else if (!found.isEmpty()) { status = "WRONG"; hint = "WRONG_VALUE"; }
                     else status = "MISSING";
@@ -201,7 +207,7 @@ public class DomainService {
 
     private void tryVerify(TenantDomain d) {
         if (d.isVerified() || d.getKind() != TenantDomain.Kind.CUSTOM) return;
-        if (dns.txtRecords(TXT_PREFIX + d.getHost()).contains(d.getVerificationToken())) {
+        if (proves(dns.txtRecords(TXT_PREFIX + d.getHost()), d.getVerificationToken())) {
             d.setVerified(true);
             d.setVerifiedAt(Instant.now());
             d.setSslStatus("ISSUING"); // Caddy on-demand TLS issues the cert on first request

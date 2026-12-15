@@ -11,7 +11,7 @@ Backend: `core/tenant/DomainConnectService`, endpoint `GET /api/v1/tenant/domain
    ```
 2. **Publish the public key** in DNS of `elmanassa.shop` (GoDaddy): one TXT record per printed line, all with host `_dck1`
    (value `p=1,a=RS256,d=...`, `p=2,...`). Check with `dig +short TXT _dck1.elmanassa.shop`.
-3. **Submit the template** `elmanassa.shop.custom-domain.json` as a pull request to https://github.com/Domain-Connect/Templates
+3. **Submit the template** (root domains only; it writes `_platform-verify` TXT `elmanassa-verify=<token>`, the root A record and the www CNAME; the backend accepts that prefixed value as well as the bare token) `elmanassa.shop.custom-domain.json` as a pull request to https://github.com/Domain-Connect/Templates
    (file name `<providerId>.<serviceId>.json`) and ask GoDaddy to onboard it (their review time is not under our control; sandbox testing is documented in that repo).
 4. **Configure the server**: `DOMAINCONNECT_ENABLED=true`, `DOMAINCONNECT_PROVIDER_ID=elmanassa.shop`, `DOMAINCONNECT_KEY_FILE=<path in the container>`,
    and make sure `PLATFORM_EDGE_IP` is set (a root domain needs an A record). Mount the key file read-only into the backend container.

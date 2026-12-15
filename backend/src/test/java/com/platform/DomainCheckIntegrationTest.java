@@ -77,4 +77,15 @@ class DomainCheckIntegrationTest extends IntegrationTestBase {
         Tenant other = onboard("STORE");
         onHost(other.host(), other.access(), "GET", "/api/v1/tenant/domains/" + id + "/auto-connect", null).andExpect(status().isNotFound());
     }
+
+    @Test
+    void theDomainConnectTemplatesPrefixedTxtValueVerifiesTheDomainToo() throws Exception {
+        Tenant shop = onboard("STORE");
+        String host = "dc" + uniq() + ".com";
+        String created = onHost(shop.host(), shop.access(), "POST", "/api/v1/tenant/domains", "{\"host\":\"" + host + "\"}").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+        String token = JsonPath.read(created, "$.dnsInstructions[0].value");
+        TXT.put("_platform-verify." + host, List.of("elmanassa-verify=" + token));
+        onHost(shop.host(), shop.access(), "GET", "/api/v1/tenant/domains/" + id + "/check", null).andExpect(jsonPath("$.verified").value(true)).andExpect(jsonPath("$.records[0].status").value("OK"));
+    }
 }

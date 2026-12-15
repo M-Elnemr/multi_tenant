@@ -62,8 +62,7 @@ public class DomainController {
     public Map<String, Object> autoConnect(@PathVariable UUID id) {
         UUID tenant = TenantContext.require().id();
         TenantDomain d = service.get(tenant, id).orElseThrow(() -> com.platform.shared.BusinessException.notFound("RESOURCE_NOT_FOUND", "Domain not found"));
-        String back = service.list(tenant).stream().filter(x -> x.getKind() == TenantDomain.Kind.SUBDOMAIN && x.isVerified()).findFirst()
-                .map(x -> "https://" + x.getHost() + "/dashboard/domains").orElse(null);
+        String back = null;   // the template has no redirect: the provider closes its window and this page notices the records
         DomainConnectService.Link l = connect.link(d, back);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("supported", l.supported());

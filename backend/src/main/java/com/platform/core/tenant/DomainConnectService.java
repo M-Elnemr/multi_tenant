@@ -95,8 +95,8 @@ public class DomainConnectService {
             if (found.isEmpty()) return Link.NONE;
             Settings s = found.get();
             String panel = controlPanel(s, root);
-            // The template writes the root A record and the www CNAME, so it only fits a root domain (or its www); a root domain needs the server IP.
-            boolean fits = (host.equals(root) || host.equals("www." + root)) && !edgeIp.isEmpty();
+            // The template writes the root A record and the www CNAME, so it only fits a root domain; a root domain needs the server IP.
+            boolean fits = host.equals(root) && !edgeIp.isEmpty();
             if (!configured() || !fits || s.urlSyncUX() == null || !templateKnown(s)) return new Link(false, s.providerName(), null, panel, s.width(), s.height());
             return new Link(true, s.providerName(), applyUrl(s, d, root, redirectUri), panel, s.width(), s.height());
         } catch (RuntimeException e) {
@@ -150,16 +150,12 @@ public class DomainConnectService {
     // ---- apply link ------------------------------------------------------------------------------------------------------------------
 
     String applyUrl(Settings s, TenantDomain d, String root, String redirectUri) {
-        String host = d.getHost();
-        String txtName = DomainService.TXT_PREFIX.substring(0, DomainService.TXT_PREFIX.length() - 1);   // "_platform-verify"
-        String txtHost = host.equals(root) ? txtName : txtName + "." + host.substring(0, host.length() - root.length() - 1);
         Map<String, String> q = new LinkedHashMap<>();
         q.put("domain", root);
-        q.put("TXTNAME", txtHost);
         q.put("TOKEN", d.getVerificationToken());
         q.put("IP", edgeIp);
         q.put("EDGE", props.edgeHost());
-        if (redirectUri != null && !redirectUri.isBlank()) q.put("redirect_uri", redirectUri);
+        if (redirectUri != null && !redirectUri.isBlank()) q.put("redirect_uri", redirectUri);   // the template only allows it when it names syncRedirectDomain
         q.put("state", String.valueOf(d.getId()));
         String query = encode(q);
         String sig = sign(query);
