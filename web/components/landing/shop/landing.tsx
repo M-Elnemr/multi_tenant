@@ -250,6 +250,7 @@ export async function ShopLanding() {
 
       <div className="lp-dark">
         <LandingFooter brand={t("brand.name")} tag={c.footer.tag} copyright={t("brand.name")}
+          legal={<><p dir="ltr">Lazy shop ai solutions (LLC) · Commercial register no. 28141 · Building 5, Governorate Street, Masaken Ta&apos;awuniya, Second floor, Zagazig, Sharqia, 44511, Egypt</p><p dir="rtl">حلول الذكاء الاصطناعي للمتاجر الكسولة (Lazy shop ai solutions) · سجل تجاري رقم ٢٨١٤١ · الزقازيق، الشرقية، مصر</p></>}
           cols={[
             { title: c.footer.product, links: [{ href: "#demo", label: c.nav.demo }, { href: "#features", label: c.nav.features }, { href: "/pricing", label: c.nav.pricing }, { href: register, label: c.nav.cta }] },
             { title: c.footer.company, links: [{ href: "/tabib", label: c.footer.clinics }, { href: "/mohami", label: c.footer.lawyers }, { href: "/login", label: c.nav.login }, { href: "/privacy", label: c.footer.privacy }, { href: "/delete-account", label: c.footer.deleteAccount }] },

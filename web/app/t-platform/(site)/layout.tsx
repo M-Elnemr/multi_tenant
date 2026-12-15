@@ -35,6 +35,10 @@ export default async function PlatformLayout({ children }: { children: React.Rea
           </nav>
           <p className="text-sm text-slate-400">© {new Date().getFullYear()} {t("brand.name")}</p>
         </div>
+        <div className="border-t border-slate-100 px-4 py-3 text-center text-xs leading-5 text-slate-500">
+          <p dir="ltr">Lazy shop ai solutions (LLC) · Commercial register no. 28141 · Building 5, Governorate Street, Masaken Ta&apos;awuniya, Second floor, Zagazig, Sharqia, 44511, Egypt</p>
+          <p dir="rtl">حلول الذكاء الاصطناعي للمتاجر الكسولة (Lazy shop ai solutions) · سجل تجاري رقم ٢٨١٤١ · الزقازيق، الشرقية، مصر</p>
+        </div>
       </footer>
     </div>
   );

@@ -30,7 +30,7 @@ export function Head({ eyebrow, title, sub, center = false, className = "" }: { 
   );
 }
 
-export function LandingFooter({ brand, tag, cols, copyright, logo }: { brand: string; tag: string; cols: { title: string; links: { href: string; label: string }[] }[]; copyright: string; logo?: string }) {
+export function LandingFooter({ brand, tag, cols, copyright, logo, legal }: { brand: string; tag: string; cols: { title: string; links: { href: string; label: string }[] }[]; copyright: string; logo?: string; legal?: React.ReactNode }) {
   return (
     <footer className="lp-footer">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(2,1fr)]">
@@ -47,7 +47,10 @@ export function LandingFooter({ brand, tag, cols, copyright, logo }: { brand: st
           </nav>
         ))}
       </div>
-      <div className="border-t border-current/10"><p className="mx-auto max-w-7xl px-4 py-6 text-xs opacity-50 sm:px-6">© {new Date().getFullYear()} {copyright}</p></div>
+      <div className="border-t border-current/10">
+        {legal && <div className="mx-auto max-w-7xl px-4 pt-6 text-xs leading-5 opacity-60 sm:px-6">{legal}</div>}
+        <p className="mx-auto max-w-7xl px-4 py-6 text-xs opacity-50 sm:px-6">© {new Date().getFullYear()} {copyright}</p>
+      </div>
     </footer>
   );
 }
