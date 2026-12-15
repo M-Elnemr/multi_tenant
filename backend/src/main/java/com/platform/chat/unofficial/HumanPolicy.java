@@ -31,12 +31,6 @@ public final class HumanPolicy {
                           int typingMsPerChar, int typingBaseMinMs, int typingBaseMaxMs, int typingCapMs,
                           int ownerReplyMinutes, int maxContactAgeDays, int sameContactDays, int minMessages) {}
 
-    /** Messenger / Instagram manual style: 40-120 s log-normal gap + jitter, break of 4-12 min every 8-15 messages, 25 per hour, warm-up ramp to 80 a day, 09:00-21:00. */
-    public static Profile manualDefaults() {
-        return new Profile("manual-style", true, 40, 120, 15, 8, 15, 4 * 60, 12 * 60, 25, 80, new int[] {10, 15, 20, 30, 40, 50}, 9, 21,
-                500, 1, 3, 3, 40, 2000, 6000, 0, 10, 180, 30, 2);
-    }
-
     /** WhatsApp own number: the owner's random 5-15 s gap, NO hourly or daily cap, a 1-3 min break every 40-80 messages, no active-hours window (quiet hours are separate). */
     public static Profile whatsappDefaults() {
         return new Profile("whatsapp", false, 5, 15, 0, 40, 80, 60, 180, 0, 0, new int[0], 0, 0,

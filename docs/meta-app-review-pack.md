@@ -38,5 +38,5 @@ Not requested (not used): instagram_manage_insights, read_insights, leads_retrie
 ## Before recording (not verified live yet)
 Meta publishing (FB/IG/reels), ads and catalog paths have never been run against live Meta. Run each once with a test Page/IG/ad account (the app admin/tester roles work before approval) and fix anything that fails BEFORE recording.
 
-## Separate risk
-Production runs the unofficial IG/FB bridges (META_UNOFFICIAL_ENABLED=true, containers ig-bridge and fb-bridge). They use personal-account automation, which Meta's platform terms forbid. Keep them off the verified business and app, or turn them off, before applying.
+## Unofficial automation
+The unofficial Instagram/Facebook bridges (cookie/password sessions, hand-style sending, prospects) were removed from the code in this branch, with migration V154 deleting the stored logins. Redeploy and remove the `ig-bridge` and `fb-bridge` containers and volumes on the server before applying. The WhatsApp own-number mode (Evolution API) is a separate feature and was not touched.

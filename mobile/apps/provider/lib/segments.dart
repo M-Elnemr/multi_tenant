@@ -313,7 +313,7 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
 
   Future<void> _loadHistory() async {
     final r = await widget.ctx.api.get('store/broadcasts');
-    if (mounted) setState(() => _history = _maps(r is Map ? r['data'] : r).where((h) => h['kind'] != 'PROSPECTS').toList());
+    if (mounted) setState(() => _history = _maps(r is Map ? r['data'] : r).toList());
   }
 
   Future<void> _loadRecipients({bool more = false}) async {
@@ -436,12 +436,6 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
     return 0;
   }
 
-  Map<String, dynamic> _platInfo(String p) {
-    final v = (_top?['byPlatform'] as Map?)?[p];
-    return v is Map ? Map<String, dynamic>.from(v) : const {};
-  }
-
-  List<String> get _needsConnect => [for (final p in _plats) if (p != 'WHATSAPP' && _platInfo(p)['needsConnect'] == true) p];
 
   int _platformTotal(String p) {
     final v = (_top?['byPlatform'] as Map?)?[p];
@@ -466,7 +460,6 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
         'OUTSIDE_WINDOW' => ar ? 'خارج نافذة الرد (٢٤ ساعة)' : 'Outside the reply window (24 h)',
         'NO_OWN_NUMBER' => ar ? 'رقم المتجر مش مربوط' : 'Shop number not linked',
         'OPTED_OUT' => ar ? 'طلب إيقاف الرسائل' : 'Asked to stop messages',
-        'CONNECT_ACCOUNT' => ar ? 'اربط الحساب من لوحة التحكم' : 'Connect the account from the dashboard',
         'NO_PHONE' => ar ? 'مفيش رقم' : 'No phone number',
         _ => '$r',
       };
@@ -680,8 +673,6 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 6, children: [for (final p in _plats) Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: platformColor(p).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(platformIcon(p), size: 15, color: platformColor(p)), const SizedBox(width: 5), Text('${platformLabel(p, ar)}: ${_reachableOf(p)}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: platformColor(p)))]))]),
       const SizedBox(height: 10),
-      for (final p in _plats) if (p != 'WHATSAPP' && (_platInfo(p)['reachableNow'] != null || _platInfo(p)['reachableOld'] != null))
-        Padding(padding: const EdgeInsets.only(bottom: 2), child: Text(ar ? '${platformLabel(p, ar)}: ${_platInfo(p)['reachableNow'] ?? 0} دلوقتي · ${_platInfo(p)['reachableOld'] ?? 0} عملاء قدام' : '${platformLabel(p, ar)}: ${_platInfo(p)['reachableNow'] ?? 0} now · ${_platInfo(p)['reachableOld'] ?? 0} older contacts', style: TextStyle(fontSize: 12, color: t.muted))),
       kv(ar ? 'ينفع يوصلهم' : 'Reachable', '$_reachable'),
       kv(ar ? 'سعر الرسالة' : 'Per message', s.money(_price, cur)),
       kv(ar ? 'التكلفة' : 'Cost', s.money(_cost, cur)),
@@ -691,7 +682,6 @@ class _SegmentsScreenState extends State<SegmentsScreen> with WidgetsBindingObse
         Expanded(child: Text(ar ? 'اربط رقم واتساب المتجر عشان نوصل لعملاء واتساب.' : "Link the shop's WhatsApp number to reach WhatsApp customers.", style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700, fontSize: 12.5))),
         TextButton(onPressed: _openOwnNumber, child: Text(ar ? 'اربط' : 'Link')),
       ])),
-      if (_needsConnect.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(ar ? 'اربط حساب ${_needsConnect.map((p) => platformLabel(p, ar)).join(' و')} من لوحة التحكم على الموقع عشان نوصل للعملاء القدام.' : 'Connect the ${_needsConnect.map((p) => platformLabel(p, ar)).join(' and ')} account from the dashboard to reach older contacts.', style: const TextStyle(color: Color(0xFFB45309), fontWeight: FontWeight.w700, fontSize: 12.5))),
       if (low) Padding(padding: const EdgeInsets.only(top: 6), child: Text(ar ? 'الرصيد مش كفاية: المطلوب ${s.money(_cost, cur)} ورصيدك ${s.money(_balance, cur)}.' : 'Not enough credit: needs ${s.money(_cost, cur)}, you have ${s.money(_balance, cur)}.', style: const TextStyle(color: Color(0xFFB91C1C), fontWeight: FontWeight.w700))),
       const SizedBox(height: 10),
       FilledButton.icon(onPressed: canSend ? _send : null, icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_rounded), label: Text(ar ? 'ابعت لـ $_reachable عميل' : 'Send to $_reachable customers')),

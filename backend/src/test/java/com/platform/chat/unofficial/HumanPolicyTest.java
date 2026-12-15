@@ -13,7 +13,8 @@ import org.junit.jupiter.api.Test;
 
 /** The human-like rules of both profiles (Messenger / Instagram manual style, WhatsApp own number). Pure logic, no network, no database. */
 class HumanPolicyTest {
-    final HumanPolicy manual = new HumanPolicy(HumanPolicy.manualDefaults());
+    final HumanPolicy manual = new HumanPolicy(new HumanPolicy.Profile("strict", true, 40, 120, 15, 8, 15, 4 * 60, 12 * 60, 25, 80, new int[] {10, 15, 20, 30, 40, 50}, 9, 21,
+            500, 1, 3, 3, 40, 2000, 6000, 0, 10, 180, 30, 2));
     final HumanPolicy wa = new HumanPolicy(HumanPolicy.whatsappDefaults());
     final Random r = new Random(42);
 

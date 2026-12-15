@@ -120,7 +120,7 @@ Reply timelines in logs, SQL usage tables (per reply, per model, tokens), Microm
 |---|---|---|
 | Website chat widget | Built in (text, photos, voice, buttons) | Live |
 | WhatsApp | The owner's **own number** through Evolution API (no paid WhatsApp Cloud API unless the owner opts in) | Live |
-| Facebook Messenger and Instagram | Meta login (one click), Page and Instagram messaging, comments, bridge services for some flows | Live |
+| Facebook Messenger and Instagram | Meta login (one click), Page and Instagram messaging, comments | Live |
 | Meta Shop catalog | Auto-publish products to a Meta catalog | Deployed, mock-tested, **not verified on a real catalog** |
 | Telegram Business | Bot and business messages | Deployed, mock-tested, **needs bot token** |
 | X (Twitter) direct messages | OAuth 2.0 + PKCE, signed webhook | Deployed, mock-tested, **needs X API access** |
@@ -145,7 +145,7 @@ Tenants (search, filter by one or several business types, status, plan, pay requ
 | Mobile | Flutter: customer app, business (provider) apps, shared `platform_core` | `mobile/` (Android bundles in `release/`) |
 | Edge | Caddy with on-demand TLS behind a host nginx | `infra/caddy` |
 | Bridges | Facebook and Instagram bridge services, WhatsApp via Evolution API | `infra/` |
-| CI/CD | GitHub Actions: backend (tests + image to ghcr.io), web (lint, typecheck, image), bridges, Caddy, mobile | `.github/workflows` |
+| CI/CD | GitHub Actions: backend (tests + image to ghcr.io), web (lint, typecheck, image), Caddy, mobile | `.github/workflows` |
 
 **Multi-tenancy.** Every business is a row in `core.tenants` with a type; the host name (`<slug>.<root-domain>` or a custom domain) resolves the tenant. The web proxy routes by type to `t-store`, `t-clinic`, `t-lawyer` or `t-open`. Every query is tenant-scoped; roles and permissions are per membership (owner roles per type). Wallet, billing and subscription logic is shared.
 

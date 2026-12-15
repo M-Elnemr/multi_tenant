@@ -14,7 +14,6 @@ import AudiencePicker from "./audience";
 import ClientList from "./clients";
 import ComposerStep, { type Draft } from "./composer";
 import Queue from "./queue";
-import ConnectStrip, { useConnections } from "./connect";
 import Summary from "./summary";
 import { PLATFORMS, csv, type Broadcast, type ClientsRes, type SegmentsRes, type SendResult } from "./types";
 
@@ -43,7 +42,6 @@ export default function SegmentsScreen() {
   const [done, setDone] = useState<string | null>(null);
 
   const seg = useApi<SegmentsRes>(`store/segments?platforms=${csv(PLATFORMS)}`);
-  const um = useConnections();
   const totals = useApi<ClientsRes>(segs.length && plats.length ? `store/segments/customers?segments=${csv(segs)}&platforms=${csv(plats)}&limit=1&offset=0` : null);
   const hist = useApi<Broadcast[]>("store/broadcasts");
 
@@ -63,13 +61,12 @@ export default function SegmentsScreen() {
     const text = t("gx.sentResult", { n: r.reachable, cost: money(r.costMinor, currency, locale), eta: r.etaMinutes });
     setDone(text); toast(text);
     setDraft(EMPTY);
-    await Promise.all([hist.reload(), seg.reload(), totals.reload(), um.reload()]);
+    await Promise.all([hist.reload(), seg.reload(), totals.reload()]);
   });
   const tick = () => { void hist.reload(); void seg.reload(); };
 
   return (
     <div className="space-y-5">
-      <ConnectStrip conns={um.data} onChanged={() => { void um.reload(); void seg.reload(); void totals.reload(); }} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
         <Panel className="space-y-7 p-4 sm:p-6">
           <div className="flex items-center gap-3">
@@ -95,7 +92,7 @@ export default function SegmentsScreen() {
       </div>
 
       <ClientList segs={segs} plats={plats} />
-      <Queue list={(hist.data ?? []).filter((b) => b.kind !== "PROSPECTS")} balanceMinor={balance} onTick={tick} />
+      <Queue list={hist.data ?? []} balanceMinor={balance} onTick={tick} />
 
       <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} loading={send.loading}
         onConfirm={() => { setConfirm(false); void send.run(); }}

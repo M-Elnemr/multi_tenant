@@ -7,7 +7,6 @@ import com.platform.chat.EvolutionService;
 import com.platform.chat.MetaBroadcastSender;
 import com.platform.chat.unofficial.HumanPolicies;
 import com.platform.chat.unofficial.HumanPolicy;
-import com.platform.chat.unofficial.UnofficialMetaService;
 import com.platform.notifications.NotificationService;
 import com.platform.open.OpenUrls;
 import com.platform.shared.BusinessException;
@@ -37,19 +36,16 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class SegmentService {
-    /** Up to this many hand-style recipients the wording and daily rules do not apply (a test, a few old clients). */
-    @org.springframework.beans.factory.annotation.Value("${app.meta.unofficial.small-send-max:3}") private int smallSendMax = 3;
-
     private static final Logger log = LoggerFactory.getLogger(SegmentService.class);
     public static final List<String> SEGMENT_ORDER = List.of("ALL", "NEW", "REPEAT", "VIP", "AT_RISK", "LAPSED", "LEADS");
     public static final Set<String> KEYS = Set.copyOf(SEGMENT_ORDER);
     public static final List<String> PLATFORMS = List.of("WHATSAPP", "FACEBOOK", "INSTAGRAM");
 
-    public record Req(List<String> segments, List<String> platforms, String message, UUID imageFileId, Boolean push, String pushTitle, List<String> variants, List<String> manualPlatforms) {}
+    public record Req(List<String> segments, List<String> platforms, String message, UUID imageFileId, Boolean push, String pushTitle, List<String> variants) {}
 
     /** One person on one platform. {@code key} is the phone digits (WhatsApp) or the conversation id (Messenger, Instagram). */
     record Aud(String key, String name, String phone, String platform, String segment, long orders, long spentMinor, Instant lastOrderAt, String externalId, boolean reachable, String reason,
-               String gender, String orderPhone, Integer orderCount, String route, boolean manualOk) {}
+               String gender, String orderPhone, Integer orderCount) {}
 
     private final JdbcClient jdbc;
     private final MetaBroadcastSender meta;
@@ -63,7 +59,6 @@ public class SegmentService {
     private final OpenUrls urls;
     private final boolean scheduler;
     private final int gapMin, gapMax, quietFrom, quietTo;
-    private final UnofficialMetaService unofficial;
     private final HumanPolicies policies;
     private final com.platform.chat.EvolutionApi evolutionApi;
     private final java.util.Random rnd = new java.util.Random();
@@ -71,11 +66,10 @@ public class SegmentService {
     private final com.platform.chat.AiUsageService aiUsage;
 
     public SegmentService(JdbcClient jdbc, MetaBroadcastSender meta, AuditService audit, EvolutionService evolution, WalletService wallet, OutboundBilling billing, NotificationService notifications, OpenUrls urls, com.platform.chat.AiProvider ai, com.platform.core.auth.LoginThrottle throttle, com.platform.chat.AiUsageService aiUsage,
-                          UnofficialMetaService unofficial, HumanPolicies policies, com.platform.chat.EvolutionApi evolutionApi,
+                          HumanPolicies policies, com.platform.chat.EvolutionApi evolutionApi,
                           @Value("${app.integrations.scheduler.enabled:true}") boolean scheduler, @Value("${app.broadcast.free-gap-min-seconds:5}") int gapMin, @Value("${app.broadcast.free-gap-max-seconds:15}") int gapMax,
                           @Value("${app.broadcast.quiet-from-hour:22}") int quietFrom, @Value("${app.broadcast.quiet-to-hour:8}") int quietTo) {
         this.aiUsage = aiUsage;
-        this.unofficial = unofficial;
         this.policies = policies;
         this.evolutionApi = evolutionApi;
         this.gapMin = Math.max(0, gapMin);
@@ -125,21 +119,6 @@ public class SegmentService {
      * The only protection kept silently: someone who asked to stop is never reachable.
      */
     List<Aud> audience(UUID tenantId, Set<String> segs) {
-        Set<String> manual = new LinkedHashSet<>();
-        for (String p : List.of("FACEBOOK", "INSTAGRAM")) if (unofficial.reachable(tenantId, p)) manual.add(p);
-        return audience(tenantId, segs, manual);
-    }
-
-    /** Why a contact whose window is closed must not get a manual-style message (null = fine). Same limits at creation and again at the moment of sending. */
-    static String manualGuard(HumanPolicy.Profile pr, Instant lastCustomer, long totalMsgs, long customerMsgs, boolean recentlyContacted, Instant now) {
-        // round 5: any contact who ever wrote to the page may be reached (a year-old client included); only "never wrote" and "messaged this way recently" stay out
-        if (customerMsgs < 1) return "MANUAL_FEW_MESSAGES";
-        if (recentlyContacted) return "MANUAL_RECENT";
-        return null;
-    }
-
-    /** {@code manualPlats}: platforms whose unofficial session is connected and ACTIVE: contacts whose window is closed travel by the manual-style route there, and are skipped with CONNECT_ACCOUNT elsewhere. */
-    List<Aud> audience(UUID tenantId, Set<String> segs, Set<String> manualPlats) {
         List<Aud> out = new ArrayList<>();
         boolean own = evolution.connected(tenantId);
         for (var r : jdbc.sql(SegmentSql.BASE + "SELECT phone, name, orders, spent, last_order, segment, gender, opted_out FROM s ORDER BY spent DESC LIMIT 20000").param("t", tenantId).query().listOfRows()) {
@@ -147,18 +126,12 @@ public class SegmentService {
             if (!segmentWanted(segs, seg)) continue;
             String phone = (String) r.get("phone"), d = digits(phone);
             String reason = d.length() < 8 || d.length() > 15 ? "NO_PHONE" : Boolean.TRUE.equals(r.get("opted_out")) ? "OPTED_OUT" : !own ? "NO_OWN_NUMBER" : null;
-            out.add(new Aud(d, (String) r.get("name"), phone, "WHATSAPP", seg, num(r.get("orders")), num(r.get("spent")), instant(r.get("last_order")), null, reason == null, reason, (String) r.get("gender"), phone, null, "OFFICIAL", false));
+            out.add(new Aud(d, (String) r.get("name"), phone, "WHATSAPP", seg, num(r.get("orders")), num(r.get("spent")), instant(r.get("last_order")), null, reason == null, reason, (String) r.get("gender"), phone, null));
         }
         Instant now = Instant.now();
-        var pr = policies.manual().profile();
-        int sameDays = Math.max(1, pr.sameContactDays());
         for (var r : jdbc.sql(SegmentSql.BASE + """
                 SELECT cv.id AS conv_id, cv.channel, cv.external_id, cv.display_name, cv.contact_phone, cv.created_at, cv.last_customer_at, cv.window_until, cv.broadcast_opt_out_at IS NOT NULL AS stopped,
-                       GREATEST((SELECT count(*) FROM (SELECT 1 FROM chat.messages m WHERE m.conversation_id = cv.id AND m.role = 'user' LIMIT 3) x), (cv.imported_at IS NOT NULL)::int) AS cust_msgs,
-                       (SELECT count(*) FROM (SELECT 1 FROM chat.messages m WHERE m.conversation_id = cv.id LIMIT 3) x) AS all_msgs,
-                       EXISTS (SELECT 1 FROM commerce.broadcast_recipients br JOIN commerce.broadcasts bb ON bb.id = br.broadcast_id
-                                WHERE bb.tenant_id = :t AND br.route = 'MANUAL_STYLE' AND br.channel = cv.channel AND br.external_id = cv.external_id AND br.status = 'SENT'
-                                  AND br.sent_at > now() - make_interval(days => :sameDays)) AS recent_manual,
+                       (SELECT count(*) FROM (SELECT 1 FROM chat.messages m WHERE m.conversation_id = cv.id AND m.role = 'user' LIMIT 3) x) AS cust_msgs,
                        l.phone AS o_phone, l.name AS o_name, l.orders, l.spent, l.last_order, l.segment, l.opted_out, l.gender
                 FROM chat.conversations cv
                 LEFT JOIN LATERAL (SELECT s.* FROM s WHERE (length(regexp_replace(coalesce(cv.contact_phone, ''), '[^0-9]', '', 'g')) >= 8
@@ -166,7 +139,7 @@ public class SegmentService {
                                                          OR (cv.client_id IS NOT NULL AND s.uid = cv.client_id) LIMIT 1) l ON TRUE
                 WHERE cv.tenant_id = :t AND cv.channel IN ('FACEBOOK', 'INSTAGRAM')
                 ORDER BY coalesce(cv.last_customer_at, cv.created_at) DESC LIMIT 20000
-                """).param("t", tenantId).param("sameDays", sameDays).query().listOfRows()) {
+                """).param("t", tenantId).query().listOfRows()) {
             String linked = (String) r.get("segment");
             Instant created = instant(r.get("created_at"));
             String seg = linked != null ? linked : (created != null && created.isBefore(now.minus(Duration.ofDays(7))) && num(r.get("cust_msgs")) > 2 ? "REPEAT" : "NEW");
@@ -175,18 +148,11 @@ public class SegmentService {
             boolean open = (lastCustomer != null && lastCustomer.isAfter(now.minus(Duration.ofHours(23)))) || (until != null && until.isAfter(now));
             boolean stopped = Boolean.TRUE.equals(r.get("stopped")) || Boolean.TRUE.equals(r.get("opted_out"));
             String platform = (String) r.get("channel");
-            String reason = stopped ? "OPTED_OUT" : !open ? "CONNECT_ACCOUNT" : null;
-            String route = "OFFICIAL";
-            boolean manualOk = false;
-            if (!stopped && !open) {   // closed window: only the manual-style route (unofficial, owner's choice) can still reach this person, and only inside its audience limits
-                String g = manualGuard(pr, lastCustomer, num(r.get("all_msgs")), num(r.get("cust_msgs")), Boolean.TRUE.equals(r.get("recent_manual")), now);
-                manualOk = g == null;
-                if (manualPlats.contains(platform)) { route = "MANUAL_STYLE"; reason = g; }   // otherwise the reason stays CONNECT_ACCOUNT: a call to action, not an error
-            }
+            String reason = stopped ? "OPTED_OUT" : !open ? "OUTSIDE_WINDOW" : null;   // a closed 24 h window cannot be reached through the official API
             String name = r.get("o_name") != null ? (String) r.get("o_name") : (String) r.get("display_name");
             String phone = r.get("contact_phone") != null ? (String) r.get("contact_phone") : (String) r.get("o_phone");
             out.add(new Aud(String.valueOf(r.get("conv_id")), name, phone, platform, seg, num(r.get("orders")), num(r.get("spent")), instant(r.get("last_order")), (String) r.get("external_id"), reason == null, reason,
-                    (String) r.get("gender"), (String) r.get("o_phone"), null, route, manualOk));
+                    (String) r.get("gender"), (String) r.get("o_phone"), null));
         }
         return out;
     }
@@ -197,25 +163,7 @@ public class SegmentService {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("total", all.stream().filter(a -> a.platform().equals(p)).count());
             m.put("reachable", all.stream().filter(a -> a.platform().equals(p) && a.reachable()).count());
-            // people outside the 24 h window the manual-style route could reach (only counted when the shop has an ACTIVE session)
-            boolean connected = "WHATSAPP".equals(p) || unofficial.reachable(tenantId, p);
-            long old = "WHATSAPP".equals(p) || !connected ? 0L : all.stream().filter(a -> a.platform().equals(p) && a.manualOk()).count();
-            m.put("manualStyleReachable", old);
-            m.put("reachableNow", all.stream().filter(a -> a.platform().equals(p) && a.reachable() && "OFFICIAL".equals(a.route())).count());
-            m.put("reachableOld", old);
-            m.put("needsConnect", !connected);
-            out.put(p, m);
-        }
-        return out;
-    }
-
-    /** What the manual-style route looks like per platform: available now, the account, the warm-up day and today's cap. */
-    private Map<String, Object> manualInfo(UUID tenantId) {
-        Map<String, Object> out = new LinkedHashMap<>();
-        @SuppressWarnings("unchecked") Map<String, Object> pl = (Map<String, Object>) unofficial.overview(tenantId).get("platforms");
-        for (String p : List.of("FACEBOOK", "INSTAGRAM")) {
-            @SuppressWarnings("unchecked") Map<String, Object> m = new LinkedHashMap<>((Map<String, Object>) pl.get(p));
-            m.put("available", unofficial.reachable(tenantId, p));
+            m.put("reachableNow", all.stream().filter(a -> a.platform().equals(p) && a.reachable()).count());
             out.put(p, m);
         }
         return out;
@@ -231,7 +179,6 @@ public class SegmentService {
         out.put("segments", segs);
         out.put("total", sel.size());
         out.put("byPlatform", byPlatform(tenantId, all));
-        out.put("manualStyle", manualInfo(tenantId));
         out.put("ownNumberLinked", evolution.connected(tenantId));
         out.put("balanceMinor", wallet.balance(tenantId));
         out.put("messagePriceMinor", billing.priceMinor());
@@ -239,7 +186,7 @@ public class SegmentService {
     }
 
     /** The people behind the numbers. Totals ({@code reachable}, {@code outsideWindow}, {@code byPlatform}) cover the whole chosen audience; {@code total} and {@code data} follow the search too. */
-    public Map<String, Object> customers(UUID tenantId, Set<String> segs, Set<String> platforms, String q, int limit, int offset, Set<String> manual) {
+    public Map<String, Object> customers(UUID tenantId, Set<String> segs, Set<String> platforms, String q, int limit, int offset) {
         List<Aud> all = audience(tenantId, segs);
         List<Aud> sel = all.stream().filter(a -> platforms.isEmpty() || platforms.contains(a.platform())).toList();
         String needle = q == null ? "" : q.trim().toLowerCase();
@@ -259,16 +206,13 @@ public class SegmentService {
             m.put("lastOrderAt", a.lastOrderAt());
             m.put("reachable", a.reachable());
             m.put("reason", a.reason());
-            m.put("route", a.route());
             data.add(m);
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("data", data);
         out.put("total", shown.size());
         out.put("reachable", sel.stream().filter(Aud::reachable).count());
-        out.put("outsideWindow", sel.stream().filter(a -> "OUTSIDE_WINDOW".equals(a.reason()) || "CONNECT_ACCOUNT".equals(a.reason())).count());
-        out.put("connectAccount", sel.stream().filter(a -> "CONNECT_ACCOUNT".equals(a.reason())).count());
-        out.put("manualStyle", sel.stream().filter(a -> "MANUAL_STYLE".equals(a.route()) && a.reachable()).count());
+        out.put("outsideWindow", sel.stream().filter(a -> "OUTSIDE_WINDOW".equals(a.reason())).count());
         out.put("byPlatform", byPlatform(tenantId, all));
         return out;
     }
@@ -336,15 +280,12 @@ public class SegmentService {
         if (jdbc.sql("SELECT count(*) FROM commerce.broadcasts WHERE tenant_id = :t AND created_at > now() - interval '24 hours'").param("t", tenantId).query(Long.class).single() >= 3)
             throw BusinessException.conflict("BROADCAST_LIMIT", "Three broadcasts a day at most, to protect your accounts from being reported as spam");
 
-        // people whose window is closed travel by the manual-style route automatically when the platform's session is ACTIVE (else they are skipped: CONNECT_ACCOUNT). manualPlatforms is accepted and ignored.
         List<Aud> all = audience(tenantId, segs).stream().filter(a -> plats.contains(a.platform())).toList();
         List<Aud> queue = all.stream().filter(Aud::reachable).toList();
-        Set<String> manualAsked = new LinkedHashSet<>();
-        for (Aud a : queue) if ("MANUAL_STYLE".equals(a.route())) manualAsked.add(a.platform());
-        long outside = all.stream().filter(a -> "OUTSIDE_WINDOW".equals(a.reason()) || "CONNECT_ACCOUNT".equals(a.reason())).count();
+        long outside = all.stream().filter(a -> "OUTSIDE_WINDOW".equals(a.reason())).count();
         long skipped = all.size() - queue.size() - outside;
         long cost = queue.size() * billing.priceMinor();
-        boolean anyWa = queue.stream().anyMatch(a -> "WHATSAPP".equals(a.platform())), anyManual = queue.stream().anyMatch(a -> "MANUAL_STYLE".equals(a.route()));   // no content, wording-count or daily rules: nothing blocks a send except credit and an unreachable audience
+        boolean anyWa = queue.stream().anyMatch(a -> "WHATSAPP".equals(a.platform()));   // no content, wording-count or daily rules: nothing blocks a send except credit and an unreachable audience
         if (queue.isEmpty() && !push) throw BusinessException.conflict("NOBODY_TO_SEND", "No one to send to right now");
         if (!queue.isEmpty() && !billing.affordable(tenantId, queue.size())) throw BusinessException.conflict("NO_CREDIT", "Not enough credit: this needs " + cost / 100.0 + " EGP");
 
@@ -357,8 +298,8 @@ public class SegmentService {
         for (Aud q : queue) {
             Map<String, Object> vars = new LinkedHashMap<>(prev.getOrDefault(q.orderPhone() == null ? "" : q.orderPhone(), Map.of()));
             if (q.orders() > 0) vars.put("orders", String.valueOf(q.orders()));
-            jdbc.sql("INSERT INTO commerce.broadcast_recipients (broadcast_id, channel, external_id, phone, name, gender, vars, route) VALUES (:b, :c, :e, :p, :n, :g, CAST(:v AS jsonb), :route)")
-                    .param("route", q.route()).param("b", id).param("c", q.platform()).param("e", q.externalId()).param("p", "WHATSAPP".equals(q.platform()) ? q.key() : null).param("n", q.name() == null ? "" : q.name()).param("g", genderOf(q)).param("v", toJson(vars)).update();
+            jdbc.sql("INSERT INTO commerce.broadcast_recipients (broadcast_id, channel, external_id, phone, name, gender, vars) VALUES (:b, :c, :e, :p, :n, :g, CAST(:v AS jsonb))")
+                    .param("b", id).param("c", q.platform()).param("e", q.externalId()).param("p", "WHATSAPP".equals(q.platform()) ? q.key() : null).param("n", q.name() == null ? "" : q.name()).param("g", genderOf(q)).param("v", toJson(vars)).update();
         }
 
         int pushed = 0;
@@ -382,12 +323,7 @@ public class SegmentService {
         out.put("reachable", queue.size());
         out.put("skipped", skipped);
         out.put("outsideWindow", outside);
-        out.put("connectAccount", all.stream().filter(x -> "CONNECT_ACCOUNT".equals(x.reason())).count());
-        long manualCount = queue.stream().filter(a -> "MANUAL_STYLE".equals(a.route())).count();
-        out.put("etaMinutes", eta(queue.size() - manualCount));
-        out.put("manualStyle", manualCount);
-        out.put("manualEtaDays", manualCount == 0 || manualAsked.isEmpty() ? 0.0
-                : policies.manual().estimateDays(manualCount, unofficial.warmupDay(tenantId, manualAsked.iterator().next()), unofficial.sentToday(tenantId, manualAsked.iterator().next())));
+        out.put("etaMinutes", eta(queue.size()));
         out.put("costMinor", cost);
         out.put("pushSent", pushed);
         return out;
@@ -484,7 +420,7 @@ public class SegmentService {
         resetStale();
         int sent = 0;
         for (var b : jdbc.sql("SELECT id, tenant_id, message, image_file_id, next_send_at, variants::text AS variants, wa_seq, wa_since_break, wa_break_after, wa_last_hash FROM commerce.broadcasts WHERE status = 'SENDING' AND " + com.platform.shared.TenantState.running("tenant_id")
-                + " AND EXISTS (SELECT 1 FROM commerce.broadcast_recipients r WHERE r.broadcast_id = broadcasts.id AND r.route = 'OFFICIAL' AND r.status IN ('PENDING', 'SENDING')) ORDER BY created_at LIMIT 20").query().listOfRows()) {
+                + " AND EXISTS (SELECT 1 FROM commerce.broadcast_recipients r WHERE r.broadcast_id = broadcasts.id AND r.status IN ('PENDING', 'SENDING')) ORDER BY created_at LIMIT 20").query().listOfRows()) {
             UUID id = (UUID) b.get("id"), tenantId = (UUID) b.get("tenant_id");
             String text = (String) b.get("message");
             List<String> versions = new ArrayList<>();
@@ -502,7 +438,7 @@ public class SegmentService {
             var wa = policies.whatsapp();
             String imageUrl = b.get("image_file_id") == null ? null : urls.baseUrl(urls.hosts(List.of(tenantId)).get(tenantId)) + "/api/bff/files/" + b.get("image_file_id") + "/content?variant=medium";
             for (int look = 0; look < 100; look++) {   // a contact skipped at the last moment costs no gap, so look on to the next one
-                var rcp = jdbc.sql("SELECT id, channel, external_id, phone, name, gender, vars::text AS vars FROM commerce.broadcast_recipients WHERE broadcast_id = :b AND status = 'PENDING' AND route = 'OFFICIAL' ORDER BY id LIMIT 1").param("b", id).query().listOfRows().stream().findFirst().orElse(null);
+                var rcp = jdbc.sql("SELECT id, channel, external_id, phone, name, gender, vars::text AS vars FROM commerce.broadcast_recipients WHERE broadcast_id = :b AND status = 'PENDING' ORDER BY id LIMIT 1").param("b", id).query().listOfRows().stream().findFirst().orElse(null);
                 if (rcp == null) break;
                 UUID rid = (UUID) rcp.get("id");
                 if ("WHATSAPP".equals(rcp.get("channel"))) {   // the WhatsApp profile's optional windows and caps (off by default: the owner's rule is the 5-15 s gap and the credit as the only limit)
@@ -593,7 +529,12 @@ public class SegmentService {
         jdbc.sql("UPDATE commerce.broadcasts SET pause_reason = NULL WHERE id = :i AND pause_reason = ANY (CAST(:r AS text[]))").param("i", id).param("r", "{" + String.join(",", reasons) + "}").update();
     }
 
-    java.time.ZonedDateTime localNow(UUID tenantId) { return java.time.ZonedDateTime.now(unofficial.zone(tenantId)); }
+    java.time.ZonedDateTime localNow(UUID tenantId) { return java.time.ZonedDateTime.now(zone(tenantId)); }
+
+    private java.time.ZoneId zone(UUID tenantId) {
+        try { return java.time.ZoneId.of(jdbc.sql("SELECT timezone FROM core.tenants WHERE id = :t").param("t", tenantId).query(String.class).single()); }
+        catch (RuntimeException e) { return java.time.ZoneId.of("Africa/Cairo"); }
+    }
 
     /** The WhatsApp profile's optional active-hours window and hourly / daily caps (all off by default). Returns the pause reason or null. */
     private String waHold(UUID tenantId, HumanPolicy wa) {
@@ -645,7 +586,7 @@ public class SegmentService {
 
     /** A recipient never stays SENDING after a crash: after two minutes it goes back to the queue (a canceled broadcast stops it) and what it was charged is given back. */
     private void resetStale() {
-        for (var r : jdbc.sql("SELECT r.id, r.broadcast_id, r.cost_minor, r.route, b.tenant_id, b.status FROM commerce.broadcast_recipients r JOIN commerce.broadcasts b ON b.id = r.broadcast_id WHERE r.status = 'SENDING' AND r.sent_at < now() - interval '2 minutes'").query().listOfRows()) {
+        for (var r : jdbc.sql("SELECT r.id, r.broadcast_id, r.cost_minor, b.tenant_id, b.status FROM commerce.broadcast_recipients r JOIN commerce.broadcasts b ON b.id = r.broadcast_id WHERE r.status = 'SENDING' AND r.sent_at < now() - interval '2 minutes'").query().listOfRows()) {
             long cost = num(r.get("cost_minor"));
             UUID rid = (UUID) r.get("id"), bid = (UUID) r.get("broadcast_id");
             if (cost > 0) {
@@ -653,11 +594,6 @@ public class SegmentService {
                 jdbc.sql("UPDATE commerce.broadcasts SET charged_minor = greatest(charged_minor - :c, 0) WHERE id = :b").param("c", cost).param("b", bid).update();
             }
             boolean canceled = "CANCELED".equals(r.get("status"));
-            if ("MANUAL_STYLE".equals(r.get("route")) && !canceled) {   // a hand-style message may have gone out before the stop: never send it twice to a person, mark it failed instead
-                jdbc.sql("UPDATE commerce.broadcast_recipients SET status = 'FAILED', error = 'INTERRUPTED', cost_minor = 0 WHERE id = :i AND status = 'SENDING'").param("i", rid).update();
-                jdbc.sql("UPDATE commerce.broadcasts SET failed_count = failed_count + 1, pending_count = greatest(pending_count - 1, 0) WHERE id = :b").param("b", bid).update();
-                continue;
-            }
             jdbc.sql("UPDATE commerce.broadcast_recipients SET status = :s, sent_at = NULL, cost_minor = 0 WHERE id = :i AND status = 'SENDING'").param("s", canceled ? "STOPPED" : "PENDING").param("i", rid).update();
         }
     }
@@ -680,9 +616,6 @@ public class SegmentService {
         var b = jdbc.sql("SELECT status, pause_reason FROM commerce.broadcasts WHERE id = :i AND tenant_id = :t").param("i", id).param("t", tenantId).query().listOfRows().stream().findFirst().orElse(null);
         if (b == null || !"PAUSED".equals(b.get("status"))) throw BusinessException.conflict("INVALID_STATUS", "This broadcast is not paused");
         if (!billing.affordable(tenantId, 1)) throw BusinessException.conflict("NO_CREDIT", "Not enough credit: top up first");
-        String manualChannel = jdbc.sql("SELECT channel FROM commerce.broadcast_recipients WHERE broadcast_id = :i AND route = 'MANUAL_STYLE' AND status = 'PENDING' LIMIT 1").param("i", id).query(String.class).optional().orElse(null);
-        if (manualChannel != null && List.of("ACCOUNT_BLOCK_SIGNAL", "SESSION_EXPIRED").contains((String) b.get("pause_reason")) && !unofficial.reachable(tenantId, manualChannel))
-            throw BusinessException.conflict("SESSION_NOT_READY", "The hand-style account is not ready: wait out the pause and enable or log in again, or cancel this broadcast");
         if (jdbc.sql("UPDATE commerce.broadcasts SET status = 'SENDING', pause_reason = NULL, consecutive_failures = 0, next_send_at = NULL WHERE id = :i AND tenant_id = :t AND status = 'PAUSED'").param("i", id).param("t", tenantId).update() == 0)
             throw BusinessException.conflict("INVALID_STATUS", "This broadcast is not paused");
         return Map.of("ok", true);
@@ -702,7 +635,7 @@ public class SegmentService {
         List<Map<String, Object>> out = new ArrayList<>();
         for (var r : jdbc.sql("""
                 SELECT id, created_at, array_to_string(segments, ',') AS segs, array_to_string(platforms, ',') AS plats, message, status, pause_reason, audience, sent_count, failed_count, pending_count,
-                       skipped_window, next_send_at, charged_minor, mode, push, push_sent, kind
+                       skipped_window, next_send_at, charged_minor, mode, push, push_sent
                 FROM commerce.broadcasts WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 30
                 """).param("t", tenantId).query().listOfRows()) {
             Map<String, Object> m = new LinkedHashMap<>();
@@ -724,7 +657,6 @@ public class SegmentService {
             m.put("mode", r.get("mode"));
             m.put("push", r.get("push"));
             m.put("pushSent", r.get("push_sent"));
-            m.put("kind", r.get("kind"));
             out.add(m);
         }
         return out;
@@ -743,7 +675,7 @@ public class SegmentService {
         long total = st == null ? counts.values().stream().mapToLong(v -> (Long) v).sum() : (Long) counts.get(st);
         List<Map<String, Object>> data = new ArrayList<>();
         for (var r : jdbc.sql("""
-                SELECT id, name, channel, phone, status, error, sent_at, cost_minor, route FROM commerce.broadcast_recipients WHERE broadcast_id = :b AND (CAST(:s AS varchar) IS NULL OR status = CAST(:s AS varchar))
+                SELECT id, name, channel, phone, status, error, sent_at, cost_minor FROM commerce.broadcast_recipients WHERE broadcast_id = :b AND (CAST(:s AS varchar) IS NULL OR status = CAST(:s AS varchar))
                 ORDER BY CASE status WHEN 'SENDING' THEN 0 WHEN 'PENDING' THEN 1 ELSE 2 END, CASE WHEN status = 'PENDING' THEN id END, sent_at DESC NULLS LAST, id
                 LIMIT :l OFFSET :o
                 """).param("b", broadcastId).param("s", st).param("l", Math.max(1, Math.min(limit, 500))).param("o", Math.max(0, offset)).query().listOfRows()) {
@@ -756,7 +688,6 @@ public class SegmentService {
             m.put("error", r.get("error"));
             m.put("sentAt", instant(r.get("sent_at")));
             m.put("costMinor", r.get("cost_minor"));
-            m.put("route", r.get("route"));
             data.add(m);
         }
         Map<String, Object> out = new LinkedHashMap<>();
