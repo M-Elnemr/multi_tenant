@@ -16,21 +16,20 @@ export function SubdomainCard({ onChanged }: { onChanged: () => void }) {
   const t = useT();
   const toast = useToast();
   const { data, reload } = useApi<Sub>("tenant/domains/subdomain");
-  const [slug, setSlug] = useState("");
-  const [state, setState] = useState<"idle" | "checking" | "ok" | "taken" | "invalid">("idle");
+  const [typed, setSlug] = useState<string | null>(null);
+  const slug = typed ?? data?.slug ?? "";
+  const [check, setCheck] = useState<{ slug: string; state: "ok" | "taken" | "invalid" }>({ slug: "", state: "ok" });
   const [confirming, setConfirming] = useState(false);
 
-  useEffect(() => { if (data && !slug) setSlug(data.slug); }, [data, slug]);
   useEffect(() => {
-    if (!data || slug === data.slug) { setState("idle"); return; }
-    if (slug.length < 3) { setState("invalid"); return; }
-    setState("checking");
+    if (!data || slug === data.slug || slug.length < 3) return;
     const h = setTimeout(async () => {
-      try { const r = await api<{ available: boolean }>(`tenant/domains/subdomain/available?slug=${encodeURIComponent(slug)}`); setState(r.available ? "ok" : "taken"); }
-      catch { setState("invalid"); }
+      try { const r = await api<{ available: boolean }>(`tenant/domains/subdomain/available?slug=${encodeURIComponent(slug)}`); setCheck({ slug, state: r.available ? "ok" : "taken" }); }
+      catch { setCheck({ slug, state: "invalid" }); }
     }, 400);
     return () => clearTimeout(h);
   }, [slug, data]);
+  const state: "idle" | "checking" | "ok" | "taken" | "invalid" = !data || slug === data.slug ? "idle" : slug.length < 3 ? "invalid" : check.slug === slug ? check.state : "checking";
 
   const save = useAction(async () => {
     await api("tenant/domains/subdomain", { method: "PATCH", body: { slug } });
