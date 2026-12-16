@@ -13,9 +13,9 @@ import type { BillingStatus } from "./subscription-bar";
 import { AppBenefits } from "../app-benefits";
 import { type Cycle, CycleToggle } from "../cycle-toggle";
 
-type Plan = { code: string; name: string; priceMinor: number; currency: string; interval?: string; features: Record<string, boolean | number> };
-type Quote = { upgrade: boolean; fullMinor: number; fullVatMinor?: number; dueNowVatMinor?: number; vatPercent?: number; creditMinor: number; dueNowMinor: number; remainingDays?: number; periodEnd?: string; currency: string };
-type Req = { id: string; planCode: string; amountMinor: number; vatMinor?: number; timing?: string; creditMinor?: number; currency: string; phone: string; status: string };
+type Plan = { code: string; name: string; priceMinor: number; seatPriceMinor?: number; currency: string; interval?: string; features: Record<string, boolean | number> };
+type Quote = { upgrade: boolean; extraLawyers?: number; basePriceMinor?: number; seatPriceMinor?: number; fullMinor: number; fullVatMinor?: number; dueNowVatMinor?: number; vatPercent?: number; creditMinor: number; dueNowMinor: number; remainingDays?: number; periodEnd?: string; currency: string };
+type Req = { id: string; kind?: string; seats?: number; prorateDays?: number; planCode: string; amountMinor: number; vatMinor?: number; timing?: string; creditMinor?: number; currency: string; phone: string; status: string };
 
 export const planLabel = (t: (k: string) => string, code?: string) => {
   const yearly = !!code?.endsWith("_YEARLY");
@@ -35,7 +35,6 @@ function Inner() {
   const status = useApi<BillingStatus>("billing/status");
   const plans = useApi<Plan[]>("billing/plans");
   const reqs = useApi<Req[]>("billing/pay-requests");
-  const firm = useApi<{ lawyers: number }>(status.data?.tenantType === "LAWYER" ? "lawyer/firm/status" : null);
   const [picked, setPicked] = useState<string | null>(q.get("plan"));
   const [cycleSet, setCycleSet] = useState<Cycle | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
@@ -48,8 +47,7 @@ function Inner() {
   });
 
   const s = status.data;
-  const multi = (firm.data?.lawyers ?? 1) > 1;   // an office with two lawyers or more is on the office plan
-  const paid = (plans.data ?? []).filter((p) => p.priceMinor > 0 && !(multi && p.code.startsWith("LAWYER_PRO")));
+  const paid = (plans.data ?? []).filter((p) => p.priceMinor > 0);
   const cycle: Cycle = cycleSet ?? (((picked ?? s?.planCode) ?? "").endsWith("_YEARLY") ? "year" : "month");
   const payable = paid.filter((p) => (p.interval === "YEAR") === (cycle === "year"));
   const sameLevel = (code: string | null | undefined) => payable.find((p) => p.code.replace("_YEARLY", "") === (code ?? "").replace("_YEARLY", ""))?.code;
@@ -57,7 +55,8 @@ function Inner() {
   const phoneValue = phone ?? me?.phone ?? "";
   const quote = useApi<Quote>(choice ? `billing/upgrade-quote?planCode=${choice}` : null);
   const uq = quote.data?.upgrade ? quote.data : null;
-  const open = saved ?? (reqs.data ?? []).find((r) => r.status === "NEW" || r.status === "CONTACTED") ?? null;
+  const open = saved ?? (reqs.data ?? []).find((r) => r.kind !== "SEAT" && (r.status === "NEW" || r.status === "CONTACTED")) ?? null;
+  const seatReqs = (reqs.data ?? []).filter((r) => r.kind === "SEAT" && (r.status === "NEW" || r.status === "CONTACTED"));
 
   if ((status.loading && !status.data) || (plans.loading && !plans.data)) return <Loading />;
   return (
@@ -72,6 +71,9 @@ function Inner() {
         </div>
       )}
       <div className="mb-4"><Alert tone="blue">{t("pay.notice")}</Alert></div>
+      {seatReqs.length > 0 && (
+        <div className="mb-4"><Alert tone="amber"><b>{t("pay.seatDue")}</b>{seatReqs.map((r) => <span key={r.id} className="mt-1 block text-[13px]">{t("pay.seatLine", { days: r.prorateDays ?? 0, total: money(r.amountMinor, r.currency, locale), vat: money(r.vatMinor ?? 0, r.currency, locale) })}</span>)}</Alert></div>
+      )}
       {s?.tenantType && <div className="mb-4"><AppBenefits kind={s.tenantType as "STORE" | "CLINIC" | "LAWYER" | "SERVICE"} compact /></div>}
 
       {open && !editing ? (
@@ -96,6 +98,7 @@ function Inner() {
                 <button type="button" key={p.code} onClick={() => setPicked(p.code)} aria-pressed={on} className={`rounded-[20px] bg-surface p-5 text-start ring-1 transition ${on ? "ring-2 ring-brand" : "ring-line hover:ring-line-strong"}`}>
                   <p className="font-semibold text-ink">{planLabel(t, p.code)}</p>
                   <p className="my-1 font-display text-2xl font-semibold text-ink tnum">{money(p.priceMinor, p.currency, locale)}<span className="text-sm font-normal text-muted"> / {p.interval === "YEAR" ? t("billing.perYear") : t("pricing.month")}</span></p>
+                  {p.code.startsWith("LAWYER") && !!p.seatPriceMinor && <p className="text-xs font-semibold text-ink-2">{t("pay.seatPrice", { seat: money(p.seatPriceMinor, p.currency, locale) })}</p>}
                   {p.code.startsWith("LAWYER") && <p className="text-xs text-muted">{t("pay.vatNote", { percent: "14", total: money(Math.round(p.priceMinor * 1.14), p.currency, locale) })}</p>}
                   {p.interval === "YEAR" && <p className="text-xs font-semibold text-emerald-700">{t("billing.twoFree")} · {t("billing.orMonthly", { amount: money(Math.round(p.priceMinor / 12), p.currency, locale) })}</p>}
                   <p className={`text-sm ${domain ? "text-emerald-700" : "text-muted"}`}><Icon name={domain ? "check" : "close"} className="me-1 inline h-3.5 w-3.5" />{domain ? t("pay.withDomain") : t("pay.noDomain")}</p>
@@ -121,6 +124,10 @@ function Inner() {
             const net = now ? uq!.dueNowMinor : quote.data!.fullMinor, vat = now ? (quote.data!.dueNowVatMinor ?? 0) : (quote.data!.fullVatMinor ?? 0), cur = quote.data!.currency;
             return (
               <dl className="space-y-1.5 rounded-[16px] bg-surface p-4 text-sm ring-1 ring-line">
+                {!now && !!quote.data!.extraLawyers && <>
+                  <div className="flex justify-between"><dt className="text-muted">{t("pay.base")}</dt><dd className="tnum">{money(quote.data!.basePriceMinor ?? 0, cur, locale)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted">{t("pay.seats", { n: quote.data!.extraLawyers!, seat: money(quote.data!.seatPriceMinor ?? 0, cur, locale) })}</dt><dd className="tnum">{money((quote.data!.seatPriceMinor ?? 0) * quote.data!.extraLawyers!, cur, locale)}</dd></div>
+                </>}
                 <div className="flex justify-between"><dt className="text-muted">{t("pay.net")}</dt><dd className="tnum">{money(net, cur, locale)}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">{t("pay.vat", { percent: String(quote.data!.vatPercent) })}</dt><dd className="tnum">{money(vat, cur, locale)}</dd></div>
                 <div className="flex justify-between border-t border-line pt-2 font-semibold text-ink"><dt>{t("pay.total")}</dt><dd className="tnum">{money(net + vat, cur, locale)}</dd></div>

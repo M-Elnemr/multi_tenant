@@ -67,7 +67,7 @@ export default function TenantDetail({ params }: { params: Promise<{ id: string 
   const PLANS: Record<string, string[]> = {
     STORE: ["STORE_STANDARD", "STORE_PRO", "STORE_STANDARD_YEARLY", "STORE_PRO_YEARLY"],
     CLINIC: ["CLINIC_PRO", "CLINIC_PRO_YEARLY"],
-    LAWYER: ["LAWYER_PRO", "LAWYER_FIRM", "LAWYER_PRO_YEARLY", "LAWYER_FIRM_YEARLY"],
+    LAWYER: ["LAWYER_PRO", "LAWYER_PRO_YEARLY"],
     SERVICE: ["SERVICE_FREE"],
   };
   const plans = PLANS[data.tenantType] ?? PLANS.STORE;

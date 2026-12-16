@@ -45,9 +45,10 @@ public class ResumeController {
     private final AtsService ats;
     private final CoverLetterService letters;
     private final JdbcClient jdbc;
+    private final ResumeBilling billing;
     private final com.platform.shared.RateLimitStore limiter;
 
-    public ResumeController(ResumeAccounts accounts, ResumeProfiles profiles, ResumeSections sections, ResumeFiles files, CvService cvs, AtsService ats, CoverLetterService letters, JdbcClient jdbc, com.platform.shared.RateLimitStore limiter) {
+    public ResumeController(ResumeAccounts accounts, ResumeProfiles profiles, ResumeSections sections, ResumeFiles files, CvService cvs, AtsService ats, CoverLetterService letters, JdbcClient jdbc, ResumeBilling billing, com.platform.shared.RateLimitStore limiter) {
         this.limiter = limiter;
         this.accounts = accounts;
         this.profiles = profiles;
@@ -57,9 +58,24 @@ public class ResumeController {
         this.ats = ats;
         this.letters = letters;
         this.jdbc = jdbc;
+        this.billing = billing;
     }
 
-    private UUID me(String token) { return accounts.require(token); }
+    /**
+     * The signed-in account. When its trial / paid period is over the account is read-only: reading still works (so people can see and keep
+     * their data) but every change, and the CV PDF, needs a subscription. Billing, password, account and delete stay open.
+     */
+    private UUID me(String token) {
+        UUID id = accounts.require(token);
+        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes sra) {
+            String method = sra.getRequest().getMethod(), path = sra.getRequest().getRequestURI();
+            boolean open = path.contains("/me/billing") || path.endsWith("/me/password") || path.endsWith("/me/delete") || path.endsWith("/me/account") || path.endsWith("/me/resend-verification");
+            boolean read = "GET".equals(method) && !path.endsWith("/pdf");
+            if (!open && !read) billing.requireActive(id);
+        }
+        return id;
+    }
 
     private static UUID id(String s) {
         try { return UUID.fromString(s); } catch (IllegalArgumentException e) { throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Not found"); }
@@ -102,6 +118,12 @@ public class ResumeController {
 
     @PostMapping("/me/delete")
     public Map<String, Object> deleteAccount(@RequestHeader(value = "X-Resume-Token", required = false) String t, @RequestBody Map<String, Object> body) { accounts.delete(me(t), body); return Map.of("ok", true); }
+
+    @GetMapping("/me/billing")
+    public Map<String, Object> billingStatus(@RequestHeader(value = "X-Resume-Token", required = false) String t) { return billing.status(me(t)); }
+
+    @PostMapping("/me/billing/request")
+    public Map<String, Object> billingRequest(@RequestHeader(value = "X-Resume-Token", required = false) String t, @RequestBody Map<String, Object> body) { return billing.request(me(t), body); }
 
     @GetMapping("/me/overview")
     public Map<String, Object> overview(@RequestHeader(value = "X-Resume-Token", required = false) String t) { return profiles.overview(me(t)); }

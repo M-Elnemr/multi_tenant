@@ -42,9 +42,6 @@ public class PayRequestService {
         if (!tenantType.equals(plan.get("tenant_type")) || ((Number) plan.get("price_minor")).longValue() <= 0)
             throw BusinessException.badRequest("PLAN_NOT_FOR_TENANT_TYPE", "This plan is not available for your account type");
 
-        // an office with two lawyers or more is on the office plan: the single-lawyer plan cannot be bought for it
-        if ("LAWYER".equals(tenantType) && planCode.startsWith("LAWYER_PRO") && firmLawyers(tenantId) > 0)
-            throw new BusinessException(org.springframework.http.HttpStatus.CONFLICT, "FIRM_PLAN_REQUIRED", "Your office has more than one lawyer: choose the office plan");
         String phone = PhoneNormalizer.normalize(phoneRaw);
         if (phone == null) phone = jdbc.sql("SELECT phone FROM core.users WHERE id = :u").param("u", userId).query(String.class).optional().orElse(null);
         if (phone == null || phone.isBlank())
@@ -56,10 +53,10 @@ public class PayRequestService {
         boolean upgrade = Boolean.TRUE.equals(quote.get("upgrade"));
         String timing = upgrade && "NEXT_PERIOD".equals(timingRaw) ? "NEXT_PERIOD" : "NOW";
         long credit = upgrade && "NOW".equals(timing) ? ((Number) quote.get("creditMinor")).longValue() : 0;
-        long net = upgrade && "NOW".equals(timing) ? ((Number) quote.get("dueNowMinor")).longValue() : ((Number) plan.get("price_minor")).longValue();
+        long net = upgrade && "NOW".equals(timing) ? ((Number) quote.get("dueNowMinor")).longValue() : ((Number) quote.get("fullMinor")).longValue();   // the plan plus a seat for every added lawyer
         long vat = BillingService.vat(tenantType, net);   // value added tax is added on the invoice and paid by the lawyer
         long amount = net + vat;
-        var open = jdbc.sql("SELECT * FROM billing.pay_requests WHERE tenant_id = :t AND status IN ('NEW','CONTACTED')").param("t", tenantId).query().listOfRows().stream().findFirst();
+        var open = jdbc.sql("SELECT * FROM billing.pay_requests WHERE tenant_id = :t AND kind = 'PLAN' AND status IN ('NEW','CONTACTED')").param("t", tenantId).query().listOfRows().stream().findFirst();
         if (open.isPresent()) {
             // The owner may have picked another plan or number meanwhile: keep the single open request current.
             jdbc.sql("UPDATE billing.pay_requests SET plan_code = :c, amount_minor = :a, vat_minor = :v, timing = :tm, credit_minor = :cr, phone = :p, note = coalesce(:n, note) WHERE id = :i")
@@ -75,21 +72,35 @@ public class PayRequestService {
         return get(id);
     }
 
-    /** Lawyers beyond the owner: when there are any, the office plan is required. */
-    private long firmLawyers(UUID tenantId) {
-        return jdbc.sql("""
-                SELECT count(DISTINCT m.id) FROM core.user_tenant_memberships m JOIN core.membership_roles mr ON mr.membership_id = m.id JOIN core.roles r ON r.id = mr.role_id
-                WHERE m.tenant_id = :t AND m.status = 'ACTIVE' AND r.code = 'LAWYER_FIRM'
-                """).param("t", tenantId).query(Long.class).single();
+    /**
+     * A lawyer was added in the middle of a paid period: a separate request for the days left (seat price x days left / period days, + 14% VAT).
+     * Customer service collects it like any payment; it never changes the plan or the end date. Returns null when nothing is charged now
+     * (free month / no running paid period): the seat is then included in the next payment.
+     */
+    @Transactional
+    public Map<String, Object> createSeatRequest(UUID tenantId, UUID userId, String lawyerName) {
+        var q = billing.seatQuote(tenantId);
+        if (!Boolean.TRUE.equals(q.get("chargedNow"))) return null;
+        long net = ((Number) q.get("netMinor")).longValue(), vat = ((Number) q.get("vatMinor")).longValue();
+        String phone = jdbc.sql("SELECT phone FROM core.users WHERE id = :u").param("u", userId).query(String.class).optional().orElse("");
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO billing.pay_requests (id, tenant_id, requested_by, plan_code, amount_minor, vat_minor, currency, phone, note, timing, credit_minor, kind, seats, prorate_days)
+                VALUES (:i, :t, :u, :c, :a, :v, 'EGP', :p, :n, 'NOW', 0, 'SEAT', 1, :d)
+                """).param("i", id).param("t", tenantId).param("u", userId).param("c", q.get("planCode")).param("a", net + vat).param("v", vat)
+                .param("p", phone == null ? "" : phone).param("n", "Added lawyer: " + lawyerName).param("d", ((Number) q.get("remainingDays")).intValue()).update();
+        notifyPlatform(tenantId, q.get("planCode") + " (added lawyer, " + q.get("remainingDays") + " days)");
+        audit.record(userId, tenantId, "PAY_REQUEST_SEAT_CREATED", "pay_request", id, "{\"days\":" + q.get("remainingDays") + "}");
+        return get(id);
     }
 
     public List<Map<String, Object>> forTenant(UUID tenantId) {
-        return Rows.camel(jdbc.sql("SELECT id, plan_code, amount_minor, vat_minor, timing, credit_minor, currency, phone, status, created_at, handled_at FROM billing.pay_requests WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 20")
+        return Rows.camel(jdbc.sql("SELECT id, plan_code, amount_minor, vat_minor, timing, credit_minor, kind, seats, prorate_days, currency, phone, status, created_at, handled_at FROM billing.pay_requests WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 20")
                 .param("t", tenantId).query().listOfRows());
     }
 
     public Map<String, Object> get(UUID id) {
-        return Rows.camel(jdbc.sql("SELECT id, tenant_id, plan_code, amount_minor, vat_minor, timing, credit_minor, currency, phone, note, status, admin_note, created_at, handled_at FROM billing.pay_requests WHERE id = :i")
+        return Rows.camel(jdbc.sql("SELECT id, tenant_id, plan_code, amount_minor, vat_minor, timing, credit_minor, kind, seats, prorate_days, currency, phone, note, status, admin_note, created_at, handled_at FROM billing.pay_requests WHERE id = :i")
                 .param("i", id).query().listOfRows().stream().findFirst().orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Request not found")));
     }
 
@@ -99,7 +110,7 @@ public class PayRequestService {
         String where = " WHERE (CAST(:s AS varchar) IS NULL OR r.status = CAST(:s AS varchar))";
         long total = jdbc.sql("SELECT count(*) FROM billing.pay_requests r" + where).param("s", status).query(Long.class).single();
         var rows = jdbc.sql("""
-                SELECT r.id, r.tenant_id, r.plan_code, r.amount_minor, r.timing, r.credit_minor, r.currency, r.phone, r.note, r.status, r.admin_note, r.created_at, r.handled_at,
+                SELECT r.id, r.tenant_id, r.plan_code, r.amount_minor, r.vat_minor, r.kind, r.seats, r.prorate_days, r.timing, r.credit_minor, r.currency, r.phone, r.note, r.status, r.admin_note, r.created_at, r.handled_at,
                        t.name AS tenant_name, t.slug, t.tenant_type, t.status AS tenant_status,
                        (SELECT d.host FROM core.tenant_domains d WHERE d.tenant_id = t.id AND d.is_primary) AS primary_host,
                        u.first_name || ' ' || coalesce(u.last_name, '') AS requester_name, u.email AS requester_email
@@ -117,9 +128,16 @@ public class PayRequestService {
     public Map<String, Object> handle(UUID actor, UUID id, String status, String adminNote, boolean activate) {
         if (!Set.of("CONTACTED", "PAID", "REJECTED", "SCHEDULED").contains(status))
             throw BusinessException.badRequest("VALIDATION_ERROR", "Status must be CONTACTED, PAID, SCHEDULED or REJECTED");
-        var r = jdbc.sql("SELECT tenant_id, plan_code, status, timing, credit_minor FROM billing.pay_requests WHERE id = :i FOR UPDATE").param("i", id).query().listOfRows().stream().findFirst()
+        var r = jdbc.sql("SELECT tenant_id, plan_code, status, timing, credit_minor, kind FROM billing.pay_requests WHERE id = :i FOR UPDATE").param("i", id).query().listOfRows().stream().findFirst()
                 .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Request not found"));
         UUID tenantId = (UUID) r.get("tenant_id");
+        if ("SEAT".equals(r.get("kind"))) {   // the charge for an added lawyer: marking it paid changes nothing else (the seat is already working, the period is unchanged)
+            if ("SCHEDULED".equals(status)) throw BusinessException.badRequest("VALIDATION_ERROR", "A charge for an added lawyer cannot be scheduled");
+            jdbc.sql("UPDATE billing.pay_requests SET status = :s, admin_note = coalesce(:n, admin_note), handled_by = :a, handled_at = now() WHERE id = :i")
+                    .param("s", status).param("n", adminNote).param("a", actor).param("i", id).update();
+            audit.record(actor, tenantId, "PAY_REQUEST_" + status, "pay_request", id, null);
+            return get(id);
+        }
         boolean next = "NEXT_PERIOD".equals(r.get("timing"));
         if ("PAID".equals(status) && next) throw BusinessException.badRequest("VALIDATION_ERROR", "This upgrade starts next period and nothing is paid now: mark it SCHEDULED");
         if ("SCHEDULED".equals(status) && !next) throw BusinessException.badRequest("VALIDATION_ERROR", "Only a next-period upgrade can be scheduled");

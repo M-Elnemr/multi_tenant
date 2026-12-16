@@ -13,8 +13,10 @@ public class PlatformAdminController {
     private final PlatformAdminService service;
     private final TenantPurgeService purge;
     private final com.platform.billing.PayRequestService payRequests;
+    private final com.platform.resume.ResumeBilling resumeBilling;
 
-    public PlatformAdminController(PlatformAdminService service, TenantPurgeService purge, com.platform.billing.PayRequestService payRequests) {
+    public PlatformAdminController(PlatformAdminService service, TenantPurgeService purge, com.platform.billing.PayRequestService payRequests, com.platform.resume.ResumeBilling resumeBilling) {
+        this.resumeBilling = resumeBilling;
         this.service = service;
         this.purge = purge;
         this.payRequests = payRequests;
@@ -87,6 +89,19 @@ public class PlatformAdminController {
     @PreAuthorize("hasAuthority('platform.tenant.manage')")
     public Map<String, Object> handlePayRequest(@PathVariable UUID id, @RequestBody PayHandleRequest r, Authentication a) {
         return payRequests.handle((UUID) a.getPrincipal(), id, r.status(), r.adminNote(), r.activate() == null || r.activate());
+    }
+
+    /** Payment requests of the Resume product (/employee): 100 EGP a month, collected by customer service. */
+    @GetMapping("/resume-pay-requests")
+    @PreAuthorize("hasAuthority('platform.tenant.manage')")
+    public Map<String, Object> resumePayRequests(@RequestParam(required = false) String status, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer pageSize) {
+        return resumeBilling.adminList(blank(status), Page.of(page, pageSize));
+    }
+
+    @PostMapping("/resume-pay-requests/{id}")
+    @PreAuthorize("hasAuthority('platform.tenant.manage')")
+    public Map<String, Object> handleResumePayRequest(@PathVariable UUID id, @RequestBody PayHandleRequest r, Authentication a) {
+        return resumeBilling.handle((UUID) a.getPrincipal(), id, r.status(), r.adminNote());
     }
 
     @GetMapping("/audit")

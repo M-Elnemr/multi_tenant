@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { api, ApiError } from "@/lib/client";
+import { api } from "@/lib/client";
+import { money } from "@/lib/format";
 import { useAction, useApi, useMe } from "@/components/hooks";
 import { useI18n } from "@/components/i18n-provider";
 import { Icon } from "@/components/icons";
@@ -14,7 +14,8 @@ import { localPhone } from "@/lib/phone";
 import { Eyebrow } from "@/components/lawyer/kit";
 
 export type FirmLawyer = { userId: string; firstName: string; lastName: string; phone: string; userStatus: string; owner: boolean; money: "HIDDEN" | "READ" | "WRITE"; caseCount: number; clientCount: number };
-type Status = { lawyers: number; limit: number | null; needsFirmPlan: boolean; planCode: string | null };
+type Seat = { chargedNow: boolean; vatPercent: number; seatPriceMinor: number; seatVatMinor: number; interval: string; currency: string; remainingDays: number; periodDays?: number; netMinor: number; vatMinor: number; totalMinor: number };
+type Status = { lawyers: number; planCode: string | null; nextSeat: Seat };
 type Level = "HIDDEN" | "READ" | "WRITE";
 
 /** The owner's own list of the office's lawyers (null for everyone else: only the owner can hand work over). */
@@ -77,43 +78,36 @@ function MoneyPicker({ value, onChange }: { value: Level; onChange: (l: Level) =
 
 /** The new page «محامو المكتب»: add lawyers under the office, choose whether each sees money, remove them. Owner only. */
 export default function FirmLawyersPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const toast = useToast();
   const list = useApi<FirmLawyer[]>("lawyer/firm/lawyers");
   const status = useApi<Status>("lawyer/firm/status");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ firstName: "", lastName: "", phone: "", money: "HIDDEN" as Level });
   const [pin, setPin] = useState<{ pin: string; name: string; sent: boolean } | null>(null);
-  const [needPlan, setNeedPlan] = useState(false);
+  const [charge, setCharge] = useState<{ total: number; days: number; currency: string } | null>(null);
   const [del, setDel] = useState<FirmLawyer | null>(null);
   const add = useAction(async () => {
-    try {
-      const r = await api<{ activationPin?: string; sentOnWhatsApp?: boolean }>("lawyer/firm/lawyers", { body: form });
-      setPin(r.activationPin ? { pin: r.activationPin, name: form.firstName, sent: !!r.sentOnWhatsApp } : null);
-      setOpen(false); setForm({ firstName: "", lastName: "", phone: "", money: "HIDDEN" });
-      await Promise.all([list.reload(), status.reload()]); toast(t("firm.added"));
-    } catch (e) {
-      if ((e as ApiError)?.code === "FIRM_PLAN_REQUIRED") { setOpen(false); setNeedPlan(true); return; }
-      throw e;
-    }
+    const r = await api<{ activationPin?: string; sentOnWhatsApp?: boolean; seatCharge?: { amountMinor: number; prorateDays: number; currency: string } | null }>("lawyer/firm/lawyers", { body: form });
+    setPin(r.activationPin ? { pin: r.activationPin, name: form.firstName, sent: !!r.sentOnWhatsApp } : null);
+    setCharge(r.seatCharge ? { total: r.seatCharge.amountMinor, days: r.seatCharge.prorateDays, currency: r.seatCharge.currency } : null);
+    setOpen(false); setForm({ firstName: "", lastName: "", phone: "", money: "HIDDEN" });
+    await Promise.all([list.reload(), status.reload()]); toast(t("firm.added"));
   });
   const setMoney = useAction(async (l: FirmLawyer, money: Level) => { await api(`lawyer/firm/lawyers/${l.userId}`, { method: "PUT", body: { money } }); await list.reload(); toast(t("auto.saved")); });
   const pinFor = useAction(async (l: FirmLawyer) => { const r = await api<{ activationPin: string; sentOnWhatsApp?: boolean }>(`lawyer/firm/lawyers/${l.userId}/pin`, { body: {} }); setPin({ pin: r.activationPin, name: l.firstName, sent: !!r.sentOnWhatsApp }); });
   const remove = useAction(async (l: FirmLawyer) => { const r = await api<{ casesWithoutLawyer: number }>(`lawyer/firm/lawyers/${l.userId}`, { method: "DELETE" }); setDel(null); await Promise.all([list.reload(), status.reload()]); toast(r.casesWithoutLawyer > 0 ? t("firm.removedOrphans", { n: r.casesWithoutLawyer }) : t("firm.removed")); });
   const s = status.data;
-  const startAdd = () => { if (s?.needsFirmPlan) setNeedPlan(true); else setOpen(true); };
+  const startAdd = () => setOpen(true);
+  const seat = s?.nextSeat;
+  const cur = seat?.currency ?? "EGP";
   if (list.loading && !list.data) return <Loading />;
   return (
     <>
       <PageHeader eyebrow={<Eyebrow>{t("lw.eb.setup")}</Eyebrow>} title={t("firm.title")} subtitle={t("firm.subtitle")} stats={list.data ? [{ label: t("firm.title"), value: list.data.length }] : undefined} actions={<Button onClick={startAdd}><Icon name="plus" className="h-4 w-4" />{t("firm.add")}</Button>} />
       {pin && <div className="mb-5 max-w-xl"><SecretBox label={t("staff.pinFor", { name: pin.name })} value={pin.pin} /><p className="mt-2 text-[13px] text-muted">{pin.sent ? t("firm.pinSent") : t("firm.pinHow")}</p></div>}
       <ErrorText error={list.error ?? pinFor.error ?? remove.error ?? setMoney.error} />
-      {needPlan && (
-        <div className="mb-5 max-w-3xl"><Alert tone="amber">
-          <b>{t("firm.upgradeTitle")}</b><br />{t("firm.upgradeBody")}
-          <div className="mt-3"><Link href="/dashboard/billing/pay?plan=LAWYER_FIRM" className="inline-flex h-10 items-center rounded-[10px] bg-ink px-4 text-sm font-semibold text-surface">{t("firm.upgradeCta")}</Link></div>
-        </Alert></div>
-      )}
+      {charge && <div className="mb-5 max-w-3xl"><Alert tone="amber"><b>{t("firm.charged", { total: money(charge.total, charge.currency, locale), days: charge.days })}</b><br />{t("firm.chargedBody")}</Alert></div>}
       <div className="grid gap-3 lg:grid-cols-2">
         {(list.data ?? []).map((l) => (
           <article key={l.userId} className="rounded-[20px] bg-surface p-4 shadow-card ring-1 ring-line">
@@ -139,10 +133,18 @@ export default function FirmLawyersPage() {
         ))}
       </div>
       {list.data && list.data.length <= 1 && <div className="mt-4 max-w-3xl"><Empty icon="users" action={<Button onClick={startAdd}>{t("firm.add")}</Button>}>{t("firm.empty")}</Empty></div>}
-      <div className="mt-5 max-w-3xl space-y-3"><Alert tone="blue">{t("firm.explain")}</Alert>{s && <p className="text-[13px] text-muted">{t("firm.planLine", { n: s.lawyers })}</p>}</div>
+      <div className="mt-5 max-w-3xl space-y-3"><Alert tone="blue">{t("firm.explain")}</Alert>{s && seat && <p className="text-[13px] text-muted">{t("firm.planLine", { n: s.lawyers, seat: money(seat.seatPriceMinor, cur, locale), vat: String(seat.vatPercent) })}</p>}</div>
 
       <Sheet open={open} onClose={() => setOpen(false)} title={t("firm.add")} width="30rem" footer={<Button className="w-full" loading={add.loading} disabled={!form.firstName.trim() || form.phone.trim().length < 8} onClick={() => void add.run()}>{t("firm.create")}</Button>}>
         <form onSubmit={(e) => { e.preventDefault(); void add.run(); }} className="space-y-4">
+          {seat && (
+            <div className="rounded-[14px] bg-amber-50 p-3.5 text-[13px] text-amber-950 ring-1 ring-amber-200">
+              <p className="font-semibold">{t("firm.seat.title", { seat: money(seat.seatPriceMinor, cur, locale), per: seat.interval === "YEAR" ? t("billing.perYear") : t("pricing.month") })}</p>
+              {seat.chargedNow
+                ? <p className="mt-1">{t("firm.seat.now", { days: seat.remainingDays, net: money(seat.netMinor, cur, locale), vat: money(seat.vatMinor, cur, locale), total: money(seat.totalMinor, cur, locale), pct: String(seat.vatPercent) })}</p>
+                : <p className="mt-1">{t("firm.seat.free")}</p>}
+            </div>
+          )}
           <Field label={t("firm.firstName")}><Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} required maxLength={100} /></Field>
           <Field label={t("firm.lastName")}><Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} maxLength={100} /></Field>
           <Field label={t("firm.phone")} hint={t("firm.phoneHint")}><PhoneInput value={form.phone} onValue={(phone) => setForm({ ...form, phone })} required /></Field>

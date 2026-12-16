@@ -187,7 +187,8 @@ class _PayBodyState extends State<PayBody> {
         final reqs = (data[2] as List).cast<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
         final me = Map<String, dynamic>.from(data[3] as Map);
         if (!_phoneSet) { _phone.text = localPhone(me['phone']); _phoneSet = true; }
-        final open = _saved ?? reqs.cast<Map<String, dynamic>?>().firstWhere((r) => r!['status'] == 'NEW' || r['status'] == 'CONTACTED', orElse: () => null);
+        final open = _saved ?? reqs.cast<Map<String, dynamic>?>().firstWhere((r) => r!['kind'] != 'SEAT' && (r['status'] == 'NEW' || r['status'] == 'CONTACTED'), orElse: () => null);
+        final seatReqs = reqs.where((r) => r['kind'] == 'SEAT' && (r['status'] == 'NEW' || r['status'] == 'CONTACTED')).toList();
         final choice = sameLevel(_picked ?? widget.plan) ?? sameLevel('${status['planCode']}') ?? (plans.isEmpty ? '' : '${plans.first['code']}');
         final disabled = widget.disabled || status['state'] == 'DISABLED';
         return RefreshIndicator(
@@ -214,6 +215,10 @@ class _PayBodyState extends State<PayBody> {
               decoration: BoxDecoration(color: const Color(0xFFE8F3FA), borderRadius: BorderRadius.circular(14)),
               child: Text(ar ? 'للاشتراك أو التجديد اضغط «طلب اتصال» وسيتواصل معك فريق خدمة العملاء قريبًا جدًا.' : 'To subscribe or renew, press “Request a call” and our customer service will contact you very soon.', style: const TextStyle(color: Color(0xFF14516F), fontWeight: FontWeight.w600)),
             ),
+            if (seatReqs.isNotEmpty) Card(color: const Color(0xFFFFFBEB), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(ar ? 'مستحق عن محامين تمت إضافتهم' : 'Waiting to be collected for added lawyers', style: const TextStyle(fontWeight: FontWeight.w900)),
+              for (final r in seatReqs) Text(ar ? 'عن ${r['prorateDays']} يوم متبقٍ: ${fmtMoney(r['amountMinor'] as num?)} ${r['currency'] ?? 'EGP'} (يشمل ضريبة ${fmtMoney(r['vatMinor'] as num?)})' : '${r['prorateDays']} day(s) left: ${fmtMoney(r['amountMinor'] as num?)} ${r['currency'] ?? 'EGP'} (includes ${fmtMoney(r['vatMinor'] as num?)} VAT)', style: const TextStyle(fontSize: 13)),
+            ]))),
             if (open != null && !_editing)
               Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(children: [
                 const Icon(Icons.check_circle_rounded, color: Color(0xFF1E9E5A), size: 46),
@@ -283,6 +288,7 @@ class _PlanTile extends StatelessWidget {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(planLabel('${plan['code']}'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               Text('${domain ? '✓' : '✕'} ${domain ? (ar ? 'يشمل نطاقًا خاصًا' : 'Includes a custom domain') : (ar ? 'بدون نطاق خاص' : 'No custom domain')}', style: TextStyle(color: domain ? const Color(0xFF1E7A4A) : const Color(0xFF55677A), fontSize: 13)),
+              if (((plan['seatPriceMinor'] as num?) ?? 0) > 0) Text(ar ? '+ ${fmtMoney(plan['seatPriceMinor'] as num?)} عن كل محامٍ تضيفه' : '+ ${fmtMoney(plan['seatPriceMinor'] as num?)} for every added lawyer', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
             ])),
             Text('${fmtMoney(plan['priceMinor'] as num?)} ${plan['currency']}\n${plan['interval'] == 'YEAR' ? (ar ? '/ سنة' : '/ year') : (ar ? '/ شهر' : '/ month')}', textAlign: TextAlign.end, style: const TextStyle(fontWeight: FontWeight.w900)),
           ]),
@@ -312,7 +318,8 @@ class _UpgradeOptionsState extends State<_UpgradeOptions> {
       future: _quote,
       builder: (context, snap) {
         final q = snap.data;
-        if (q == null || q['upgrade'] != true) return const SizedBox.shrink();
+        if (q == null || q.isEmpty) return const SizedBox.shrink();
+        final upgrade = q['upgrade'] == true;
         final scheme = Theme.of(context).colorScheme;
         final cur = '${q['currency'] ?? 'EGP'}';
         Widget option(String value, String title, String body) {
@@ -338,9 +345,40 @@ class _UpgradeOptionsState extends State<_UpgradeOptions> {
             ),
           );
         }
+        // the price before tax, the 14% VAT and the total the owner will be asked to pay
+        Widget breakdown() {
+          final pct = (q['vatPercent'] as num?) ?? 0;
+          if (pct <= 0) return const SizedBox.shrink();
+          final now = upgrade && widget.timing == 'NOW';
+          final net = ((now ? q['dueNowMinor'] : q['fullMinor']) as num?) ?? 0;
+          final vat = ((now ? q['dueNowVatMinor'] : q['fullVatMinor']) as num?) ?? 0;
+          final extra = ((q['extraLawyers'] as num?) ?? 0).toInt();
+          final seat = (q['seatPriceMinor'] as num?) ?? 0;
+          Widget row(String k, String v, {bool bold = false}) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [
+            Expanded(child: Text(k, style: TextStyle(color: bold ? const Color(0xFF0E1015) : const Color(0xFF55677A), fontWeight: bold ? FontWeight.w900 : FontWeight.w500))),
+            Text('$v $cur', style: TextStyle(fontWeight: bold ? FontWeight.w900 : FontWeight.w700)),
+          ]));
+          return Container(
+            margin: const EdgeInsets.only(top: 6, bottom: 4),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFD5DEE8))),
+            child: Column(children: [
+              if (!now && extra > 0) ...[
+                row(ar ? 'المحامي الأول' : 'First lawyer', fmtMoney(q['basePriceMinor'] as num?)),
+                row(ar ? 'المحامون المضافون: $extra × ${fmtMoney(seat)}' : 'Added lawyers: $extra × ${fmtMoney(seat)}', fmtMoney(seat * extra)),
+              ],
+              row(ar ? 'السعر قبل الضريبة' : 'Price before tax', fmtMoney(net)),
+              row(ar ? 'ضريبة القيمة المضافة ${pct.toInt()}٪' : 'VAT ${pct.toInt()}%', fmtMoney(vat)),
+              const Divider(height: 10),
+              row(ar ? 'الإجمالي المطلوب' : 'Total to pay', fmtMoney(net + vat), bold: true),
+              if (seat > 0) Padding(padding: const EdgeInsets.only(top: 4), child: Text(ar ? 'كل محامٍ تضيفه لاحقًا: ${fmtMoney(seat)} $cur في ${q['interval'] == 'YEAR' ? 'السنة' : 'الشهر'}، وإن انضم في منتصف الفترة يدفع الأيام المتبقية فقط.' : 'Each lawyer you add later: ${fmtMoney(seat)} $cur per ${q['interval'] == 'YEAR' ? 'year' : 'month'}; one who joins mid-period pays only the days left.', style: const TextStyle(fontSize: 12, color: Color(0xFF55677A)))),
+            ]),
+          );
+        }
         return Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (upgrade) ...[
             sectionTitle(ar ? 'متى تبدأ الترقية؟' : 'When should the upgrade start?'),
             option('NOW', ar ? 'الترقية الآن' : 'Upgrade now',
                 ar ? 'نخصم قيمة الأيام المتبقية في باقتك (${q['remainingDays']} يوم = ${fmtMoney(q['creditMinor'] as num?)} $cur) من سعر الباقة الجديدة. تدفع ${fmtMoney(q['dueNowMinor'] as num?)} $cur وتبدأ 30 يومًا جديدة بالباقة الجديدة.'
@@ -348,6 +386,8 @@ class _UpgradeOptionsState extends State<_UpgradeOptions> {
             option('NEXT_PERIOD', ar ? 'الترقية من الشهر القادم' : 'Upgrade next month',
                 ar ? 'باقتك الحالية تستمر كما هي حتى ${fmtDate('${q['periodEnd']}', time: false)}، وتبدأ الباقة الجديدة عند تجديد الشهر القادم (${fmtMoney(q['fullMinor'] as num?)} $cur).'
                    : 'Your current plan stays exactly as it is until ${fmtDate('${q['periodEnd']}', time: false)}; the new plan starts when you renew next month (${fmtMoney(q['fullMinor'] as num?)} $cur).'),
+            ],
+            breakdown(),
           ]),
         );
       },

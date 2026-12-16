@@ -17,7 +17,7 @@ export function LandingNav() {
       <div className="ld-wrap ld-nav-in">
         <Link href="/employee" className="rs-logo" style={{ color: "inherit" }}><span className="rs-logo-mark">R</span><span className="ld-brand">{tr("lp.brand")}</span></Link>
         <nav aria-label="Main" className="ld-nav-links">
-          <a href="#features">{tr("lp.nav.features")}</a><a href="#templates">{tr("lp.nav.templates")}</a><a href="#ats">{tr("lp.nav.ats")}</a><a href="#how">{tr("lp.nav.how")}</a><a href="#faq">{tr("lp.nav.faq")}</a>
+          <a href="#features">{tr("lp.nav.features")}</a><a href="#templates">{tr("lp.nav.templates")}</a><a href="#ats">{tr("lp.nav.ats")}</a><a href="#how">{tr("lp.nav.how")}</a><a href="#pricing">{tr("lp.nav.pricing")}</a><a href="#faq">{tr("lp.nav.faq")}</a>
         </nav>
         <div className="ld-nav-end">
           <a className="ld-lang" href={`/api/lang?l=${locale === "ar" ? "en" : "ar"}`}>{tr("lp.langSwitch")}</a>

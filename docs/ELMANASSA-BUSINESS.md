@@ -50,7 +50,7 @@ There is **no SMS or OTP anywhere** (a decision about cost and reliability): log
 - When the wallet is empty, the AI pauses and the owner is notified. Wallet balances and transaction history are never edited by hand.
 
 ### 3.2 Clinics and lawyers
-- The first month is free; then **250 EGP per month** for website hosting (the yearly price is 10 months).
+- The first 14 days are free; then **250 EGP per month** for the first lawyer or clinic website, **plus 100 EGP per month for every lawyer added to a lawyer team** (a lawyer added mid-period pays only the days left); 14% VAT is added for lawyers (the yearly price is 10 months).
 
 ### 3.3 Platform fees of third parties
 Platform fees (Meta, TikTok, X, Snap, payment providers) are separate and are never described as free unless the provider's own documentation says so. Elmanassa uses each platform directly, with **no paid middleman**.

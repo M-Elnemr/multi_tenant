@@ -103,7 +103,7 @@ export async function SolutionPage({ slug }: { slug: string }) {
             </div>
           </section>
           <aside className="mt-12 rounded-2xl bg-[#14213d] p-7 text-[#f5efe0]">
-            <h2 className="lp-classic text-2xl font-semibold">جرّب المستشار شهرًا مجانًا</h2>
+            <h2 className="lp-classic text-2xl font-semibold">جرّب المستشار ١٤ يومًا مجانًا</h2>
             <p className="mt-2 text-sm text-[#f5efe0]/70">سجّل مكتبك في دقائق، بدون بطاقة وبدون عقد.</p>
             <Link href="/register?type=LAWYER" className="lp-cta mt-6 inline-flex">ابدأ الآن</Link>
           </aside>

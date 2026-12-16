@@ -27,7 +27,11 @@ public class DomainController {
 
     private final DomainConnectService connect;
 
-    public DomainController(DomainService service, DomainConnectService connect) { this.service = service; this.connect = connect; }
+    private final SubdomainService subdomain;
+
+    public DomainController(DomainService service, DomainConnectService connect, SubdomainService subdomain) { this.service = service; this.connect = connect; this.subdomain = subdomain; }
+
+    public record RenameRequest(@NotBlank String slug) {}
 
     public record AddDomainRequest(@NotBlank String host) {}
 
@@ -72,6 +76,24 @@ public class DomainController {
         m.put("width", l.width());
         m.put("height", l.height());
         return m;
+    }
+
+    /** The free address of this business: current name, full address and when it may be changed again. */
+    @GetMapping("/subdomain")
+    @PreAuthorize("hasAuthority('domain.manage') or hasAuthority('domain.read')")
+    public Map<String, Object> subdomain() { return subdomain.current(TenantContext.require().id()); }
+
+    @GetMapping("/subdomain/available")
+    @PreAuthorize("hasAuthority('domain.manage')")
+    public Map<String, Object> subdomainAvailable(@org.springframework.web.bind.annotation.RequestParam String slug) {
+        return Map.of("available", subdomain.available(TenantContext.require().id(), slug));
+    }
+
+    /** The owner changes the name before .elmanassa.shop (or .elmustashar.net): once every 30 days; the old address stops working. */
+    @org.springframework.web.bind.annotation.PatchMapping("/subdomain")
+    @PreAuthorize("hasAuthority('domain.manage')")
+    public Map<String, Object> renameSubdomain(@Valid @RequestBody RenameRequest r, Authentication a) {
+        return subdomain.rename((UUID) a.getPrincipal(), TenantContext.require().id(), r.slug());
     }
 
     @PostMapping("/{id}/primary")

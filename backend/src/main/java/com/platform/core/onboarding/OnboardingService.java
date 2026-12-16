@@ -84,7 +84,11 @@ public class OnboardingService {
 
     public boolean slugAvailable(String raw) {
         String slug = SlugPolicy.validate(raw);
-        return !tenants.existsBySlug(slug);
+        if (tenants.existsBySlug(slug)) return false;
+        // also taken: a host of another business (either root) and a name an owner gave up in the last 90 days (its old links must not be taken over)
+        return jdbc.sql("SELECT count(*) FROM core.tenant_domains WHERE host IN (:h, :r)").param("h", props.subdomainHost(slug, "LAWYER")).param("r", props.subdomainHost(slug)).query(Long.class).single() == 0
+                && jdbc.sql("SELECT count(*) FROM core.slug_history WHERE old_slug = :s AND changed_at > :since").param("s", slug)
+                        .param("since", java.sql.Timestamp.from(java.time.Instant.now().minus(com.platform.core.tenant.SubdomainService.RESERVE))).query(Long.class).single() == 0;
     }
 
     /** True when this Idempotency-Key already created a business (a double tap or a retry: nothing new is made). */

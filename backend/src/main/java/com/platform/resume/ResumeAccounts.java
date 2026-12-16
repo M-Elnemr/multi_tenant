@@ -83,8 +83,8 @@ public class ResumeAccounts {
         if (jdbc.sql("SELECT count(*) FROM resume.accounts WHERE lower(email) = :e").param("e", email).query(Long.class).single() > 0)
             throw BusinessException.conflict("EMAIL_TAKEN", "An account with this email already exists").field("email");
         UUID id = UUID.randomUUID();
-        jdbc.sql("INSERT INTO resume.accounts (id, email, password_hash, full_name, lang) VALUES (:i, :e, :p, :n, :l)")
-                .param("i", id).param("e", email).param("p", encoder.encode(password)).param("n", name).param("l", lang).update();
+        jdbc.sql("INSERT INTO resume.accounts (id, email, password_hash, full_name, lang, trial_ends_at) VALUES (:i, :e, :p, :n, :l, now() + (:td * interval '1 day'))")
+                .param("i", id).param("e", email).param("p", encoder.encode(password)).param("n", name).param("l", lang).param("td", ResumeBilling.TRIAL_DAYS).update();
         String username = freeUsername(name);
         jdbc.sql("""
                 INSERT INTO resume.profiles (account_id, username, primary_lang, langs, contact_email, hidden_sections)

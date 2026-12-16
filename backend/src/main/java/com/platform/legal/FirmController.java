@@ -38,13 +38,15 @@ public class FirmController {
     @PostMapping("/firm/lawyers")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> add(@RequestBody AddLawyer r, org.springframework.security.core.Authentication a) {
-        StaffService.Invited inv = firm.add(t(), (UUID) a.getPrincipal(), r.firstName(), r.lastName(), r.phone(), r.money());
+        var added = firm.add(t(), (UUID) a.getPrincipal(), r.firstName(), r.lastName(), r.phone(), r.money());
+        StaffService.Invited inv = added.invited();
         String office = String.valueOf(profiles.profile(t()).getOrDefault("displayName", ""));
         boolean sent = firm.sendPin(t(), r.phone(), r.firstName(), inv.activationPin(), office);
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("userId", inv.userId());
         out.put("activationPin", inv.activationPin());
         out.put("sentOnWhatsApp", sent);
+        out.put("seatCharge", added.seatCharge());   // what the days left of this period cost for the new lawyer (null in the free month)
         return out;
     }
 

@@ -106,29 +106,88 @@ class LawyerFirmIntegrationTest extends IntegrationTestBase {
         onHost(t.host(), t.access(), "GET", "/api/v1/lawyer/firm/lawyers", null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
     }
 
+    private long num(String json, String path) { return ((Number) JsonPath.read(json, path)).longValue(); }
+
+    private void paidPeriod(UUID id, String plan, int daysLeft, int totalDays) {
+        jdbc.sql("UPDATE billing.tenant_subscriptions SET plan_id = (SELECT id FROM billing.subscription_plans WHERE code = :p), status = 'ACTIVE', current_period_end = now() + make_interval(days => :l), current_period_start = now() + make_interval(days => :l - :n) WHERE tenant_id = :t")
+                .param("p", plan).param("l", daysLeft).param("n", totalDays).param("t", id).update();
+    }
+
     @Test
-    void oneLawyerIs250AnOfficeIs500AndTheInvoiceAdds14PercentVat() throws Exception {
+    void firstLawyer250EveryAddedLawyer100AndThePlanQuoteCarries14PercentVat() throws Exception {
         Tenant t = law();
         UUID id = tid(t);
-        // on the single-lawyer plan a second lawyer needs the office plan first
-        jdbc.sql("UPDATE billing.tenant_subscriptions SET plan_id = (SELECT id FROM billing.subscription_plans WHERE code = 'LAWYER_PRO'), status = 'ACTIVE', current_period_end = now() + interval '20 days', current_period_start = now() - interval '10 days' WHERE tenant_id = :t").param("t", id).update();
-        onHost(t.host(), t.access(), "POST", "/api/v1/lawyer/firm/lawyers", "{\"firstName\":\"Ali\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FIRM_PLAN_REQUIRED"));
-        onHost(t.host(), t.access(), "GET", "/api/v1/lawyer/firm/status", null).andExpect(status().isOk()).andExpect(jsonPath("$.needsFirmPlan").value(true));
-
-        // the office plan costs 500 and the request carries the 14% VAT on top: 570
-        String r = body(onHost(t.host(), t.access(), "POST", "/api/v1/billing/pay-requests", "{\"planCode\":\"LAWYER_FIRM\",\"phone\":\"%s\",\"timing\":\"NEXT_PERIOD\"}".formatted(nextPhone())).andExpect(status().isOk()));
-        assertThat(((Number) JsonPath.read(r, "$.amountMinor")).longValue()).isEqualTo(57000L);
-        assertThat(((Number) JsonPath.read(r, "$.vatMinor")).longValue()).isEqualTo(7000L);
-
-        // once the office is on the office plan, lawyers can be added; the single-lawyer plan can then no longer be bought
-        jdbc.sql("UPDATE billing.tenant_subscriptions SET plan_id = (SELECT id FROM billing.subscription_plans WHERE code = 'LAWYER_FIRM') WHERE tenant_id = :t").param("t", id).update();
-        jdbc.sql("UPDATE billing.pay_requests SET status = 'REJECTED' WHERE tenant_id = :t").param("t", id).update();
-        addLawyer(t, "Ali", "HIDDEN");
-        onHost(t.host(), t.access(), "POST", "/api/v1/billing/pay-requests", "{\"planCode\":\"LAWYER_PRO\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("FIRM_PLAN_REQUIRED"));
-        // a single-lawyer plan quote: 250 + 14% = 285
+        paidPeriod(id, "LAWYER_PRO", 20, 30);
+        // alone: 250 + 14% = 285
         String q = body(onHost(t.host(), t.access(), "GET", "/api/v1/billing/upgrade-quote?planCode=LAWYER_PRO", null).andExpect(status().isOk()));
-        assertThat(((Number) JsonPath.read(q, "$.fullVatMinor")).longValue()).isEqualTo(3500L);
-        assertThat((Integer) JsonPath.read(q, "$.vatPercent")).isEqualTo(14);
+        assertThat(num(q, "$.fullMinor")).isEqualTo(25000L);
+        assertThat(num(q, "$.fullVatMinor")).isEqualTo(3500L);
+        // two added lawyers: 250 + 2 x 100 = 450 before tax, 63 VAT
+        addLawyer(t, "Ali", "HIDDEN");
+        addLawyer(t, "Sara", "HIDDEN");
+        q = body(onHost(t.host(), t.access(), "GET", "/api/v1/billing/upgrade-quote?planCode=LAWYER_PRO", null).andExpect(status().isOk()));
+        assertThat(num(q, "$.fullMinor")).isEqualTo(45000L);
+        assertThat(num(q, "$.fullVatMinor")).isEqualTo(6300L);
+        assertThat(num(q, "$.extraLawyers")).isEqualTo(2L);
+        // the renewal request for the same plan: 450 + 63 = 513
+        String r = body(onHost(t.host(), t.access(), "POST", "/api/v1/billing/pay-requests", "{\"planCode\":\"LAWYER_PRO\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isOk()));
+        assertThat(num(r, "$.amountMinor")).isEqualTo(51300L);
+        assertThat(num(r, "$.vatMinor")).isEqualTo(6300L);
+        // the office plans are retired, and a yearly team pays 2,500 + 1,000 per added lawyer
+        onHost(t.host(), t.access(), "POST", "/api/v1/billing/pay-requests", "{\"planCode\":\"LAWYER_FIRM\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isNotFound());
+        String y = body(onHost(t.host(), t.access(), "GET", "/api/v1/billing/upgrade-quote?planCode=LAWYER_PRO_YEARLY", null).andExpect(status().isOk()));
+        assertThat(num(y, "$.fullMinor")).isEqualTo(250000L + 2 * 100000L);
+    }
+
+    @Test
+    void aLawyerAddedWith15DaysLeftPays50PlusVatAndTheStatusShowsTheNextOne() throws Exception {
+        Tenant t = law();
+        UUID id = tid(t);
+        paidPeriod(id, "LAWYER_PRO", 15, 30);
+        // what the next lawyer costs right now: 100 x 15/30 = 50, VAT 7, total 57
+        String st = body(onHost(t.host(), t.access(), "GET", "/api/v1/lawyer/firm/status", null).andExpect(status().isOk()));
+        assertThat(num(st, "$.nextSeat.netMinor")).isEqualTo(5000L);
+        assertThat(num(st, "$.nextSeat.vatMinor")).isEqualTo(700L);
+        assertThat(num(st, "$.nextSeat.totalMinor")).isEqualTo(5700L);
+        assertThat(num(st, "$.nextSeat.seatPriceMinor")).isEqualTo(10000L);
+        assertThat(num(st, "$.nextSeat.remainingDays")).isEqualTo(15L);
+        // adding the lawyer works at once and opens a separate charge request for the days left
+        String add = body(onHost(t.host(), t.access(), "POST", "/api/v1/lawyer/firm/lawyers", "{\"firstName\":\"Ali\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isCreated()));
+        assertThat(num(add, "$.seatCharge.amountMinor")).isEqualTo(5700L);
+        assertThat(num(add, "$.seatCharge.vatMinor")).isEqualTo(700L);
+        assertThat((String) JsonPath.read(add, "$.seatCharge.kind")).isEqualTo("SEAT");
+        // the period end did not move and the plan did not change
+        assertThat(jdbc.sql("SELECT count(*) FROM billing.pay_requests WHERE tenant_id = :t AND kind = 'SEAT' AND amount_minor = 5700").param("t", id).query(Long.class).single()).isEqualTo(1L);
+        // a second lawyer is a second charge, and it does not clash with a plan request
+        addLawyer(t, "Sara", "HIDDEN");
+        assertThat(jdbc.sql("SELECT count(*) FROM billing.pay_requests WHERE tenant_id = :t AND kind = 'SEAT'").param("t", id).query(Long.class).single()).isEqualTo(2L);
+        onHost(t.host(), t.access(), "POST", "/api/v1/billing/pay-requests", "{\"planCode\":\"LAWYER_PRO\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isOk());
+    }
+
+    @Test
+    void anAddedLawyerInTheFreeMonthIsNotChargedNowButCountsAtTheFirstPayment() throws Exception {
+        Tenant t = law();
+        UUID id = tid(t);
+        String st = body(onHost(t.host(), t.access(), "GET", "/api/v1/lawyer/firm/status", null).andExpect(status().isOk()));
+        assertThat((Boolean) JsonPath.read(st, "$.nextSeat.chargedNow")).isFalse();
+        String add = body(onHost(t.host(), t.access(), "POST", "/api/v1/lawyer/firm/lawyers", "{\"firstName\":\"Ali\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isCreated()));
+        assertThat((Object) JsonPath.read(add, "$.seatCharge")).isNull();
+        assertThat(jdbc.sql("SELECT count(*) FROM billing.pay_requests WHERE tenant_id = :t").param("t", id).query(Long.class).single()).isZero();
+        // the first payment: 250 + 100 = 350 + 14% = 399
+        String r = body(onHost(t.host(), t.access(), "POST", "/api/v1/billing/pay-requests", "{\"planCode\":\"LAWYER_PRO\",\"phone\":\"%s\"}".formatted(nextPhone())).andExpect(status().isOk()));
+        assertThat(num(r, "$.amountMinor")).isEqualTo(39900L);
+    }
+
+    @Test
+    void theSeatProrationRoundsToThePiastreForAnyDaysLeft() {
+        assertThat(com.platform.billing.BillingService.prorate(10000, 15, 30)).isEqualTo(5000L);
+        assertThat(com.platform.billing.BillingService.prorate(10000, 30, 30)).isEqualTo(10000L);
+        assertThat(com.platform.billing.BillingService.prorate(10000, 1, 30)).isEqualTo(333L);
+        assertThat(com.platform.billing.BillingService.prorate(10000, 7, 30)).isEqualTo(2333L);
+        assertThat(com.platform.billing.BillingService.prorate(100000, 73, 365)).isEqualTo(20000L);
+        assertThat(com.platform.billing.BillingService.prorate(10000, 0, 30)).isZero();
+        assertThat(com.platform.billing.BillingService.vat("LAWYER", 5000)).isEqualTo(700L);
+        assertThat(com.platform.billing.BillingService.vat("LAWYER", 333)).isEqualTo(47L);
     }
 
     @Test

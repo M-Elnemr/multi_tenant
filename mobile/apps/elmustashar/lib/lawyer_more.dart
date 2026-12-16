@@ -436,10 +436,10 @@ class FirmLawyersScreen extends StatefulWidget {
 class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
   int _v = 0;
   Map<String, dynamic>? _pin;
-  bool _needPlan = false;
+  Map<String, dynamic>? _charge;
 
   Future<void> _add(Map<String, dynamic> status) async {
-    if (status['needsFirmPlan'] == true) { setState(() => _needPlan = true); return; }
+    final seat = status['nextSeat'] is Map ? Map<String, dynamic>.from(status['nextSeat'] as Map) : const <String, dynamic>{};
     final fe = FieldErrors();
     final first = TextEditingController(), last = TextEditingController(), phone = TextEditingController();
     var money = 'HIDDEN';
@@ -448,6 +448,17 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
       return Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, MediaQuery.of(c).viewInsets.bottom + 16), child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(_l('إضافة محامٍ', 'Add a lawyer'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
         const SizedBox(height: 10),
+        if (seat.isNotEmpty) Container(
+          margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFDE68A))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_l('كل محامٍ تضيفه بـ ${fmtMoney(seat['seatPriceMinor'] as num?)} جنيه في ${seat['interval'] == 'YEAR' ? 'السنة' : 'الشهر'}', 'Each added lawyer costs ${fmtMoney(seat['seatPriceMinor'] as num?)} EGP a ${seat['interval'] == 'YEAR' ? 'year' : 'month'}'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            const SizedBox(height: 2),
+            Text(seat['chargedNow'] == true
+                ? _l('اشتراكك باقي منه ${seat['remainingDays']} يوم، فيدفع هذا المحامي عن الأيام المتبقية فقط: ${fmtMoney(seat['netMinor'] as num?)} + ${fmtMoney(seat['vatMinor'] as num?)} ضريبة (${seat['vatPercent']}٪) = ${fmtMoney(seat['totalMinor'] as num?)} جنيه. ومن التجديد القادم يُضاف السعر كاملًا.',
+                    'Your subscription has ${seat['remainingDays']} day(s) left, so this lawyer pays only for those days: ${fmtMoney(seat['netMinor'] as num?)} + ${fmtMoney(seat['vatMinor'] as num?)} VAT (${seat['vatPercent']}%) = ${fmtMoney(seat['totalMinor'] as num?)} EGP. From your next renewal the full price is added.')
+                : _l('أنت في الفترة التجريبية المجانية: لا يُحصَّل شيء الآن، ويُضاف هذا المحامي إلى أول دفعة.', 'You are in your free trial: nothing is charged now. This lawyer is added to your first payment.'), style: const TextStyle(fontSize: 12.5)),
+          ])),
         tf(first, _l('الاسم الأول', 'First name'), fe: fe, field: 'firstName'),
         tf(last, _l('اسم العائلة', 'Last name'), fe: fe, field: 'lastName'),
         tf(phone, _l('رقم الواتساب', 'WhatsApp number'), ltr: true, number: true, fe: fe, field: 'phone', hint: _l('يدخل المحامي بهذا الرقم وكود لمرة واحدة.', 'The lawyer signs in with this number and a one-time code.')),
@@ -463,15 +474,13 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
             final res = Map<String, dynamic>.from(await widget.ctx.api.post('lawyer/firm/lawyers', {'firstName': first.text.trim(), 'lastName': last.text.trim(), 'phone': phone.text.trim(), 'money': money}) as Map);
             if (c.mounted) Navigator.pop(c, {...res, 'name': first.text.trim()});
           } on ApiException catch (e) {
-            if (e.code == 'FIRM_PLAN_REQUIRED') { if (c.mounted) Navigator.pop(c, {'needPlan': true}); return; }
             if (!fe.take(e) && c.mounted) toast(c, errorText(e), isError: true);
           }
         }, child: Text(_l('أضف المحامي', 'Add the lawyer'))),
       ])));
     }));
     if (r == null || !mounted) return;
-    if (r['needPlan'] == true) { setState(() => _needPlan = true); return; }
-    setState(() { _v++; if (r['activationPin'] != null) _pin = {'pin': r['activationPin'], 'name': r['name'], 'sent': r['sentOnWhatsApp'] == true}; });
+    setState(() { _v++; _charge = r['seatCharge'] is Map ? Map<String, dynamic>.from(r['seatCharge'] as Map) : null; if (r['activationPin'] != null) _pin = {'pin': r['activationPin'], 'name': r['name'], 'sent': r['sentOnWhatsApp'] == true}; });
     toast(context, _l('تمت إضافة المحامي', 'The lawyer was added'));
   }
 
@@ -494,10 +503,10 @@ class _FirmLawyersScreenState extends State<FirmLawyersScreen> {
               CopyRow(_l('كود الدخول لـ ${_pin!['name']}', 'Sign-in code for ${_pin!['name']}'), '${_pin!['pin']}'),
               Text(_pin!['sent'] == true ? _l('الكود اتبعت للمحامي تلقائيًا على واتساب من رقمنا الرسمي.', 'The code was sent to the lawyer automatically on WhatsApp from our official number.') : _l('أعطِ هذا الكود للمحامي: يعمل مرة واحدة لإنشاء كلمة مروره.', 'Give this code to the lawyer: it works once, to create their password.'), style: const TextStyle(fontSize: 13)),
             ]))),
-            if (_needPlan && !OfficeApp.free) Card(color: const Color(0xFFFFFBEB), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_l('إضافة محامٍ ثانٍ تحتاج باقة المكتب', 'Adding a second lawyer needs the office plan'), style: const TextStyle(fontWeight: FontWeight.w900)),
+            if (_charge != null) Card(color: const Color(0xFFFFFBEB), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_l('تمت إضافة المحامي. المطلوب عن ${_charge!['prorateDays']} يوم متبقٍ: ${fmtMoney(_charge!['amountMinor'] as num?)} جنيه (شامل الضريبة)', 'The lawyer was added. Charge for the ${_charge!['prorateDays']} remaining day(s): ${fmtMoney(_charge!['amountMinor'] as num?)} EGP (VAT included)'), style: const TextStyle(fontWeight: FontWeight.w900)),
               const SizedBox(height: 4),
-              Text(_l('اشتراك المحامي الواحد 250 جنيه شهريًا. مع محاميين أو أكتر يصبح 500 جنيه شهريًا (وتُضاف ضريبة 14٪ على الفاتورة). رقِّ الباقة أولًا من «الفواتير والاشتراك» ثم أضف المحامي.', 'A single-lawyer subscription is 250 EGP a month. With two lawyers or more it becomes 500 EGP a month (14% VAT added on the invoice). Upgrade first from Billing, then add the lawyer.')),
+              Text(_l('سيتواصل معك فريق خدمة العملاء لتحصيله. ولا يتغير تاريخ انتهاء اشتراكك.', 'Customer service will contact you to collect it. Your subscription end date does not change.')),
             ]))),
             for (final l in list) Card(margin: const EdgeInsets.only(bottom: 10), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [

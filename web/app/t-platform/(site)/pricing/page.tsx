@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("pricing.title"), description: t("pricing.subtitle"), alternates: { canonical: "/pricing" } };
 }
 
-/** All prices in one page: shops (free + points), clinics and lawyers (first month free, then 250 EGP a month), each in its own look. */
+/** All prices in one page: shops (free + points), clinics and lawyers (14 days free, then 250 EGP a month), each in its own look. */
 export default async function Pricing() {
   const { t, locale } = await getT();
   const sections = [

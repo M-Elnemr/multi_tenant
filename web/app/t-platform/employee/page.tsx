@@ -45,6 +45,10 @@ export default async function Page() {
           </div>
         </section>
 
+        <section aria-label="Highlights" className="ld-stats">
+          <ul className="ld-wrap">{[1, 2, 3, 4].map((n) => <li key={n}>{tr(`lp.stat.${n}`)}</li>)}</ul>
+        </section>
+
         <section id="features" className="ld-sec">
           <div className="ld-wrap">
             <p className="ld-eyebrow"><span />{tr("lp.cap.eyebrow")}</p>
@@ -131,6 +135,28 @@ export default async function Page() {
             <p className="ld-eyebrow"><span />{tr("lp.ben.eyebrow")}</p>
             <h2 className="ld-h2">{tr("lp.ben.h2")}</h2>
             <ul className="ld-bens">{[1, 2, 3, 4].map((n) => <li key={n}><h3>{tr(`lp.ben.${n}.t`)}</h3><p>{tr(`lp.ben.${n}.d`)}</p></li>)}</ul>
+          </div>
+        </section>
+
+        <section id="pricing" className="ld-sec ld-dark">
+          <div className="ld-wrap">
+            <p className="ld-eyebrow"><span />{tr("lp.price.eyebrow")}</p>
+            <h2 className="ld-h2">{tr("lp.price.h2")}</h2><p className="ld-lead">{tr("lp.price.sub")}</p>
+            <div className="ld-price">
+              <div className="ld-price-trial">
+                <span className="ld-price-tag">{tr("lp.price.trialTitle")}</span>
+                <b className="rs-display">{ar ? "١٤" : "14"}<small>{ar ? "يومًا" : "days"}</small></b>
+                <p>{tr("lp.price.trialNote")}</p>
+              </div>
+              <div className="ld-price-main">
+                <p className="ld-price-name">{tr("lp.price.planTitle")}</p>
+                <p className="ld-price-amt"><b className="rs-display">{tr("lp.price.amount")}</b><span>{tr("lp.price.unit")}</span></p>
+                <p className="ld-price-note">{tr("lp.price.plan.note")}</p>
+                <ul className="ld-price-list">{[1, 2, 3, 4, 5, 6].map((n) => <li key={n}>{tr(`lp.price.f${n}`)}</li>)}</ul>
+                <Link className="rs-btn rs-btn-ember" href="/employee/register">{tr("lp.price.cta")} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
+                <p className="ld-note">{tr("lp.price.after")}</p>
+              </div>
+            </div>
           </div>
         </section>
 

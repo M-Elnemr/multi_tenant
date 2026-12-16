@@ -28,10 +28,12 @@ public class ResumeProfiles {
     private final ResumeAccounts accounts;
     private final ResumeSections sections;
     private final ResumeFiles files;
+    private final ResumeBilling billing;
     private final com.platform.shared.RateLimitStore limiter;
 
-    public ResumeProfiles(JdbcClient jdbc, ResumeAccounts accounts, ResumeSections sections, ResumeFiles files, com.platform.shared.RateLimitStore limiter) {
+    public ResumeProfiles(JdbcClient jdbc, ResumeAccounts accounts, ResumeSections sections, ResumeFiles files, ResumeBilling billing, com.platform.shared.RateLimitStore limiter) {
         this.jdbc = jdbc;
+        this.billing = billing;
         this.accounts = accounts;
         this.sections = sections;
         this.files = files;
@@ -323,6 +325,7 @@ public class ResumeProfiles {
         }
         if (!Boolean.TRUE.equals(p.get("published")) || !"PUBLIC".equals(p.get("visibility"))) throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Not found");
         UUID account = (UUID) p.get("account_id");
+        if (!billing.active(account)) throw BusinessException.notFound("RESOURCE_NOT_FOUND", "Not found");   // trial / subscription over: the website is hidden until it is renewed
         List<String> langs = List.of(String.valueOf(p.get("langs")).split(","));
         String primary = (String) p.get("primary_lang");
         String lang = langParam == null || langParam.isBlank() ? primary : langParam;

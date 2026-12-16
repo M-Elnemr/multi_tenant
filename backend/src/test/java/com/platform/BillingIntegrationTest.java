@@ -27,7 +27,7 @@ class BillingIntegrationTest extends IntegrationTestBase {
 
     @Test
     void newTenantStartsFreeTrialAndPlansAreListedForItsType() throws Exception {
-        // a clinic gets a free first month, then 250 EGP a month (yearly = 10 months)
+        // a clinic gets a free 14-day trial, then 250 EGP a month (yearly = 10 months)
         Tenant t = onboard("CLINIC");
         onHost(t.host(), t.access(), "GET", "/api/v1/billing/subscription", null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TRIALING")).andExpect(jsonPath("$.planCode").value("CLINIC_FREE"));
@@ -36,7 +36,7 @@ class BillingIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$[0].priceMinor").value(0)).andExpect(jsonPath("$[1].priceMinor").value(25000)).andExpect(jsonPath("$[2].priceMinor").value(250000));
         UUID clinicId = jdbc.sql("SELECT id FROM core.tenants WHERE slug = :s").param("s", t.slug()).query(UUID.class).single();
         long days = jdbc.sql("SELECT round(extract(epoch FROM current_period_end - now()) / 86400) FROM billing.tenant_subscriptions WHERE tenant_id = :t").param("t", clinicId).query(Long.class).single();
-        assertThat(days).isEqualTo(30);
+        assertThat(days).isEqualTo(14);
         // custom domains are part of the trial (Pro features)
         onHost(t.host(), t.access(), "POST", "/api/v1/tenant/domains", "{\"host\":\"www.trial-" + uniq() + ".com\"}").andExpect(status().isCreated());
 

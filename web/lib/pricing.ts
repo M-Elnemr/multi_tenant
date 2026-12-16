@@ -16,5 +16,5 @@ export const POINT_PRICES = {
   welcomePoints: 100,
 } as const;
 
-/** Clinics and lawyers: the first month is free, then this much a month for website hosting. */
-export const HOSTING = { monthlyEgp: 250, freeDays: 30 } as const;
+/** Clinics and lawyers: the first 14 days are free, then this much a month for website hosting. */
+export const HOSTING = { monthlyEgp: 250, freeDays: 14 } as const;

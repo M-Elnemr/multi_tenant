@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Icon } from "@/components/icons";
 import type { ClinicCopy } from "./clinic/copy";
 
-/** The copy both hosting verticals share (clinic and lawyer): first month free, then a monthly hosting fee. */
+/** The copy both hosting verticals share (clinic and lawyer): 14 days free, then a monthly hosting fee. */
 export type HostingCopy = ClinicCopy["pricing"];
 
 const E = [0.2, 0.8, 0.2, 1] as const;

@@ -23,9 +23,12 @@ public class FirmService {
     private final RbacService rbac;
     private final AuditService audit;
     private final com.platform.core.user.StaffInvites invites;
+    private final com.platform.billing.BillingService billing;
+    private final com.platform.billing.PayRequestService payRequests;
 
-    public FirmService(JdbcClient jdbc, StaffService staff, RbacService rbac, AuditService audit, com.platform.core.user.StaffInvites invites) {
-        this.jdbc = jdbc; this.staff = staff; this.rbac = rbac; this.audit = audit; this.invites = invites;
+    public FirmService(JdbcClient jdbc, StaffService staff, RbacService rbac, AuditService audit, com.platform.core.user.StaffInvites invites,
+                       com.platform.billing.BillingService billing, com.platform.billing.PayRequestService payRequests) {
+        this.jdbc = jdbc; this.staff = staff; this.rbac = rbac; this.audit = audit; this.invites = invites; this.billing = billing; this.payRequests = payRequests;
     }
 
     /** What an office lawyer can open: their cases, clients, appointments and calendar. Money is the owner's choice per lawyer. */
@@ -64,16 +67,15 @@ public class FirmService {
         return out;
     }
 
-    /** How many lawyers the office has, what its plan allows, and whether adding one needs the office plan. */
+    /** How many lawyers the office has and what the next added lawyer costs (the seat price, and the prorated charge now when a paid period is running). */
     public Map<String, Object> status(UUID tenantId) {
-        long count = lawyerCount(tenantId);
-        Long limit = limit(tenantId);
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("lawyers", count);
-        out.put("limit", limit);
-        out.put("needsFirmPlan", limit != null && count >= limit);
+        out.put("lawyers", lawyerCount(tenantId));
+        out.put("limit", null);
+        out.put("needsFirmPlan", false);   // kept for older apps: every added lawyer is a paid seat now, nothing to upgrade first
         out.put("planCode", jdbc.sql("SELECT p.code FROM billing.tenant_subscriptions s JOIN billing.subscription_plans p ON p.id = s.plan_id WHERE s.tenant_id = :t AND s.status IN ('TRIALING','ACTIVE','PAST_DUE')")
                 .param("t", tenantId).query(String.class).optional().orElse(null));
+        out.put("nextSeat", billing.seatQuote(tenantId));
         return out;
     }
 
@@ -85,24 +87,16 @@ public class FirmService {
                 """).param("t", tenantId).query(Long.class).single();
     }
 
-    /** How many lawyers the plan allows; null = no limit. A single-lawyer plan allows one. */
-    private Long limit(UUID tenantId) {
-        return jdbc.sql("""
-                SELECT f.limit_value FROM billing.tenant_subscriptions s JOIN billing.subscription_plan_features f ON f.plan_id = s.plan_id
-                WHERE s.tenant_id = :t AND s.status IN ('TRIALING','ACTIVE','PAST_DUE') AND f.feature_key = 'max_lawyers'
-                """).param("t", tenantId).query((rs, i) -> rs.getObject(1) == null ? null : rs.getLong(1)).optional().orElse(null);
-    }
+    /** The invited lawyer plus the charge for the days left of the paid period (null in the free month). */
+    public record Added(StaffService.Invited invited, Map<String, Object> seatCharge) {}
 
     @Transactional
-    public StaffService.Invited add(UUID tenantId, UUID actor, String firstName, String lastName, String phone, String money) {
+    public Added add(UUID tenantId, UUID actor, String firstName, String lastName, String phone, String money) {
         if (firstName == null || firstName.isBlank()) throw BusinessException.badRequest("VALIDATION_ERROR", "Write the lawyer's name").field("firstName");
         if (phone == null || phone.isBlank()) throw BusinessException.badRequest("VALIDATION_ERROR", "Write the WhatsApp number").field("phone");
-        Long limit = limit(tenantId);
-        if (limit != null && lawyerCount(tenantId) >= limit)
-            throw new BusinessException(HttpStatus.CONFLICT, "FIRM_PLAN_REQUIRED", "To add a second lawyer, upgrade to the office plan (500 EGP a month)");
         StaffService.Invited inv = staff.invite(actor, firstName.trim(), lastName == null ? "" : lastName.trim(), phone, null, null, accessFor(level(money)), true);
         audit.record(actor, tenantId, "FIRM_LAWYER_ADDED", "user", inv.userId(), "{\"money\":\"" + level(money) + "\"}");
-        return inv;
+        return new Added(inv, payRequests.createSeatRequest(tenantId, actor, firstName.trim()));   // the days left of this period are charged when a paid period is running
     }
 
     @Transactional

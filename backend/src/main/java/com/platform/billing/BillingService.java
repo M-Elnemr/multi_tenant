@@ -63,9 +63,64 @@ public class BillingService {
 
     public static long vat(String tenantType, long netMinor) { return "LAWYER".equals(tenantType) ? Math.round(netMinor * LAWYER_VAT_PERCENT / 100.0) : 0; }
 
+    /** Lawyers added to the owner's team (each one is a paid seat). */
+    public long extraLawyers(UUID tenantId) {
+        return jdbc.sql("""
+                SELECT count(DISTINCT m.id) FROM core.user_tenant_memberships m JOIN core.membership_roles mr ON mr.membership_id = m.id JOIN core.roles r ON r.id = mr.role_id
+                WHERE m.tenant_id = :t AND m.status = 'ACTIVE' AND r.code = 'LAWYER_FIRM'
+                """).param("t", tenantId).query(Long.class).single();
+    }
+
+    /** What one full period of the plan costs this business before tax: the plan price plus the seat price for every added lawyer (lawyers only). */
+    public long periodNet(UUID tenantId, long priceMinor, long seatPriceMinor, String tenantType) {
+        return "LAWYER".equals(tenantType) ? priceMinor + seatPriceMinor * extraLawyers(tenantId) : priceMinor;
+    }
+
+    /** Price of {@code seatPriceMinor} for the {@code days} left, out of the {@code periodDays} the price covers (30 for monthly, 365 for yearly). Rounded to the nearest piastre. */
+    public static long prorate(long seatPriceMinor, long days, long periodDays) {
+        return Math.round((double) seatPriceMinor * Math.max(0, days) / Math.max(1, periodDays));
+    }
+
+    /**
+     * What adding ONE more lawyer to this business costs right now: in a running paid period only the days left are charged
+     * (seat price x days left / period days) plus 14% VAT; during the free month or when nothing is running nothing is charged now
+     * (the seat is included in the next payment). Always carries the full monthly/yearly seat price too.
+     */
+    public Map<String, Object> seatQuote(UUID tenantId) {
+        var cur = jdbc.sql("""
+                SELECT p.code, p.price_minor, p.seat_price_minor, p.interval, s.current_period_end FROM billing.tenant_subscriptions s JOIN billing.subscription_plans p ON p.id = s.plan_id
+                WHERE s.tenant_id = :t AND s.status = 'ACTIVE' AND s.current_period_end > now() AND p.price_minor > 0 ORDER BY s.created_at DESC LIMIT 1
+                """).param("t", tenantId).query().listOfRows().stream().findFirst().orElse(null);
+        var ref = cur != null ? cur : jdbc.sql("SELECT code, price_minor, seat_price_minor, interval, NULL AS current_period_end FROM billing.subscription_plans WHERE code = 'LAWYER_PRO'")
+                .query().listOfRows().get(0);
+        long seat = ((Number) ref.get("seat_price_minor")).longValue();
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("vatPercent", LAWYER_VAT_PERCENT);
+        out.put("basePriceMinor", ((Number) ref.get("price_minor")).longValue());
+        out.put("seatPriceMinor", seat);
+        out.put("seatVatMinor", vat("LAWYER", seat));
+        out.put("interval", ref.get("interval"));
+        out.put("currency", "EGP");
+        if (cur == null) {
+            out.put("chargedNow", false); out.put("remainingDays", 0); out.put("netMinor", 0L); out.put("vatMinor", 0L); out.put("totalMinor", 0L);
+            return out;
+        }
+        Instant end = ((java.sql.Timestamp) cur.get("current_period_end")).toInstant();
+        long periodDays = "YEAR".equals(cur.get("interval")) ? 365 : 30;
+        long remaining = Math.max(1, (long) Math.ceil((end.toEpochMilli() - System.currentTimeMillis()) / 86_400_000.0));
+        long net = prorate(seat, remaining, periodDays), vat = vat("LAWYER", net);
+        out.put("chargedNow", net > 0);
+        out.put("planCode", cur.get("code"));
+        out.put("periodEnd", end.toString());
+        out.put("remainingDays", remaining);
+        out.put("periodDays", periodDays);
+        out.put("netMinor", net); out.put("vatMinor", vat); out.put("totalMinor", net + vat);
+        return out;
+    }
+
     public List<Map<String, Object>> plans(String tenantType) {
         return jdbc.sql("""
-                SELECT p.code, p.name, p.tenant_type, p.price_minor, p.currency, p.interval,
+                SELECT p.code, p.name, p.tenant_type, p.price_minor, p.seat_price_minor, p.currency, p.interval,
                        (SELECT coalesce(jsonb_object_agg(f.feature_key, CASE WHEN NOT f.enabled THEN 'false'::jsonb
                             WHEN f.limit_value IS NULL THEN 'true'::jsonb ELSE to_jsonb(f.limit_value) END), '{}'::jsonb)::text
                         FROM billing.subscription_plan_features f WHERE f.plan_id = p.id) AS features
@@ -97,7 +152,7 @@ public class BillingService {
     /** Creates an OPEN invoice + pending payment for moving to the given plan. Returns checkout details. */
     @Transactional
     public Map<String, Object> changePlan(UUID tenantId, UUID actor, String tenantType, String planCode, String providerCode) {
-        var plan = jdbc.sql("SELECT id, code, name, tenant_type, price_minor, currency FROM billing.subscription_plans WHERE code = :c AND is_active")
+        var plan = jdbc.sql("SELECT id, code, name, tenant_type, price_minor, seat_price_minor, currency FROM billing.subscription_plans WHERE code = :c AND is_active")
                 .param("c", planCode).query().listOfRows().stream().findFirst()
                 .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Plan not found"));
         if (!tenantType.equals(plan.get("tenant_type"))) throw BusinessException.badRequest("PLAN_NOT_FOR_TENANT_TYPE", "This plan is not available for your account type");
@@ -106,7 +161,9 @@ public class BillingService {
             throw BusinessException.badRequest("ALREADY_ON_PLAN", "You are already on this plan");
 
         UUID planId = (UUID) plan.get("id");
-        long net = ((Number) plan.get("price_minor")).longValue();
+        long planNet = ((Number) plan.get("price_minor")).longValue();
+        long seatNet = "LAWYER".equals(tenantType) ? ((Number) plan.get("seat_price_minor")).longValue() * extraLawyers(tenantId) : 0;
+        long net = planNet + seatNet;
         long vatMinor = vat(tenantType, net);
         long price = net + vatMinor;
         String currency = (String) plan.get("currency");
@@ -118,7 +175,9 @@ public class BillingService {
                 """).param("id", invoiceId).param("t", tenantId).param("s", current.get("id")).param("n", number)
                 .param("c", currency).param("total", price).param("p", planId).update();
         jdbc.sql("INSERT INTO billing.subscription_invoice_items (invoice_id, description, amount_minor) VALUES (:i, :d, :a)")
-                .param("i", invoiceId).param("d", plan.get("name") + " - 1 month").param("a", net).update();
+                .param("i", invoiceId).param("d", plan.get("name") + " - 1 month").param("a", planNet).update();
+        if (seatNet > 0) jdbc.sql("INSERT INTO billing.subscription_invoice_items (invoice_id, description, amount_minor) VALUES (:i, :d, :a)")
+                .param("i", invoiceId).param("d", "Added lawyers x " + extraLawyers(tenantId)).param("a", seatNet).update();
         if (vatMinor > 0) jdbc.sql("INSERT INTO billing.subscription_invoice_items (invoice_id, description, amount_minor) VALUES (:i, :d, :a)")
                 .param("i", invoiceId).param("d", "VAT " + LAWYER_VAT_PERCENT + "%").param("a", vatMinor).update();
 
@@ -224,7 +283,7 @@ public class BillingService {
 
     private Map<String, Object> runningPaid(UUID tenantId) {
         return jdbc.sql("""
-                SELECT s.id, s.plan_id, p.code AS plan_code, p.price_minor, s.current_period_start, s.current_period_end
+                SELECT s.id, s.plan_id, p.code AS plan_code, p.price_minor, p.seat_price_minor, s.current_period_start, s.current_period_end
                 FROM billing.tenant_subscriptions s JOIN billing.subscription_plans p ON p.id = s.plan_id
                 WHERE s.tenant_id = :t AND s.status = 'ACTIVE' AND s.current_period_end > now() AND p.price_minor > 0
                 ORDER BY s.created_at DESC LIMIT 1
@@ -236,12 +295,18 @@ public class BillingService {
      * upgrade now (the unused days of the current plan are credited against the new price) or from the next period.
      */
     public Map<String, Object> upgradeQuote(UUID tenantId, String planCode) {
-        var plan = jdbc.sql("SELECT code, price_minor, currency, tenant_type FROM billing.subscription_plans WHERE code = :c AND is_active").param("c", planCode).query().listOfRows().stream().findFirst()
+        var plan = jdbc.sql("SELECT code, price_minor, seat_price_minor, currency, tenant_type FROM billing.subscription_plans WHERE code = :c AND is_active").param("c", planCode).query().listOfRows().stream().findFirst()
                 .orElseThrow(() -> BusinessException.notFound("RESOURCE_NOT_FOUND", "Plan not found"));
-        long full = ((Number) plan.get("price_minor")).longValue();
+        String type0 = String.valueOf(plan.get("tenant_type"));
+        long seats = "LAWYER".equals(type0) ? extraLawyers(tenantId) : 0;
+        long seatPrice = ((Number) plan.get("seat_price_minor")).longValue();
+        long full = periodNet(tenantId, ((Number) plan.get("price_minor")).longValue(), seatPrice, type0);
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("planCode", planCode);
         out.put("fullMinor", full);
+        out.put("basePriceMinor", ((Number) plan.get("price_minor")).longValue());
+        out.put("seatPriceMinor", seatPrice);
+        out.put("extraLawyers", seats);
         out.put("currency", plan.get("currency"));
         var cur = runningPaid(tenantId);
         String type = String.valueOf(plan.get("tenant_type"));
@@ -251,7 +316,8 @@ public class BillingService {
         Instant start = ((java.sql.Timestamp) cur.get("current_period_start")).toInstant(), end = ((java.sql.Timestamp) cur.get("current_period_end")).toInstant();
         long totalDays = Math.max(1, Math.round((end.toEpochMilli() - start.toEpochMilli()) / 86_400_000.0));
         long remaining = Math.min(totalDays, Math.max(0, (long) Math.ceil((end.toEpochMilli() - System.currentTimeMillis()) / 86_400_000.0)));
-        long credit = ((Number) cur.get("price_minor")).longValue() * remaining / totalDays;
+        long curPaid = periodNet(tenantId, ((Number) cur.get("price_minor")).longValue(), ((Number) cur.get("seat_price_minor")).longValue(), type);   // the plan plus the seats already paid for in this period
+        long credit = curPaid * remaining / totalDays;
         out.put("upgrade", true);
         out.put("currentPlanCode", cur.get("plan_code"));
         out.put("periodEnd", end.toString());
@@ -328,7 +394,7 @@ public class BillingService {
     public Map<String, Object> status(UUID tenantId) {
         var tenantStatus = jdbc.sql("SELECT status FROM core.tenants WHERE id = :t").param("t", tenantId).query(String.class).single();
         var sub = jdbc.sql("""
-                SELECT s.status, s.current_period_end, s.cancel_at_period_end, p.code AS plan_code, p.name AS plan_name, p.price_minor, p.currency, p.tenant_type,
+                SELECT s.status, s.current_period_end, s.cancel_at_period_end, p.code AS plan_code, p.name AS plan_name, p.price_minor, p.seat_price_minor, p.currency, p.tenant_type,
                        (SELECT np.code FROM billing.subscription_plans np WHERE np.id = s.pending_plan_id) AS pending_plan_code
                 FROM billing.tenant_subscriptions s JOIN billing.subscription_plans p ON p.id = s.plan_id
                 WHERE s.tenant_id = :t ORDER BY s.created_at DESC LIMIT 1
@@ -350,6 +416,10 @@ public class BillingService {
         out.put("planName", sub.get("plan_name"));
         out.put("tenantType", sub.get("tenant_type"));
         out.put("priceMinor", sub.get("price_minor"));
+        if ("LAWYER".equals(sub.get("tenant_type"))) {   // the next payment = the plan + a seat for every added lawyer
+            long seats = extraLawyers(tenantId), seatPrice = ((Number) sub.get("seat_price_minor")).longValue(), renew = periodNet(tenantId, ((Number) sub.get("price_minor")).longValue(), seatPrice, "LAWYER");
+            out.put("seatPriceMinor", seatPrice); out.put("extraLawyers", seats); out.put("renewalNetMinor", renew); out.put("renewalVatMinor", vat("LAWYER", renew));
+        }
         out.put("currency", sub.get("currency"));
         out.put("periodEnd", end.toString());
         out.put("pendingPlanCode", sub.get("pending_plan_code"));
