@@ -72,8 +72,8 @@ export function useLnTrack() {
 }
 
 /**
- * «Confirm the number» when the office asks for it: a code sent on WhatsApp from the office's OWN number. Skipped by itself when the office has not
- * linked WhatsApp (the server says so), so booking never gets stuck.
+ * «Confirm the number» when the office asks for it: a code sent to the booker's own number on WhatsApp from the platform's number (never the office's). Skipped by itself when the platform number
+ * is not linked (the server says so), so booking never gets stuck.
  */
 export function useBookingOtp(phone: string, fe: ReturnType<typeof useFieldErrors>) {
   const { t } = useI18n();

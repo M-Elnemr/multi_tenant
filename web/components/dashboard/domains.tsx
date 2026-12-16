@@ -27,7 +27,9 @@ type Domain = {
 const daysUntil = (iso: string) => Math.floor((new Date(iso).getTime() - Date.now()) / 86_400_000);
 
 /** Domains: the free address plus two ways to get your own — connect one you already own, or buy one without leaving the dashboard. */
-export default function DomainsPage() {
+export default function DomainsPage() { return <DomainsScreen />; }
+
+export function DomainsScreen({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const toast = useToast();
   const [confirm, setConfirm] = useState<Domain | null>(null);
@@ -36,7 +38,10 @@ export default function DomainsPage() {
   const orders = useApi<OrderListItem[]>("store/domains/orders");
   const selling = useApi<{ enabled: boolean }>("store/domains/enabled");
   const canBuy = selling.data?.enabled === true;
-  const [tab, setTab] = useSection(["my", "buy"] as const, "my");
+  const [urlTab, setUrlTab] = useSection(["my", "buy"] as const, "my");
+  // inside «ابدأ موقعك» the address is already used for the step (?tab=), so the tab is kept in state there
+  const [localTab, setLocalTab] = useState<"my" | "buy">("my");
+  const tab = embedded ? localTab : urlTab, setTab = embedded ? setLocalTab : setUrlTab;
   const [host, setHost] = useState("");
   const add = useAction(async () => { await api("tenant/domains", { body: { host } }); setHost(""); await reload(); });
   const verify = useAction(async (id: string) => { await api(`tenant/domains/${id}/verify`, { body: {} }); await reload(); });
@@ -53,11 +58,11 @@ export default function DomainsPage() {
 
   return (
     <>
-      <PageHeader stats={[
+      {embedded ? null : <PageHeader stats={[
         { label: t("domainBuy.kpiActive"), value: activeCount},
         { label: t("domainBuy.kpiPending"), value: domainsPending + ordersAwaitingDomain},
         { label: t("domainBuy.kpiExpiring"), value: expiringSoon},
-      ]} eyebrow={t("nav.settings")} title={t("domains.title")} subtitle={t("domains.subtitle")} />
+      ]} eyebrow={t("nav.settings")} title={t("domains.title")} subtitle={t("domains.subtitle")} />}
       <div className="mb-5"><Tabs tabs={canBuy ? [{ key: "my", label: t("domainBuy.tabMy") }, { key: "buy", label: t("domainBuy.tabBuy") }] : [{ key: "my", label: t("domainBuy.tabMy") }]} value={canBuy ? tab : "my"} onChange={setTab} /></div>
 
       {canBuy && tab === "buy" ? (

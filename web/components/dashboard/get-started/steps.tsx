@@ -23,12 +23,14 @@ import { FieldsStep, useStepSave, type FieldDef, type SaveResult, type StepCtx }
 import { DemoNotice, useL } from "./kit";
 import { STEP_KEYS } from "@/lib/get-started/step-keys";
 import { ConnectStep } from "./connect-step";
+import { AddressStep } from "./address-step";
 import { BookingStep, CredentialsStep, GoogleStep, ProofStep, WhatsAppStep } from "./lawyer-steps";
 import { SalesStep, StoreGoogleStep, StorePostsStep, StoreWhatsAppStep } from "./shop-steps";
 import { ClinicBookingStep, ClinicDirectoryStep, ClinicWebsiteStep } from "./clinic-steps";
 import ClinicSchedule from "@/app/t-clinic/dashboard/schedule/page";
 
 type Pair = [string, string];
+const ADDRESS_STEP: StepDef = { key: "address", title: ["عنوان الموقع", "Website address"], hint: ["غيّر الاسم المجاني، أو اشترِ نطاقك واربطه.", "Rename the free name, or buy and connect your own domain."], icon: "globe", render: (c) => <AddressStep ctx={c} /> };
 export type StepDef = { key: string; title: Pair; hint: Pair; icon: IconName; siteHref?: string | ((ctx: StepCtx, state: { template?: string }) => string); render: (ctx: StepCtx) => ReactNode };
 
 const PROFILE: Record<BizType, string> = { STORE: "store/profile", SERVICE: "store/profile", CLINIC: "clinic/profile", LAWYER: "lawyer/profile" };
@@ -303,7 +305,7 @@ function DoctorsHint() {
 }
 
 export function stepsFor(type: BizType): StepDef[] {
-  const list = type === "CLINIC" ? CLINIC_STEPS : type === "LAWYER" ? LAWYER_STEPS : storeSteps(type === "SERVICE");
+  const list = [ADDRESS_STEP, ...(type === "CLINIC" ? CLINIC_STEPS : type === "LAWYER" ? LAWYER_STEPS : storeSteps(type === "SERVICE"))];
   if (process.env.NODE_ENV !== "production" && list.map((s) => s.key).join() !== (STEP_KEYS[type] ?? []).join()) console.warn(`lib/get-started/step-keys.ts is out of step with the ${type} steps`);
   return list;
 }

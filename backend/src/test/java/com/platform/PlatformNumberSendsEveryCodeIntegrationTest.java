@@ -58,6 +58,31 @@ class PlatformNumberSendsEveryCodeIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void bookingCodeNeverGoesToTheOfficesOwnNumberAndWrongTriesCountAcrossFailedBookings() throws Exception {
+        Tenant t = lawyer();
+        String h = t.host(), a = t.access();
+        platform.enable(); FakeEvolutionApi.STATE = "open"; platform.refresh();
+        onHost(h, a, "PATCH", "/api/v1/lawyer/profile", "{\"requireBookingOtp\":true,\"whatsapp\":\"01155554444\"}").andExpect(status().isOk());
+        // the office's own numbers (the owner's sign-in phone and the profile WhatsApp) are refused and nothing is sent to them
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings/request-otp", "{\"phone\":\"%s\"}".formatted(t.phone())).andExpect(status().is4xxClientError());
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings/request-otp", "{\"phone\":\"01155554444\"}").andExpect(status().is4xxClientError());
+        assertThat(platformTextTo(t.phone().replaceAll("\\D", ""))).isEmpty();
+        assertThat(platformTextTo("201155554444")).isEmpty();
+        // a client's own number still gets its code
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings/request-otp", "{\"phone\":\"01066668888\"}").andExpect(status().is2xxSuccessful());
+        assertThat(platformTextTo("201066668888")).isNotEmpty();
+        // wrong codes are counted even though each failed booking rolls back: after 5 the right code no longer works
+        String svc = JsonPath.read(ok(onHost(h, null, "GET", "/api/v1/lawyer/public/profile", null)), "$.services[0].id");
+        String slot = freeSlot(t);
+        Matcher m = Pattern.compile("(\\d{4,6})").matcher(platformTextTo("201066668888"));
+        assertThat(m.find()).isTrue();
+        String right = m.group(1), wrong = right.equals("000000") ? "111111" : "000000";
+        for (int i = 0; i < 5; i++)
+            onHost(h, null, "POST", "/api/v1/lawyer/public/bookings", "{\"serviceId\":\"%s\",\"startsAt\":\"%s\",\"name\":\"سعاد حسن\",\"phone\":\"01066668888\",\"otp\":\"%s\"}".formatted(svc, slot, wrong)).andExpect(status().is4xxClientError());
+        onHost(h, null, "POST", "/api/v1/lawyer/public/bookings", "{\"serviceId\":\"%s\",\"startsAt\":\"%s\",\"name\":\"سعاد حسن\",\"phone\":\"01066668888\",\"otp\":\"%s\"}".formatted(svc, slot, right)).andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void bookingCodesInviteCodesAndClientSignInDetailsLeaveFromThePlatformNumber() throws Exception {
         Tenant t = lawyer();
         String h = t.host(), a = t.access();

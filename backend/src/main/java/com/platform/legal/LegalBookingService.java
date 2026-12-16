@@ -115,14 +115,27 @@ public class LegalBookingService {
         public BookingReq(UUID serviceId, Instant startsAt, String name, String phone, String topic, String caseType) { this(serviceId, startsAt, name, phone, topic, caseType, null); }
     }
 
-    /** Sends the booking code from the platform's WhatsApp number (every code in the app comes from there, never from the office's own number). */
+    /** Sends the booking code from the platform's WhatsApp number to the booker's phone (every code in the app comes from there, never from the office's own number, and never to the office's numbers). */
     public void requestOtp(UUID tenantId, String rawPhone, String ip) {
         String phone = PhoneNormalizer.tryNormalize(rawPhone);
         if (phone == null) throw BusinessException.badRequest("VALIDATION_ERROR", "Write a phone number we can call").field("phone");
         if (!Boolean.TRUE.equals(jdbc.sql("SELECT require_booking_otp FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query(Boolean.class).single()))
             throw BusinessException.badRequest("OTP_NOT_REQUIRED", "No code is needed");
         if (!otp.available()) throw BusinessException.conflict("EVOLUTION_OFF", "Codes cannot be sent right now; please call the office");
+        // the code goes to the person booking, never to the office: refuse the office's own numbers (profile, linked WhatsApp, anyone on its team)
+        if (officeNumbers(tenantId).contains(phone)) throw BusinessException.badRequest("VALIDATION_ERROR", "Write your own WhatsApp number, not the office's number").field("phone");
         otp.request(phone, "BOOKING", null, ip, com.platform.core.auth.OtpMessage.Brand.LAWYERS);
+    }
+
+    /** Every number that belongs to the office itself (normalized): its profile phone and WhatsApp, its linked WhatsApp, its team's phones. */
+    private java.util.Set<String> officeNumbers(UUID tenantId) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (var row : jdbc.sql("SELECT phone AS n FROM legal.profiles WHERE tenant_id = :t UNION ALL SELECT whatsapp FROM legal.profiles WHERE tenant_id = :t UNION ALL SELECT phone FROM chat.evolution_settings WHERE tenant_id = :t "
+                + "UNION ALL SELECT u.phone FROM core.users u JOIN core.user_tenant_memberships m ON m.user_id = u.id WHERE m.tenant_id = :t").param("t", tenantId).query().listOfRows()) {
+            String n = row.get("n") == null ? null : PhoneNormalizer.tryNormalize(row.get("n").toString());
+            if (n != null) out.add(n);
+        }
+        return out;
     }
 
     @Transactional
@@ -151,8 +164,8 @@ public class LegalBookingService {
         LocalDate day = r.startsAt().atZone(tz).toLocalDate();
         if (!slots(tenantId, r.serviceId(), day, true).contains(r.startsAt()))
             throw BusinessException.conflict("SLOT_UNAVAILABLE", "This time was just taken; please choose another").field("startsAt");
-        // the office asked to confirm who is booking: the code sent from its own WhatsApp must match this number (bot sources already come from that number)
-        if (Boolean.TRUE.equals(p.get("require_booking_otp")) && otp.available() && "WEBSITE".equals(source == null ? "WEBSITE" : source)) otp.verify(phone, "BOOKING", r.otp());
+        // the office asked to confirm who is booking: the code the platform sent to this number must match (bot sources already come from that number); a wrong try is counted even though this booking then fails
+        if (Boolean.TRUE.equals(p.get("require_booking_otp")) && otp.available() && "WEBSITE".equals(source == null ? "WEBSITE" : source)) otp.verifyCounted(phone, "BOOKING", r.otp());
         int duration = r.serviceId() == null ? jdbc.sql("SELECT slot_minutes FROM legal.profiles WHERE tenant_id = :t").param("t", tenantId).query(Integer.class).single()
                 : jdbc.sql("SELECT duration_minutes FROM legal.services WHERE id = :s").param("s", r.serviceId()).query(Integer.class).single();
         boolean auto = Boolean.TRUE.equals(p.get("auto_approve"));

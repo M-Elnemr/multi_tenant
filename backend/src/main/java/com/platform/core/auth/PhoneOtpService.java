@@ -88,6 +88,10 @@ public class PhoneOtpService {
     @org.springframework.transaction.annotation.Transactional(noRollbackFor = BusinessException.class)
     public Map<String, Object> verify(String phone, String purpose, String code) { return check(phone, purpose, code).payload(); }
 
+    /** Like {@link #verify} but in its own transaction: a wrong try is stored even when the caller's transaction rolls back because the request then fails, so a code cannot be guessed by repeating the request. */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, noRollbackFor = BusinessException.class)
+    public Map<String, Object> verifyCounted(String phone, String purpose, String code) { return check(phone, purpose, code).payload(); }
+
     /** Like {@link #verify} but also returns the code's id, for flows that may have to {@link #release} it when the next step fails. */
     @org.springframework.transaction.annotation.Transactional(noRollbackFor = BusinessException.class)
     public Checked check(String phone, String purpose, String code) {

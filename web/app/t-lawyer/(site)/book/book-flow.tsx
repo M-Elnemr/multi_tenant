@@ -29,7 +29,7 @@ export function BookFlow({ services, areas = [] }: { services: LawyerSite["servi
   const [f, setF] = useState({ name: "", phone: "", topic: "" });
   const [caseType, setCaseType] = useState("");
   const [done, setDone] = useState<Done | null>(null);
-  // the office may ask the booker to prove the number: a code on WhatsApp from the office's own number (skipped when the office has not linked it)
+  // the office may ask the booker to prove the number: a code on WhatsApp from the platform's number to the booker's phone (skipped when the platform number is not linked)
   const profile = useApi<{ requireBookingOtp?: boolean }>("lawyer/public/profile");
   const [otp, setOtp] = useState({ sent: false, off: false, code: "" });
   const needOtp = !!profile.data?.requireBookingOtp && !otp.off;

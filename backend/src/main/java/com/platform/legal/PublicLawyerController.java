@@ -46,7 +46,7 @@ public class PublicLawyerController {
 
     public record OtpReq(String phone) {}
 
-    /** A code on WhatsApp, from the office's own number, to prove the person booking owns the phone (when the office asks for it). */
+    /** A code on WhatsApp, from the platform's number to the booker's phone, to prove the person booking owns the phone (when the office asks for it). */
     @PostMapping("/bookings/request-otp")
     public Map<String, Object> requestOtp(@RequestBody OtpReq r, jakarta.servlet.http.HttpServletRequest req) {
         throttle.check("legal-otp|" + com.platform.shared.ClientInfo.ip(req), 6, java.time.Duration.ofMinutes(30));
