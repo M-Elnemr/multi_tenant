@@ -54,6 +54,7 @@ class DomainsScreen extends StatelessWidget {
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 90), children: [
               Text(isAr ? 'اربط نطاقك الخاص بمتجرك أو عيادتك في ثلاث خطوات: أضفه، أنشئ سجلي DNS، ثم اضغط تحقق. الشهادات تُصدر تلقائيًا.' : 'Connect your own domain in three steps: add it, create the DNS records, tap verify. Certificates are issued automatically.', style: const TextStyle(color: Color(0xFF55677A))),
               const SizedBox(height: 10),
+              SubdomainCard(ctx: ctx, onChanged: reload),
               for (final d in list) _domainCard(context, d, reload, isAr),
               const SizedBox(height: 10),
               FilledButton.icon(onPressed: () => _add(context, reload), icon: const Icon(Icons.add_rounded), label: Text(isAr ? 'إضافة نطاق' : 'Add a domain')),
@@ -86,6 +87,96 @@ class DomainsScreen extends StatelessWidget {
   }
 
   Widget _tag(String t, Color c) => Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3), decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)), child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12)));
+}
+
+// ---------------------------------------------------------------- Free address (rename)
+
+/// The free address (name.elmanassa.shop): change the name with a live availability check, and a shortcut to buy your own domain.
+class SubdomainCard extends StatefulWidget {
+  const SubdomainCard({super.key, required this.ctx, required this.onChanged});
+  final Ctx ctx;
+  final Future<void> Function() onChanged;
+  @override
+  State<SubdomainCard> createState() => _SubdomainCardState();
+}
+
+class _SubdomainCardState extends State<SubdomainCard> {
+  Map<String, dynamic>? sub;
+  final slug = TextEditingController();
+  String state = 'idle';
+  bool confirming = false;
+  Timer? _t;
+
+  @override
+  void initState() { super.initState(); _load(); }
+  @override
+  void dispose() { _t?.cancel(); slug.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    try {
+      final r = Map<String, dynamic>.from(await widget.ctx.api.get('tenant/domains/subdomain') as Map);
+      if (!mounted) return;
+      setState(() { sub = r; slug.text = '${r['slug']}'; state = 'idle'; confirming = false; });
+    } catch (_) {}
+  }
+
+  void _typed(String v) {
+    final clean = v.toLowerCase().replaceAll(RegExp(r'[^a-z0-9-]'), '');
+    if (clean != v) { slug.value = TextEditingValue(text: clean, selection: TextSelection.collapsed(offset: clean.length)); }
+    _t?.cancel();
+    confirming = false;
+    if (clean == '${sub?['slug']}') { setState(() => state = 'idle'); return; }
+    if (clean.length < 3) { setState(() => state = 'invalid'); return; }
+    setState(() => state = 'checking');
+    _t = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final r = Map<String, dynamic>.from(await widget.ctx.api.get('tenant/domains/subdomain/available?slug=${Uri.encodeQueryComponent(clean)}') as Map);
+        if (mounted && slug.text == clean) setState(() => state = r['available'] == true ? 'ok' : 'taken');
+      } catch (_) { if (mounted) setState(() => state = 'invalid'); }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = sub;
+    if (s == null) return const SizedBox.shrink();
+    final isAr = S.of(context).ar;
+    final canChange = s['canChange'] == true;
+    final next = DateTime.tryParse('${s['nextChangeAt']}');
+    final msg = switch (state) {
+      'ok' => isAr ? '✓ متاح' : '✓ Available',
+      'taken' => isAr ? 'هذا الاسم مستخدم' : 'This name is taken',
+      'invalid' => isAr ? 'حروف إنجليزية وأرقام وشرطات، 3 على الأقل' : 'Letters, numbers and dashes, at least 3',
+      'checking' => isAr ? 'جارٍ الفحص…' : 'Checking…',
+      _ => '',
+    };
+    return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(isAr ? 'عنوانك المجاني' : 'Your free address', style: const TextStyle(fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      Text(isAr ? 'غيّر الاسم قبل النقطة. يمكن تغييره مرة كل 30 يومًا.' : 'Change the name before the dot. It can be changed once every 30 days.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12.5)),
+      const SizedBox(height: 10),
+      Directionality(textDirection: TextDirection.ltr, child: TextField(controller: slug, enabled: canChange, maxLength: 40, autocorrect: false, onChanged: _typed,
+          decoration: InputDecoration(counterText: '', suffixText: '.${s['root']}', border: const OutlineInputBorder()))),
+      if (msg.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(msg, style: TextStyle(fontSize: 12, color: state == 'ok' ? const Color(0xFF1E9E5A) : (state == 'checking' ? const Color(0xFF55677A) : const Color(0xFFC62828))))),
+      if (!canChange && next != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(isAr ? 'يمكنك تغييره مرة أخرى في ${_date(next.toIso8601String())}.' : 'You can change it again on ${_date(next.toIso8601String())}.', style: const TextStyle(color: Color(0xFFD98200), fontSize: 12.5))),
+      if (confirming) Container(margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFFFF4E0), borderRadius: BorderRadius.circular(12)),
+          child: Text(isAr ? '${s['host']} سيتوقف فورًا ويصبح ${slug.text}.${s['root']}. حدّث الروابط التي شاركتها.' : '${s['host']} will stop working at once and become ${slug.text}.${s['root']}. Update links you already shared.', style: const TextStyle(fontSize: 12.5))),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        if (!confirming)
+          FilledButton(onPressed: (canChange && state == 'ok') ? () => setState(() => confirming = true) : null, child: Text(isAr ? 'تغيير العنوان' : 'Change address'))
+        else ...[
+          FilledButton(onPressed: () async {
+            if (await run(context, () => widget.ctx.api.patch('tenant/domains/subdomain', {'slug': slug.text}))) { await _load(); await widget.onChanged(); if (context.mounted) toast(context, isAr ? 'تم تغيير العنوان' : 'Address changed'); }
+          }, child: Text(isAr ? 'نعم، غيّره' : 'Yes, change it')),
+          TextButton(onPressed: () => setState(() => confirming = false), child: Text(isAr ? 'إلغاء' : 'Cancel')),
+        ],
+        OutlinedButton.icon(onPressed: () => launchUrl(Uri.parse('https://www.godaddy.com/domains'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.public_rounded, size: 18), label: Text(isAr ? 'اشترِ نطاقًا من GoDaddy' : 'Buy a domain at GoDaddy')),
+      ]),
+      const SizedBox(height: 6),
+      Text(isAr ? 'اشتريت نطاقًا من أي مكان؟ أضفه بالأسفل ونربطه لك.' : 'Bought a domain anywhere? Add it below and we connect it for you.', style: const TextStyle(color: Color(0xFF55677A), fontSize: 12)),
+    ])));
+  }
 }
 
 // ---------------------------------------------------------------- Billing

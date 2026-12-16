@@ -312,6 +312,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           },
           decoration: InputDecoration(labelText: ar ? 'عنوان موقعك' : 'Your web address', counterText: '', suffixText: '.$_root', prefixIcon: const Icon(Icons.link_rounded))),
       Padding(padding: const EdgeInsets.only(top: 4, left: 4, right: 4), child: slugNote()),
+      Padding(padding: const EdgeInsets.only(top: 4, left: 4, right: 4), child: Text(ar ? 'عندك نطاق خاص (من GoDaddy أو أي مكان)؟ أكمل التسجيل ثم اربطه من «النطاقات». ويمكنك تغيير هذا العنوان لاحقًا.' : 'Have your own domain (GoDaddy or anywhere)? Finish sign-up, then connect it from Domains. You can change this address later.', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
       if (_options.isNotEmpty) ...[
         const SizedBox(height: 18),
         Text('${store ? (ar ? 'ماذا تبيع؟' : 'What do you sell?') : _type == 'LAWYER' ? (ar ? 'مجالات الممارسة' : 'Practice areas') : (ar ? 'التخصص' : 'Specialty')} (${ar ? 'اختر واحدًا على الأقل' : 'pick at least one'})', style: const TextStyle(fontWeight: FontWeight.w800)),

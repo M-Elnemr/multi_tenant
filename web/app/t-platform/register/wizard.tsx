@@ -129,7 +129,7 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
     let r: { host: string; tenant: { id: string } };
     try { r = await createCall(typed); } catch (e) {
       // an address / account / field problem belongs to step 2, so show it there under its input
-      if (step === 3 && e instanceof ApiError && ["SLUG_TAKEN", "ACCOUNT_EXISTS", "VALIDATION_ERROR"].includes(e.code)) go(2);
+      if (step === 3 && e instanceof ApiError && ["SLUG_TAKEN", "ACCOUNT_EXISTS", "VALIDATION_ERROR"].includes(e.code)) go(e.code === "SLUG_TAKEN" ? 1 : 2);
       throw e;
     }
     trackStep("/register/~done");
@@ -221,8 +221,8 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
   const onStart = () => { if (!touched.current) { touched.current = true; trackStep("/register/~typing"); } };
 
   const th = type ? THEME[type] : THEME.STORE;
-  const step1ok = name.trim().length >= 2 && (cats.length === 0 || categoriesValid(cats, otherCat));
-  const step2ok = validMobile(owner.phone) && owner.password.length >= 8 && avail === "ok";
+  const step1ok = name.trim().length >= 2 && (cats.length === 0 || categoriesValid(cats, otherCat)) && avail === "ok";
+  const step2ok = validMobile(owner.phone) && owner.password.length >= 8;
   const score = pwScore(owner.password);
   const slide = {
     initial: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * (locale === "ar" ? -40 : 40) }),
@@ -293,7 +293,7 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                 </motion.div>
               ) : step === 1 ? (
                 <motion.form noValidate key="s1" custom={dirn} variants={slide} initial="initial" animate="animate" exit="exit" onFocus={onStart}
-                  onSubmit={(e) => { e.preventDefault(); if (fe.check({ name: name.trim().length < 2 && t("reg2.err.name"), cats: !categoriesValid(cats, otherCat) && t("reg2.err.cats") })) go(2); }}>
+                  onSubmit={(e) => { e.preventDefault(); if (fe.check({ name: name.trim().length < 2 && t("reg2.err.name"), cats: !categoriesValid(cats, otherCat) && t("reg2.err.cats"), slug: avail !== "ok" && (avail === "taken" ? t("register.taken") : avail === "checking" || avail === "idle" ? t("register.checking") : t("register.invalidSlug")) })) go(2); }}>
                   <h1 className="font-display text-3xl font-bold tracking-tight">{type === "SERVICE" ? t("reg2.s1Service") : type === "STORE" ? t("reg2.s1Store") : type === "LAWYER" ? t("reg2.s1Lawyer") : t("reg2.s1Clinic")}</h1>
                   <p className="mt-2 text-slate-500">{t("reg2.s1Hint")}</p>
                   <div data-field="name" className={`mt-6 scroll-mt-24 ${fe.err("name") ? "field-error" : ""}`}>
@@ -301,6 +301,22 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                     <Input value={name} onChange={(e) => { setName(e.target.value); fe.clear("name"); }} maxLength={200} autoComplete="organization" autoFocus className="!h-14 !rounded-2xl !text-lg" aria-label={type === "SERVICE" ? t("register.serviceName") : type === "STORE" ? t("register.storeName") : type === "LAWYER" ? t("register.lawyerName") : t("register.clinicName")} />
                   </div>
                   {fe.err("name") ? <p role="alert" className="mt-1.5 text-xs font-semibold text-amber-700">{fe.err("name")}</p> : null}
+                  </div>
+                  <div data-field="slug" className={`mt-6 scroll-mt-24 ${fe.err("slug") ? "rounded-2xl bg-amber-50 p-3 ring-2 ring-amber-400" : ""}`}>
+                    <label htmlFor="reg-slug" className="text-sm font-semibold">{t("reg2.yourAddress")}</label>
+                    <p className="mt-0.5 text-xs text-slate-500">{t("register.addressHint")}</p>
+                    <div dir="ltr" className="mt-2">
+                      {/* always editable, pre-filled with the suggested address */}
+                      <div className={`flex items-center overflow-hidden rounded-xl border bg-white transition focus-within:ring-4 ${avail === "taken" || avail === "invalid" ? "border-red-300 focus-within:ring-red-100" : "border-black/10 focus-within:border-black/30 focus-within:ring-black/5"}`}>
+                        <input id="reg-slug" value={slug} onChange={(e) => { fe.clear("slug"); setManualSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); }} maxLength={40}
+                          autoCapitalize="none" autoCorrect="off" spellCheck={false} suppressHydrationWarning className="h-12 min-w-0 flex-1 bg-transparent ps-3.5 font-mono text-sm text-slate-800 outline-none" />
+                        <span className="shrink-0 whitespace-nowrap border-s border-black/[.06] bg-slate-50 px-3 py-3.5 font-mono text-sm text-slate-500">.{rootDomain}</span>
+                      </div>
+                      <p className={`mt-1.5 text-xs ${avail === "ok" ? "text-emerald-600" : avail === "checking" || avail === "idle" ? "text-slate-500" : "text-red-600"}`}>
+                        {fe.err("slug") ? fe.err("slug") : p2.slug ? p2.slug : avail === "checking" ? t("register.checking") : avail === "ok" ? `✓ ${t("register.available")}` : avail === "taken" ? t("register.taken") : avail === "invalid" ? t("register.invalidSlug") : " "}
+                      </p>
+                    </div>
+                                      <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-600">🌐 {t("reg2.ownDomainNote")}</p>
                   </div>
                   <div data-field="cats" className={`mt-8 scroll-mt-24 ${fe.err("cats") ? "field-error" : ""}`}>
                     <p className="font-semibold">{type === "SERVICE" ? t("reg2.whatService") : type === "STORE" ? t("reg2.whatSell") : type === "LAWYER" ? t("reg2.whatPractice") : t("reg2.whatSpecialty")}</p>
@@ -319,7 +335,6 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                     const ok = fe.check({
                       phone: !validMobile(owner.phone) && t("register.phoneInvalid"),
                       password: owner.password.length < 8 && t("login.passwordRule"),
-                      slug: avail !== "ok" && (avail === "taken" ? t("register.taken") : avail === "checking" || avail === "idle" ? t("register.checking") : t("register.invalidSlug")),
                     });
                     if (ok) { trackStep("/register/~submit"); if (verifyOn) void send.run(); else void create.run(); }
                   }}>
@@ -349,21 +364,6 @@ export function RegisterWizard({ rootDomain: platformDomain, lawyerDomain, initi
                       </div>
                     )}
                   </Field>
-                  <div data-field="slug" className={`scroll-mt-24 ${fe.err("slug") ? "rounded-2xl bg-amber-50 p-3 ring-2 ring-amber-400" : ""}`}>
-                    <label htmlFor="reg-slug" className="text-sm font-semibold">{t("reg2.yourAddress")}</label>
-                    <p className="mt-0.5 text-xs text-slate-500">{t("register.addressHint")}</p>
-                    <div dir="ltr" className="mt-2">
-                      {/* always editable, pre-filled with the suggested address */}
-                      <div className={`flex items-center overflow-hidden rounded-xl border bg-white transition focus-within:ring-4 ${avail === "taken" || avail === "invalid" ? "border-red-300 focus-within:ring-red-100" : "border-black/10 focus-within:border-black/30 focus-within:ring-black/5"}`}>
-                        <input id="reg-slug" value={slug} onChange={(e) => { fe.clear("slug"); setManualSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); }} maxLength={40}
-                          autoCapitalize="none" autoCorrect="off" spellCheck={false} suppressHydrationWarning className="h-12 min-w-0 flex-1 bg-transparent ps-3.5 font-mono text-sm text-slate-800 outline-none" />
-                        <span className="shrink-0 whitespace-nowrap border-s border-black/[.06] bg-slate-50 px-3 py-3.5 font-mono text-sm text-slate-500">.{rootDomain}</span>
-                      </div>
-                      <p className={`mt-1.5 text-xs ${avail === "ok" ? "text-emerald-600" : avail === "checking" || avail === "idle" ? "text-slate-500" : "text-red-600"}`}>
-                        {fe.err("slug") ? fe.err("slug") : p2.slug ? p2.slug : avail === "checking" ? t("register.checking") : avail === "ok" ? `✓ ${t("register.available")}` : avail === "taken" ? t("register.taken") : avail === "invalid" ? t("register.invalidSlug") : " "}
-                      </p>
-                    </div>
-                  </div>
                   <div className="rounded-2xl border border-black/[.07] bg-white p-4">
                     <p className="flex items-center gap-2 text-sm font-bold"><Icon name="wallet" className="h-4 w-4" style={{ color: th.accent }} />{t("reg2.billTitle")}</p>
                     <ul className="mt-2.5 space-y-1.5">

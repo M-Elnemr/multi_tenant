@@ -12,6 +12,7 @@ import { useToast } from "../toast";
 import { SettingsCard } from "./kit";
 import type { ApiError } from "@/lib/client";
 import { SetupPanel } from "./domain-setup/setup-panel";
+import { SubdomainCard } from "./domain-setup/subdomain-card";
 import { useSection } from "./section";
 import FindDomainScreen from "./domains/search";
 import { DomainOrderPanel } from "./domains/order-panel";
@@ -63,6 +64,7 @@ export default function DomainsPage() {
         <FindDomainScreen onOrdered={() => { setTab("my"); void reload(); void orders.reload(); toast(t("domainBuy.ordered")); }} />
       ) : (
         <>
+          <SubdomainCard onChanged={() => void reload()} />
           {loading && !data ? <Loading /> : <ErrorText error={error} />}
           <div className="max-w-3xl space-y-4">
             {data?.map((d) => {
