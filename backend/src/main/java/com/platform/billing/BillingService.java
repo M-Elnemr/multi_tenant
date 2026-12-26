@@ -344,15 +344,20 @@ public class BillingService {
 
     /** Platform admin sets the plan AND the final number of days left (counted from today): the days are not added to what is already there. */
     @Transactional
-    public void setPlanWithDaysLeft(UUID tenantId, UUID planId, int daysLeft) {
+    public void setPlanWithDaysLeft(UUID tenantId, UUID planId, int daysLeft) { setPlanWithDaysLeft(tenantId, planId, daysLeft, false); }
+
+    /** Same, and with trial = true the business stays on (or goes back to) a free TRIAL with that many days left. */
+    @Transactional
+    public void setPlanWithDaysLeft(UUID tenantId, UUID planId, int daysLeft, boolean trial) {
+        String st = trial ? "TRIALING" : "ACTIVE";
         int n = jdbc.sql("""
-                UPDATE billing.tenant_subscriptions SET plan_id = :p, status = 'ACTIVE',
+                UPDATE billing.tenant_subscriptions SET plan_id = :p, status = :st,
                        current_period_start = CASE WHEN status = 'ACTIVE' AND current_period_end > now() THEN current_period_start ELSE now() END,
                        current_period_end = now() + make_interval(days => :d), cancel_at_period_end = FALSE, pending_plan_id = NULL, updated_at = now()
                 WHERE id = (SELECT id FROM billing.tenant_subscriptions WHERE tenant_id = :t ORDER BY created_at DESC LIMIT 1)
-                """).param("p", planId).param("t", tenantId).param("d", daysLeft).update();
-        if (n == 0) jdbc.sql("INSERT INTO billing.tenant_subscriptions (tenant_id, plan_id, status, current_period_end) VALUES (:t, :p, 'ACTIVE', now() + make_interval(days => :d))")
-                .param("t", tenantId).param("p", planId).param("d", daysLeft).update();
+                """).param("p", planId).param("t", tenantId).param("d", daysLeft).param("st", st).update();
+        if (n == 0) jdbc.sql("INSERT INTO billing.tenant_subscriptions (tenant_id, plan_id, status, current_period_end) VALUES (:t, :p, :st, now() + make_interval(days => :d))")
+                .param("t", tenantId).param("p", planId).param("d", daysLeft).param("st", st).update();
         jdbc.sql("UPDATE core.tenants SET status = 'ACTIVE', updated_at = now() WHERE id = :t AND status IN ('TRIAL','PAST_DUE','SUSPENDED','ACTIVE')").param("t", tenantId).update();
         directory.invalidateAll();
         event(tenantId, "PLAN_SET", "{\"daysLeft\":" + daysLeft + "}");

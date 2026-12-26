@@ -176,7 +176,9 @@ public class PlatformAdminService {
         int d = days == null ? billing.planDays((UUID) plan.get("id")) : days;
         if (d < 1 || d > 3650) throw BusinessException.badRequest("VALIDATION_ERROR", "Days must be between 1 and 3650");
         // "days" is the FINAL number of days left from today (it is not added to the current period). Without it, a running paid period keeps its end date and only the plan changes.
-        if (days != null) billing.setPlanWithDaysLeft(id, (UUID) plan.get("id"), d);
+        // the free plan of a clinic / lawyer / service IS the trial: choosing it keeps (or restores) the TRIALING status with the days given
+        boolean trial = planCode.endsWith("_FREE") && !com.platform.core.tenant.TenantType.isShopLike(tenantType);
+        if (days != null) billing.setPlanWithDaysLeft(id, (UUID) plan.get("id"), d, trial);
         else if (billing.switchPlanKeepingPeriod(id, (UUID) plan.get("id"))) d = 0;
         else billing.activatePlan(id, (UUID) plan.get("id"), d);
         audit.record(actor, id, "TENANT_PLAN_CHANGED", "tenant", id, "{\"plan\":\"" + planCode + "\",\"days\":" + d + "}");

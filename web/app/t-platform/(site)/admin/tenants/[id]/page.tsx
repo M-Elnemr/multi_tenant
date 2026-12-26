@@ -45,7 +45,7 @@ export default function TenantDetail({ params }: { params: Promise<{ id: string 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const setStatus = useAction(async (status: string) => { await api(`platform/tenants/${id}/status`, { body: { status, reason } }); await reload(); });
-  const changePlan = useAction(async () => { await api(`platform/tenants/${id}/plan`, { body: { planCode, days: Number(days) || undefined } }); await reload(); });
+  const changePlan = useAction(async () => { await api(`platform/tenants/${id}/plan`, { body: { planCode: chosen, days: Number(days) || undefined } }); await reload(); });
   const [modal, setModal] = useState<"" | "pin" | "owner" | "rename">("");
   const [pin, setPin] = useState("");
   const [ownerPhone, setOwnerPhone] = useState("");
@@ -66,12 +66,12 @@ export default function TenantDetail({ params }: { params: Promise<{ id: string 
   // only the plans of this business's own type: the server refuses any other («هذه الباقة غير متاحة لحسابك»)
   const PLANS: Record<string, string[]> = {
     STORE: ["STORE_STANDARD", "STORE_PRO", "STORE_STANDARD_YEARLY", "STORE_PRO_YEARLY"],
-    CLINIC: ["CLINIC_PRO", "CLINIC_PRO_YEARLY"],
-    LAWYER: ["LAWYER_PRO", "LAWYER_PRO_YEARLY"],
+    CLINIC: ["CLINIC_FREE", "CLINIC_PRO", "CLINIC_PRO_YEARLY"],
+    LAWYER: ["LAWYER_FREE", "LAWYER_PRO", "LAWYER_PRO_YEARLY"],
     SERVICE: ["SERVICE_FREE"],
   };
   const plans = PLANS[data.tenantType] ?? PLANS.STORE;
-  const current = data.subscription.planCode?.replace(/_FREE$/, data.tenantType === "STORE" ? "_STANDARD" : "_PRO");
+  const current = data.subscription.planCode?.replace(/_FREE$/, data.tenantType === "STORE" ? "_STANDARD" : "_FREE");
   const chosen = planCode || (current && plans.includes(current) ? current : plans[0]);
   const o = data.owner;
   const left = daysTo(data.subscription.currentPeriodEnd);
