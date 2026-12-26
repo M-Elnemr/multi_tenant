@@ -45,7 +45,7 @@ export default function TenantDetail({ params }: { params: Promise<{ id: string 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const setStatus = useAction(async (status: string) => { await api(`platform/tenants/${id}/status`, { body: { status, reason } }); await reload(); });
-  const changePlan = useAction(async () => { await api(`platform/tenants/${id}/plan`, { body: { planCode: chosen, days: Number(days) || undefined } }); await reload(); });
+  const changePlan = useAction(async (code: string) => { await api(`platform/tenants/${id}/plan`, { body: { planCode: code, days: Number(days) || undefined } }); await reload(); });
   const [modal, setModal] = useState<"" | "pin" | "owner" | "rename">("");
   const [pin, setPin] = useState("");
   const [ownerPhone, setOwnerPhone] = useState("");
@@ -119,7 +119,7 @@ export default function TenantDetail({ params }: { params: Promise<{ id: string 
                 <Input type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} placeholder={left !== null && left > 0 ? t("admin.daysKeep", { days: String(left) }) : t("admin.days")} dir="ltr" />
               </div>
               <ErrorText error={changePlan.error} />
-              <Button className="mt-3" loading={changePlan.loading} onClick={() => changePlan.run()}>{t("admin.apply")}</Button>
+              <Button className="mt-3" loading={changePlan.loading} onClick={() => changePlan.run(chosen)}>{t("admin.apply")}</Button>
             </div>
           </Card>
 
